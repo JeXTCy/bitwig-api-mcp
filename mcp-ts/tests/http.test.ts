@@ -390,8 +390,14 @@ test("stage 2d: events can be polled, and subscribed events arrive as MCP notifi
   for (let i = 0; i < 40 && received.length === 0; i++) await new Promise((r) => setTimeout(r, 25));
   assert.equal(received.length, 1, JSON.stringify(received));
   assert.equal(received[0]!.event, "track.solo");
+  await call(client, "bitwig_event_subscribe", { events: ["device.*", "clip.note"] });
+  adapter.emit("device.enabled", { trackIndex: 0, deviceIndex: 0, enabled: false });
+  adapter.emit("clipslot.playing", { trackIndex: 0, slotIndex: 0, isPlaying: true });
+  adapter.emit("clip.note", { clip: "launcher", channel: 0, step: 0, key: 60, present: true });
+  for (let i = 0; i < 40 && received.length < 3; i++) await new Promise((r) => setTimeout(r, 25));
+  assert.deepEqual(received.map((e) => e.event), ["track.solo", "device.enabled", "clip.note"]);
   const unsub = await call(client, "bitwig_event_unsubscribe");
-  assert.deepEqual(unsub.body.unsubscribed, ["track.*"]);
+  assert.deepEqual(unsub.body.unsubscribed, ["device.*", "clip.note"]);
   assert.equal(adapter.listenerCount, 0);
   const bad = await client.callTool({ name: "bitwig_event_subscribe", arguments: { events: ["DROP TABLE"] } });
   assert.equal(bad.isError, true);

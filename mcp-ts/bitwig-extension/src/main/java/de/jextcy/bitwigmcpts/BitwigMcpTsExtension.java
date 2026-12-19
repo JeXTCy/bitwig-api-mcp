@@ -2,6 +2,7 @@ package de.jextcy.bitwigmcpts;
 
 import com.bitwig.extension.callback.BooleanValueChangedCallback;
 import com.bitwig.extension.callback.DoubleValueChangedCallback;
+import com.bitwig.extension.callback.IntegerValueChangedCallback;
 import com.bitwig.extension.callback.StringValueChangedCallback;
 import com.bitwig.extension.controller.ControllerExtension;
 import com.bitwig.extension.controller.api.Application;
@@ -87,6 +88,8 @@ public final class BitwigMcpTsExtension extends ControllerExtension {
     private ClipView arrangerView;
     private volatile boolean helloPending;
     private boolean running;
+    private long quietUntil;
+    static final long QUIET_AFTER_INIT_MS = 2000;
 
     BitwigMcpTsExtension(BitwigMcpTsExtensionDefinition definition, ControllerHost host) {
         super(definition, host);
@@ -117,6 +120,7 @@ public final class BitwigMcpTsExtension extends ControllerExtension {
         } catch (IOException e) {
             host.errorln("MCP TS bridge found no free port in " + BRIDGE_PORT + ".." + (BRIDGE_PORT + BridgeServer.PORT_RANGE - 1) + ": " + e.getMessage());
         }
+        quietUntil = System.currentTimeMillis() + QUIET_AFTER_INIT_MS;
         running = true;
         host.scheduleTask(this::pump, PUMP_MS);
     }
@@ -225,7 +229,15 @@ public final class BitwigMcpTsExtension extends ControllerExtension {
             DeviceBank devices = track.createDeviceBank(DEVICES);
             deviceBanks[i] = devices;
             devices.itemCount().markInterested();
-            for (int d = 0; d < DEVICES; d++) markDevice((Device) devices.getItemAt(d));
+            devices.itemCount().addValueObserver((IntegerValueChangedCallback) count -> observed("device.count", map("trackIndex", index, "count", count)));
+            for (int d = 0; d < DEVICES; d++) {
+                final int deviceIndex = d;
+                Device device = (Device) devices.getItemAt(d);
+                markDevice(device);
+                device.isEnabled().addValueObserver((BooleanValueChangedCallback) v -> {
+                    if (device.exists().get()) observed("device.enabled", map("trackIndex", index, "deviceIndex", deviceIndex, "name", device.name().get(), "enabled", v));
+                });
+            }
             SendBank sends = track.sendBank();
             for (int k = 0; k < SENDS; k++) {
                 Send send = (Send) sends.getItemAt(k);
@@ -247,6 +259,9 @@ public final class BitwigMcpTsExtension extends ControllerExtension {
                 slot.name().markInterested();
                 slot.color().markInterested();
                 slot.isSelected().markInterested();
+                final int slotIndex = s;
+                slot.hasContent().addValueObserver((BooleanValueChangedCallback) v -> observed("clipslot.content", map("trackIndex", index, "slotIndex", slotIndex, "hasContent", v)));
+                slot.isPlaying().addValueObserver((BooleanValueChangedCallback) v -> observed("clipslot.playing", map("trackIndex", index, "slotIndex", slotIndex, "isPlaying", v)));
             }
         }
         for (int s = 0; s < SCENES; s++) {
@@ -309,6 +324,15 @@ public final class BitwigMcpTsExtension extends ControllerExtension {
         if (error != null) out.put("error", map("code", error.code, "message", error.getMessage()));
         else out.put("result", result);
         bridge.send(Json.stringify(out));
+    }
+
+    /**
+     * Observer events. Bitwig reports every observed value once right after init; those initial reports are not
+     * changes, so they are dropped for a short quiet period after init.
+     */
+    private void observed(String name, Map<String, Object> data) {
+        if (System.currentTimeMillis() < quietUntil) return;
+        event(name, data);
     }
 
     private void event(String name, Map<String, Object> data) {
@@ -660,8 +684,14 @@ public final class BitwigMcpTsExtension extends ControllerExtension {
         clip.scrollToStep(0);
         clip.addNoteStepObserver(step -> {
             String key = step.channel() + ":" + step.x() + ":" + step.y();
-            if (isNoteOn(step)) v.notes.put(key, step);
-            else v.notes.remove(key);
+            String which = launcher ? "launcher" : "arranger";
+            if (isNoteOn(step)) {
+                v.notes.put(key, step);
+                observed("clip.note", map("clip", which, "channel", step.channel(), "step", step.x(), "key", step.y(), "present", true,
+                    "velocity", step.velocity(), "durationBeats", step.duration(), "muted", step.isMuted()));
+            } else if (v.notes.remove(key) != null) {
+                observed("clip.note", map("clip", which, "channel", step.channel(), "step", step.x(), "key", step.y(), "present", false));
+            }
         });
         return v;
     }

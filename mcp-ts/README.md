@@ -222,10 +222,12 @@ These names are **not** registered. The same list, with reasons, is returned by 
 * Track creation and scene creation/duplication return no handle in the API; verification is a count increase.
 * Scene launch with no clips on that row cannot be verified and is reported as `BITWIG_READBACK_FAILED`.
 * Transport position readback is only accepted while stopped (the position moves during playback).
-* Events: the extension emits connection, project name, transport play/tempo and track name/mute/solo/arm changes.
+* Events: the extension emits connection, project name, transport play/tempo, track name/mute/solo/arm, device count
+  and on/off, clip-slot content and playing state, and note changes in the launcher and arranger cursor clips
+  (`clip.note`). Values Bitwig reports in the first 2 s after the extension starts are initial values and are not sent.
   `bitwig_events_poll` reads the server's buffer of the last 500 events; `bitwig_event_subscribe` forwards matching
   events of one MCP session as `notifications/message` (logger `bitwig.events`), which needs the client's GET
-  notification stream. There are no events for devices, clips or notes yet.
+  notification stream.
 * Arranger clip notes (`bitwig_arranger_clip_*`) work on the arranger clip the user selected in Bitwig: the API can
   neither select nor create arranger clips. Writes name the track that clip must be on and are refused otherwise.
   Changing the loop length also changes the clip's play stop (seen live).
@@ -306,3 +308,10 @@ An arranger clip was created and selected by hand in the test project (Bitwig ha
 `bitwig_arranger_clip_loop_set` (2 beats on, back to 4 beats off), `bitwig_arranger_clip_note_delete`,
 `bitwig_arranger_clip_notes_clear`, each verified by readback; the launcher cursor clip stayed untouched. The test clip
 was deleted by hand afterwards and the play position reset.
+
+### More events – live 2026-12-20
+
+With a subscription to `device.*`, `clipslot.*` and `clip.note`, these actions in the test project arrived at the MCP
+client as notifications, in order: clip created (`clipslot.content` true), note written (`clip.note` present), preset
+inserted (`device.count` 1), device bypassed (`device.enabled` false), device deleted (`device.count` 0), clip deleted
+(`clipslot.content` false, then `clip.note` present false). The project was restored afterwards.

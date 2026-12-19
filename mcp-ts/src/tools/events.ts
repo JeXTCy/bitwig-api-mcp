@@ -14,6 +14,11 @@ export const KNOWN_EVENTS = [
   "track.mute",
   "track.solo",
   "track.arm",
+  "device.count",
+  "device.enabled",
+  "clipslot.content",
+  "clipslot.playing",
+  "clip.note",
 ] as const;
 
 export const matchesEventPattern = (name: string, pattern: string): boolean =>
@@ -35,7 +40,8 @@ const eventCap = (methods: string[], extra: Partial<CapabilityInfo> = {}): Capab
   events: true,
   readback: false,
   limitations: [
-    "Only the listed events are emitted; there are no events for devices, clips or notes yet.",
+    "Only the listed events are emitted. clip.note covers the visible grid of the launcher and arranger cursor clips; selecting another clip reports its notes as changes.",
+    "Values Bitwig reports right after the extension starts (its first 2 s) are not changes and are not sent.",
     "The server keeps the last 500 events; older ones are dropped.",
   ],
   ...extra,
