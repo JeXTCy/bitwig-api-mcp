@@ -78,7 +78,7 @@ export const clipTools: ToolDefinition[] = [
     kind: "write",
     destructive: false,
     inputSchema: target,
-    capability: cap(["ClipLauncherSlotOrSceneBank.launch(int)", "ClipLauncherSlot.isPlaying()", "ClipLauncherSlot.isPlaybackQueued()"], { write: true, readback: true }),
+    capability: cap(["ClipLauncherSlotOrSceneBank.launch(int)", "ClipLauncherSlot.isPlaying()", "ClipLauncherSlot.isPlaybackQueued()"], { write: true, readback: true, limitations: ["Needs an active audio engine for the project (Application.hasActiveEngine); not confirmed in the live test with an inactive engine (BITWIG_READBACK_FAILED)."] }),
     handler: (args, ctx) =>
       writeWithReadback(ctx, {
         mutation: { ...targetParams(args), launched: true },

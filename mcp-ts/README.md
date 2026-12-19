@@ -184,7 +184,21 @@ These names are **not** registered. The same list, with reasons, is returned by 
 
 ## Live verification status (2026-12-19, Bitwig Studio 6.1, API 25)
 
-Verified live: bridge handshake (`BITWIG_READY`), automatic reconnect after an extension reload, `bitwig_status`,
-`bitwig_extension_status`, `bitwig_project_get`, `bitwig_transport_get`, `bitwig_track_list`, `bitwig_scene_list`,
-`bitwig_track_clip_slots_list` (values matched the Bitwig window), and the write guard (`BITWIG_PERMISSION_DENIED`
-on a non-test project). **Not yet verified live:** every write tool and its readback.
+Run against the isolated project `MCP TEST TS Live 2026-12-19` (`scripts/mcp-http-check.mjs --write` 11/11,
+`scripts/live-write-check.mjs`). Every write listed as verified was confirmed by an independent readback from Bitwig.
+
+* Verified live: bridge handshake and auto-reconnect after an extension reload, `bitwig_status`,
+  `bitwig_extension_status`, `bitwig_project_get`, `bitwig_transport_get`, `bitwig_tempo_set` (123.5 and back),
+  `bitwig_metronome_set` (on, then restored), `bitwig_transport_loop_set`, `bitwig_transport_position_set`,
+  `bitwig_transport_stop`, `bitwig_track_list`, `bitwig_track_get`, `bitwig_track_create`, `bitwig_track_name_set`,
+  `bitwig_track_mute`, `bitwig_track_solo`, `bitwig_track_arm`, `bitwig_track_volume_set`, `bitwig_track_color_set`,
+  `bitwig_track_delete`, `bitwig_scene_list`, `bitwig_scene_create`, `bitwig_track_clip_slots_list`,
+  `bitwig_clip_create`, `bitwig_clip_delete`, `bitwig_clip_stop` (nothing was playing, so only trivially), and the
+  write guard (`BITWIG_PERMISSION_DENIED` on a non-test project).
+* Failed live, reported as `BITWIG_READBACK_FAILED` (never as success): `bitwig_track_pan_set` (pan stayed at center
+  with both `pan().set` and `pan().value().set`; cause unknown), `bitwig_transport_play` and `bitwig_clip_launch`
+  (the test project's audio engine was inactive and was not activated, because that would have stopped the engine of
+  the project being worked on).
+* Not run live yet: `bitwig_transport_record`, `bitwig_transport_control`, `bitwig_scene_launch`,
+  `bitwig_scene_duplicate`, `bitwig_track_update`, `bitwig_track_volume_get`/`pan_get`/`color_get`,
+  `bitwig_capability_matrix` (runs without Bitwig), `bitwig_readback_verify` (ran; reported the pan mismatch correctly).

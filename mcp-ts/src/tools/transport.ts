@@ -98,7 +98,7 @@ export const transportTools: ToolDefinition[] = [
       kind: "write",
       destructive: action === "record",
       inputSchema: action === "record" ? { confirm: confirmTrue } : {},
-      capability: base(action === "record" ? ["Transport.record()", "Transport.isArrangerRecordEnabled()"] : [`Transport.${action}()`, "Transport.isPlaying()"], { write: true, readback: true }),
+      capability: base(action === "record" ? ["Transport.record()", "Transport.isArrangerRecordEnabled()"] : [`Transport.${action}()`, "Transport.isPlaying()"], { write: true, readback: true, limitations: action === "play" ? ["Needs an active audio engine for the project (Application.hasActiveEngine); not confirmed in the live test with an inactive engine (BITWIG_READBACK_FAILED)."] : [] }),
       handler: async (_args, ctx) => {
         const before = await readTransport(ctx);
         return writeWithReadback(ctx, {

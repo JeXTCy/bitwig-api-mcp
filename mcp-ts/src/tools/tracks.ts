@@ -94,6 +94,10 @@ function fieldGetter(field: "volume" | "pan" | "color"): ToolDefinition {
   });
 }
 
+function withLimitation(tool: ToolDefinition, limitation: string, status: CapabilityInfo["status"]): ToolDefinition {
+  return { ...tool, capability: { ...tool.capability, status, limitations: [...tool.capability.limitations, limitation] } };
+}
+
 export const trackTools: ToolDefinition[] = [
   defineTool({
     name: "bitwig_track_list",
@@ -121,7 +125,11 @@ export const trackTools: ToolDefinition[] = [
   fieldGetter("volume"),
   fieldSetter("volume", unitInterval, "Set track volume"),
   fieldGetter("pan"),
-  fieldSetter("pan", unitInterval, "Set track pan"),
+  withLimitation(
+    fieldSetter("pan", unitInterval, "Set track pan"),
+    "Live test 2026-12-19 (Bitwig 6.1): Channel.pan().set(double) and pan().value().set(double) left the observed pan unchanged, so this tool currently ends with BITWIG_READBACK_FAILED. Cause not yet found.",
+    "partial",
+  ),
   fieldGetter("color"),
   defineTool({
     name: "bitwig_track_color_set",
