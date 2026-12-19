@@ -585,7 +585,43 @@ public final class LauncherDefaultsApi25ProxyTest {
         }
     }
 
+    private static void stateReadIsObservedWithoutSetter() throws Exception {
+        try (Fixture fixture = new Fixture()) {
+            fixture.enableExecuteResponse();
+            JsonObject state = readState(fixture, "launcher-defaults-state-only-api25");
+            check(state.get("success").getAsBoolean() && state.get("verified").getAsBoolean(),
+                "The public launcher-defaults read should be verified after two later frames: " + state);
+            check("OBSERVED_STATE_READ".equals(state.get("state").getAsString()),
+                "A read must report an observed state, not a verified target change: " + state);
+            check(Boolean.FALSE.equals(state.get("executed").getAsBoolean())
+                    && Boolean.FALSE.equals(state.get("executionUnknown").getAsBoolean()),
+                "A read must report no executed mutation and known execution state: " + state);
+            JsonObject actual = state.getAsJsonObject("actual");
+            check(actual.get("project").getAsString().equals(PROJECT)
+                    && actual.get("projectRootId").getAsString().equals(ROOT_ID)
+                    && actual.get("buildId").getAsString().equals(BUILD)
+                    && actual.get("extensionInstanceId").getAsString().equals(fixture.extension.extensionInstanceId),
+                "The read must be bound to project, root, build and extension instance");
+            JsonObject values = actual.getAsJsonObject("values");
+            check("none".equals(values.get("defaultLaunchQuantization").getAsString())
+                    && "return_to_arrangement".equals(values.get("clipLauncherPostRecordingAction").getAsString())
+                    && Double.compare(2.5d, values.get("getClipLauncherPostRecordingTimeOffset").getAsDouble()) == 0,
+                "The read must return all three public launcher defaults: " + values);
+            check(fixture.values.get(TARGET_PATH).setCalls == 0
+                    && fixture.values.get("transport.clipLauncherPostRecordingAction").setCalls == 0
+                    && fixture.values.get("transport.getClipLauncherPostRecordingTimeOffset").setCalls == 0,
+                "A read must never call a launcher-default setter");
+            JsonObject nativeCallEvidence = state.getAsJsonObject("nativeCallEvidence");
+            check(nativeCallEvidence == null || !nativeCallEvidence.has("effects")
+                    || nativeCallEvidence.getAsJsonArray("effects").isEmpty(),
+                "A read must not record setter effects: " + nativeCallEvidence);
+            check(fixture.itemGetterCalls[0] > 0 && fixture.dimensionGetterCalls[0] > 0,
+                "The read should inspect the public 16×16 bank window and item receivers");
+        }
+    }
+
     public static void main(String[] args) throws Exception {
+        stateReadIsObservedWithoutSetter();
         positiveEnumSetUsesPublicReceiverAndTwoLaterFrames();
         staleLauncherCallbackBlocksSetBeforeDispatch();
         setterWithoutFreshCallbackCannotBeVerified();

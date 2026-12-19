@@ -213,7 +213,7 @@ toolTestMap.set('bitwig_cue_markers',toolTestMap.get('bitwig_cue_markers')+';HAN
 toolTestMap.set('bitwig_get_workspace_state',toolTestMap.get('bitwig_get_workspace_state')+';API25:extension/src/test/java/de/jextcy/bitwigmcp/WorkspaceUiPositiveSafetyTest.java');
 toolTestMap.set('bitwig_set_workspace_view',toolTestMap.get('bitwig_set_workspace_view')+';HANDLER:test/workspace-view-positive-sdk.test.mjs;API25:extension/src/test/java/de/jextcy/bitwigmcp/WorkspaceUiPositiveSafetyTest.java');
 toolTestMap.set('bitwig_set_launcher_default',toolTestMap.get('bitwig_set_launcher_default')+';HANDLER:test/launcher-default-positive-sdk.test.mjs;API25:extension/src/test/java/de/jextcy/bitwigmcp/LauncherDefaultsApi25ProxyTest.java');
-toolTestMap.set('bitwig_get_launcher_defaults',toolTestMap.get('bitwig_get_launcher_defaults')+';HANDLER:test/launcher-default-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_get_launcher_defaults',toolTestMap.get('bitwig_get_launcher_defaults')+';HANDLER:test/launcher-default-positive-sdk.test.mjs;API25:extension/src/test/java/de/jextcy/bitwigmcp/LauncherDefaultsApi25ProxyTest.java');
 toolTestMap.set('bitwig_set_master_recording_active',toolTestMap.get('bitwig_set_master_recording_active')+';HANDLER:test/master-recording-active-positive-sdk.test.mjs;API25:extension/src/test/java/de/jextcy/bitwigmcp/MasterRecordingSafetyTest.java');
 toolTestMap.set('bitwig_get_clip_playhead',toolTestMap.get('bitwig_get_clip_playhead')+';API25:extension/src/test/java/de/jextcy/bitwigmcp/ClipPlayheadApi25ProxyTest.java');
 toolTestMap.set('bitwig_get_launcher_activity',toolTestMap.get('bitwig_get_launcher_activity')+';API25:extension/src/test/java/de/jextcy/bitwigmcp/LauncherActivityApi25ProxyTest.java');
