@@ -61,3 +61,6 @@ docs/*
 !docs/SEND_GETTER_CANDIDATE_VERIFICATION.json
 !docs/SESSION_SNAPSHOT_CANDIDATE_VERIFICATION.json
 !docs/SESSION_SNAPSHOT_STAGED_RELEASE.json
+
+# Local Claude app settings (per user, not project source)
+.claude/
