@@ -122,6 +122,7 @@ $javaTestEntrypoints = @(
   'de.jextcy.bitwigmcp.DeviceParentNavigationPositiveSafetyTest',
   'de.jextcy.bitwigmcp.SiblingCommitChainPositiveSafetyTest',
   'de.jextcy.bitwigmcp.ProjectMixSafetyTest',
+  'de.jextcy.bitwigmcp.ProjectMixPositiveApi25ProxyTest',
   'de.jextcy.bitwigmcp.PunchRecordingRegionSafetyTest',
   'de.jextcy.bitwigmcp.CueStructurePositiveSafetyTest',
   'de.jextcy.bitwigmcp.CueLaunchPositiveSafetyTest',

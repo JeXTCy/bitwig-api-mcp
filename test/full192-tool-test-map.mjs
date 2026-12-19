@@ -260,10 +260,10 @@ toolTestMap.set('bitwig_get_drum_pad_bank',toolTestMap.get('bitwig_get_drum_pad_
 toolTestMap.set('bitwig_get_drum_pad_mix_state',toolTestMap.get('bitwig_get_drum_pad_mix_state')+';HANDLER:test/drum-pad-mix-positive-sdk.test.mjs');
 toolTestMap.set('bitwig_unmute_all_drum_pads',toolTestMap.get('bitwig_unmute_all_drum_pads')+';HANDLER:test/drum-pad-mix-positive-sdk.test.mjs');
 toolTestMap.set('bitwig_unsolo_all_drum_pads',toolTestMap.get('bitwig_unsolo_all_drum_pads')+';HANDLER:test/drum-pad-mix-positive-sdk.test.mjs');
-toolTestMap.set('bitwig_unsolo_project',toolTestMap.get('bitwig_unsolo_project')+';HANDLER:test/project-mix-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_unsolo_project',toolTestMap.get('bitwig_unsolo_project')+';HANDLER:test/project-mix-positive-sdk.test.mjs;API25:extension/src/test/java/de/jextcy/bitwigmcp/ProjectMixPositiveApi25ProxyTest.java');
 toolTestMap.set('bitwig_unmute_project',toolTestMap.get('bitwig_unmute_project')+';HANDLER:test/project-mix-positive-sdk.test.mjs;API25:extension/src/test/java/de/jextcy/bitwigmcp/ProjectMixSafetyTest.java');
-toolTestMap.set('bitwig_unarm_project',toolTestMap.get('bitwig_unarm_project')+';HANDLER:test/project-mix-positive-sdk.test.mjs');
-toolTestMap.set('bitwig_get_project_mix_state',toolTestMap.get('bitwig_get_project_mix_state')+';HANDLER:test/project-mix-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_unarm_project',toolTestMap.get('bitwig_unarm_project')+';HANDLER:test/project-mix-positive-sdk.test.mjs;API25:extension/src/test/java/de/jextcy/bitwigmcp/ProjectMixPositiveApi25ProxyTest.java');
+toolTestMap.set('bitwig_get_project_mix_state',toolTestMap.get('bitwig_get_project_mix_state')+';HANDLER:test/project-mix-positive-sdk.test.mjs;API25:extension/src/test/java/de/jextcy/bitwigmcp/ProjectMixPositiveApi25ProxyTest.java');
 toolTestMap.set('bitwig_select_browser_result',toolTestMap.get('bitwig_select_browser_result')+';HANDLER:test/browser-result-selection-positive-sdk.test.mjs');
 toolTestMap.set('bitwig_get_browser_result_window',toolTestMap.get('bitwig_get_browser_result_window')+';HANDLER:test/browser-result-selection-positive-sdk.test.mjs');
 toolTestMap.set('bitwig_transport',toolTestMap.get('bitwig_transport')+';HANDLER:test/transport-nudge-independent-getter-positive-sdk.test.mjs');
