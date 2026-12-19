@@ -90,4 +90,25 @@ export const sceneTools: ToolDefinition[] = [
       });
     },
   }),
+  defineTool({
+    name: "bitwig_scene_delete",
+    title: "Delete scene",
+    description: "Deletes one scene and the clips in its row (DeleteableObject.deleteObject). Requires expectedName (the scene's current name) and confirm: true; readback checks that the scene count fell by one.",
+    kind: "write",
+    destructive: true,
+    inputSchema: { sceneIndex, expectedName: z.string().min(1), confirm: confirmTrue },
+    capability: cap(["DeleteableObject.deleteObject()", "Bank.itemCount()"], { write: true, readback: true, limitations: ["Verification is a scene-count decrease; the scene has no stable id, so expectedName guards against shifted indexes."] }),
+    handler: async (args, ctx) => {
+      await assertWritableProject(ctx);
+      const before = await bridgeCall(ctx, "scene.list");
+      const beforeCount = typeof before.count === "number" ? before.count : -1;
+      return writeWithReadback(ctx, {
+        mutation: { sceneIndex: args.sceneIndex, deleted: args.expectedName },
+        method: "scene.delete",
+        params: { sceneIndex: args.sceneIndex, expectedName: args.expectedName },
+        read: async () => ({ count: (await bridgeCall(ctx, "scene.list")).count, countBefore: beforeCount }),
+        verify: (rb) => rb.count === beforeCount - 1,
+      });
+    },
+  }),
 ];

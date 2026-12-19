@@ -385,6 +385,13 @@ public final class BitwigMcpTsExtension extends ControllerExtension {
             case "scene.create" -> { project.createScene(); yield dispatched(); }
             case "scene.launch" -> { existingScene(p).launch(); yield dispatched(); }
             case "scene.duplicate" -> { existingScene(p).duplicateObject(); yield dispatched(); }
+            case "scene.delete" -> {
+                Scene scene = existingScene(p);
+                if (!(p.get("expectedName") instanceof String expected) || !expected.equals(scene.name().get()))
+                    throw new BridgeException("BITWIG_INVALID_ID", "Scene name does not match expectedName");
+                scene.deleteObject();
+                yield dispatched();
+            }
             case "scene.rowState" -> sceneRowState(integer(p, "sceneIndex", 0, SCENES - 1));
             case "send.list" -> sendList(existingTrack(p), integer(p, "trackIndex", 0, TRACKS - 1));
             case "send.set" -> {

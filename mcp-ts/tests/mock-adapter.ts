@@ -196,6 +196,7 @@ export class MockBitwigAdapter implements BitwigAdapter {
         if (write) list.splice(params.deviceIndex as number, 1);
         return { dispatched: true };
       }
+      case "scene.delete": return { dispatched: true };
       case "clip.select":
         if (params.slotIndex !== 0) throw new BitwigError("BITWIG_INVALID_ID", "Slot has no clip");
         if (write) this.clipSel = { track: params.trackIndex as number, slot: params.slotIndex as number };

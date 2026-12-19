@@ -73,19 +73,39 @@ export const transportTools: ToolDefinition[] = [
   defineTool({
     name: "bitwig_transport_position_set",
     title: "Set transport position",
-    description: "Moves the transport edit position to a beat via Transport.setPosition(double) and verifies Transport.getPosition().",
+    description:
+      "Moves the transport position to a beat via Transport.setPosition(double) and verifies Transport.getPosition(). If Bitwig sends no position update because its internal start position already equals the target (seen after stopping playback, when the reported position is still where playback stopped), the server moves to target+1 beat and back, so the readback can confirm the target.",
     kind: "write",
     destructive: false,
     inputSchema: { beats: z.number().min(0).max(1_000_000).describe("Target position in beats (quarter notes)") },
-    capability: base(["Transport.setPosition(double)", "Transport.getPosition()"], { write: true, readback: true, limitations: ["While playing, the position keeps moving; readback accepts the target only when stopped."] }),
-    handler: (args, ctx) =>
-      writeWithReadback(ctx, {
-        mutation: { beats: args.beats },
-        method: "transport.setPosition",
-        params: { beats: args.beats },
-        read: async () => pick(await readTransport(ctx), ["positionBeats", "isPlaying"]),
-        verify: (rb) => rb.isPlaying === false && approx(rb.positionBeats, args.beats, 0.001),
-      }),
+    capability: base(["Transport.setPosition(double)", "Transport.getPosition()"], {
+      write: true,
+      readback: true,
+      limitations: [
+        "While playing, the position keeps moving; readback accepts the target only when stopped.",
+        "After playback stops, Bitwig keeps reporting the stop position although its start position is unchanged; setting that start position sends no update, so the server moves via target+1 beat.",
+      ],
+    }),
+    handler: async (args, ctx) => {
+      const attempt = (beats: number) =>
+        writeWithReadback(ctx, {
+          mutation: { beats },
+          method: "transport.setPosition",
+          params: { beats },
+          read: async () => pick(await readTransport(ctx), ["positionBeats", "isPlaying"]),
+          verify: (rb) => rb.isPlaying === false && approx(rb.positionBeats, beats, 0.001),
+        });
+      const current = pick(await readTransport(ctx), ["positionBeats", "isPlaying"]);
+      if (current.isPlaying === true || approx(current.positionBeats, args.beats, 0.001)) return attempt(args.beats);
+      try {
+        return await attempt(args.beats);
+      } catch (error) {
+        if (!(error instanceof BitwigError) || error.code !== "BITWIG_READBACK_FAILED") throw error;
+        await attempt(args.beats + 1);
+        const result = await attempt(args.beats);
+        return { ...result, viaNudge: true };
+      }
+    },
   }),
   ...(["play", "stop", "record"] as const).map((action) =>
     defineTool({
@@ -93,12 +113,12 @@ export const transportTools: ToolDefinition[] = [
       title: `Transport ${action}`,
       description:
         action === "record"
-          ? "Toggles arranger recording via Transport.record() (requires confirm) and verifies Transport.isArrangerRecordEnabled() changed."
+          ? "Toggles arranger recording via Transport.record() (requires confirm) and verifies Transport.isArrangerRecordEnabled() changed. Switching it on while stopped also starts playback and records on armed tracks (seen live); switching it off leaves playback running, so call bitwig_transport_stop afterwards."
           : `Calls Transport.${action}() and verifies Transport.isPlaying() is ${action === "play"}.`,
       kind: "write",
       destructive: action === "record",
       inputSchema: action === "record" ? { confirm: confirmTrue } : {},
-      capability: base(action === "record" ? ["Transport.record()", "Transport.isArrangerRecordEnabled()"] : [`Transport.${action}()`, "Transport.isPlaying()"], { write: true, readback: true, limitations: action === "play" ? ["Needs an active audio engine for the project (Application.hasActiveEngine); not confirmed in the live test with an inactive engine (BITWIG_READBACK_FAILED)."] : [] }),
+      capability: base(action === "record" ? ["Transport.record()", "Transport.isArrangerRecordEnabled()"] : [`Transport.${action}()`, "Transport.isPlaying()"], { write: true, readback: true, limitations: action === "play" ? ["Needs an active audio engine for the project (Application.hasActiveEngine)."] : action === "record" ? ["Starts playback and recording on armed tracks; recorded clips stay in the project."] : [] }),
       handler: async (_args, ctx) => {
         const before = await readTransport(ctx);
         return writeWithReadback(ctx, {

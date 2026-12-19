@@ -101,7 +101,7 @@ bitwig_capabilities, a read, a validated write with independent readback, failed
 timeout, invalid arguments, invalid session, SSE responses, direct JSON responses, Host/Origin checks and bearer auth.
 Mock-based tests prove the server logic, not a live Bitwig connection.
 
-## Tools (93)
+## Tools (94)
 
 | Tool | Area | Kind | Readback |
 |---|---|---|---|
@@ -143,6 +143,7 @@ Mock-based tests prove the server logic, not a live Bitwig connection.
 | `bitwig_scene_create` | scenes | write | yes |
 | `bitwig_scene_launch` | scenes | write | yes |
 | `bitwig_scene_duplicate` | scenes | write | yes |
+| `bitwig_scene_delete` | scenes | write, destructive | yes |
 | `bitwig_track_clip_slots_list` | clip-launcher | read | – |
 | `bitwig_clip_create` | clip-launcher | write | yes |
 | `bitwig_clip_delete` | clip-launcher | write, destructive | yes |
@@ -264,11 +265,10 @@ Run against the isolated project `MCP TEST TS Live 2026-12-19` (`scripts/mcp-htt
   controller take-over mode, which is "pick-up" in these Bitwig settings, so the value was never applied. Volume and pan
   now use `setImmediately(double)` (API 4); re-verified live: pan 0.25 → -50.0 %, 0.75 → 50.0 %, back to 0.5,
   volume 0.3 → -25.4 dB and back.
-* Failed live, reported as `BITWIG_READBACK_FAILED` (never as success): `bitwig_transport_play` and `bitwig_clip_launch`
-  (the test project's audio engine was inactive and was not activated, because that would have stopped the engine of
-  the project being worked on).
-* Not run live yet: `bitwig_transport_record`, `bitwig_transport_control`, `bitwig_scene_launch`,
-  `bitwig_scene_duplicate`, `bitwig_track_update`, `bitwig_track_volume_get`/`pan_get`/`color_get`,
+* First failed live with an inactive engine (reported as `BITWIG_READBACK_FAILED`, never as success):
+  `bitwig_transport_play` and `bitwig_clip_launch`; both verified later with the engine on (see below).
+* Not run live yet: `bitwig_track_volume_get`/`pan_get`/`color_get` (the record, transport-control, scene and
+  track-update tools were verified later, see "With an active audio engine"),
   `bitwig_capability_matrix` (runs without Bitwig), `bitwig_readback_verify` (ran; reported the pan mismatch correctly).
 
 ### Stage 2a (mixer, cue markers) – live 2026-12-20
@@ -315,3 +315,19 @@ With a subscription to `device.*`, `clipslot.*` and `clip.note`, these actions i
 client as notifications, in order: clip created (`clipslot.content` true), note written (`clip.note` present), preset
 inserted (`device.count` 1), device bypassed (`device.enabled` false), device deleted (`device.count` 0), clip deleted
 (`clipslot.content` false, then `clip.note` present false). The project was restored afterwards.
+
+### With an active audio engine – live 2026-12-20
+
+The engine of the test project was switched on (this stops the engine of the other open project). Verified with
+readback: `bitwig_transport_play` and `bitwig_transport_stop`, `bitwig_transport_control` (play, stop; record without
+confirm refused), `bitwig_transport_record` (on and off), `bitwig_clip_launch` (queued, then playing),
+`bitwig_clip_stop` (stop queued), `bitwig_scene_launch`, `bitwig_scene_duplicate` (scene count +1),
+`bitwig_scene_delete` (new; a wrong expectedName is refused), `bitwig_track_update` (mute, volume, pan and back).
+
+Findings:
+* `Transport.record()` switched on while stopped also starts playback and records on armed tracks: a short audio clip
+  was recorded on the armed audio track and deleted by hand. Switching record off leaves playback running.
+* After playback stops, Bitwig keeps reporting the stop position, but its start position is unchanged; setting that
+  start position sends no update, so the first `bitwig_transport_position_set` to 0 failed its readback.
+  The tool now moves via target+1 beat in that case and reports `viaNudge: true`.
+* The duplicate of scene 0 is inserted at index 1; Bitwig renumbers default scene names by position.
