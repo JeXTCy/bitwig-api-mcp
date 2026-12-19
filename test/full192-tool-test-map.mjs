@@ -175,7 +175,7 @@ toolTestMap.set('bitwig_get_scene_selection',toolTestMap.get('bitwig_get_scene_s
 toolTestMap.set('bitwig_increment_bound_parameter',toolTestMap.get('bitwig_increment_bound_parameter')+';HANDLER:test/increment-bound-parameter-positive-sdk.test.mjs');
 toolTestMap.set('bitwig_get_ranged_value',toolTestMap.get('bitwig_get_ranged_value')+';HANDLER:test/increment-bound-parameter-positive-sdk.test.mjs');
 toolTestMap.set('bitwig_delete_parameter_automation',toolTestMap.get('bitwig_delete_parameter_automation')+';HANDLER:test/delete-parameter-automation-positive-sdk.test.mjs;API25:extension/src/test/java/de/jextcy/bitwigmcp/ParameterAutomationSafetyTest.java');
-toolTestMap.set('bitwig_get_parameter_automation',toolTestMap.get('bitwig_get_parameter_automation')+';HANDLER:test/delete-parameter-automation-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_get_parameter_automation',toolTestMap.get('bitwig_get_parameter_automation')+';HANDLER:test/delete-parameter-automation-positive-sdk.test.mjs;API25:extension/src/test/java/de/jextcy/bitwigmcp/ParameterAutomationSafetyTest.java');
 toolTestMap.set('bitwig_browser_open',toolTestMap.get('bitwig_browser_open')+';HANDLER:test/browser-open-search-positive-sdk.test.mjs');
 toolTestMap.set('bitwig_browser_search',toolTestMap.get('bitwig_browser_search')+';HANDLER:test/browser-open-search-positive-sdk.test.mjs');
 toolTestMap.set('bitwig_set_parameter',toolTestMap.get('bitwig_set_parameter')+';HANDLER:test/device-parameter-positive-sdk.test.mjs');

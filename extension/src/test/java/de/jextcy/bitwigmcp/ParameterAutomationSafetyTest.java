@@ -130,9 +130,42 @@ public final class ParameterAutomationSafetyTest {
         }
     }
 
+    /** The state action served by Extension is ParameterAutomation.snapshot(graph, path).data. */
+    private static void stateSnapshotReadsHasAutomationWithoutDelete() {
+        Fixture fixture = fixture("none");
+        Graph graph = fixture.graph();
+        ParameterAutomation.Snapshot snapshot = ParameterAutomation.snapshot(graph, PARAMETER_PATH);
+        java.util.Map<String, Object> data = snapshot.data;
+        java.util.function.BiConsumer<Object, String> expect = (expected, key) -> {
+            if (!java.util.Objects.equals(expected, data.get(key)))
+                throw new AssertionError("State snapshot field " + key + ": expected=" + expected + ", actual=" + data.get(key));
+        };
+        expect.accept(PARAMETER_PATH, "parameterPath");
+        expect.accept("Cutoff", "parameterName");
+        expect.accept(true, "hasAutomation");
+        expect.accept(1L, "automationRevision");
+        expect.accept("synthetic-root-id", "projectRootId");
+        expect.accept(true, "ownerBindingKnown");
+        expect.accept(true, "pageBindingReady");
+        expect.accept(false, "activeTransportOrAutomationWrite");
+        expect.accept(true, "clearSupportedInBinding");
+        expect.accept(false, "parameterIdentityVerified");
+        expect.accept(false, "automationPointsVerified");
+        if (!(data.get("context") instanceof String context) || context.isBlank()) {
+            throw new AssertionError("The state snapshot must return a non-empty context for a later guarded clear");
+        }
+        if (!snapshot.current()) {
+            throw new AssertionError("An unchanged synthetic binding must still be current");
+        }
+        if (fixture.deleteCalls()[0] != 0) {
+            throw new AssertionError("Reading automation state must never call Parameter.deleteAllAutomation()");
+        }
+    }
+
     public static void main(String[] args) {
+        stateSnapshotReadsHasAutomationWithoutDelete();
         activeGuardPreventsAutomationDelete("transport.isPlaying");
         activeGuardPreventsAutomationDelete("transport.isArrangerAutomationWriteEnabled");
-        System.out.println("ParameterAutomationSafetyTest PASS: playback and automation-write guards block deleteAllAutomation before API entry");
+        System.out.println("ParameterAutomationSafetyTest PASS: state snapshot without delete; playback and automation-write guards block deleteAllAutomation before API entry");
     }
 }
