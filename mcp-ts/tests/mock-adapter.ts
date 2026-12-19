@@ -45,6 +45,16 @@ export class MockBitwigAdapter implements BitwigAdapter {
   clipSel: { track: number; slot: number } | null = null;
   clipNotes = new Map<string, { channel: number; step: number; key: number; velocity: number; durationBeats: number; muted: boolean }>();
   clipLoop = { loopStartBeats: 0, loopLengthBeats: 4, loopEnabled: true };
+  /** Arranger clip "selected by the user" in the mock (the API cannot select one); null = none. */
+  arrangerSel: { track: number; slot: number } | null = null;
+  arrangerNotes = new Map<string, { channel: number; step: number; key: number; velocity: number; durationBeats: number; muted: boolean }>();
+  arrangerLoop = { loopStartBeats: 0, loopLengthBeats: 8, loopEnabled: false };
+
+  private clipView(params: Record<string, unknown>) {
+    return params.clip === "arranger"
+      ? { kind: "arranger" as const, sel: this.arrangerSel, notes: this.arrangerNotes, loop: this.arrangerLoop }
+      : { kind: "launcher" as const, sel: this.clipSel, notes: this.clipNotes, loop: this.clipLoop };
+  }
 
   constructor(private readonly options: MockOptions = {}) {}
 
@@ -192,8 +202,9 @@ export class MockBitwigAdapter implements BitwigAdapter {
         return { dispatched: true };
       case "clip.get":
       case "clip.notes": {
-        const base = { exists: this.clipSel !== null, trackIndex: this.clipSel?.track ?? -1, slotIndex: this.clipSel?.slot ?? -1, ...this.clipLoop, stepBeats: 0.25, noteCount: this.clipNotes.size };
-        return method === "clip.get" ? base : { ...base, notes: [...this.clipNotes.values()] };
+        const v = this.clipView(params);
+        const base = { clip: v.kind, exists: v.sel !== null, trackIndex: v.sel?.track ?? -1, ...(v.kind === "launcher" ? { slotIndex: v.sel?.slot ?? -1 } : {}), ...v.loop, stepBeats: 0.25, noteCount: v.notes.size };
+        return method === "clip.get" ? base : { ...base, notes: [...v.notes.values()] };
       }
       case "clip.setStepSize": return { dispatched: true };
       case "clip.noteSet":
@@ -201,15 +212,16 @@ export class MockBitwigAdapter implements BitwigAdapter {
       case "clip.noteUpdate":
       case "clip.notesClear":
       case "clip.setLoop": {
-        if (!this.clipSel || this.clipSel.track !== params.trackIndex || this.clipSel.slot !== params.slotIndex) throw new BitwigError("BITWIG_INVALID_ID", "other clip selected");
+        const v = this.clipView(params);
+        if (!v.sel || v.sel.track !== params.trackIndex || (v.kind === "launcher" && v.sel.slot !== params.slotIndex)) throw new BitwigError("BITWIG_INVALID_ID", "other clip selected");
         const k = `${String(params.channel)}:${String(params.step)}:${String(params.key)}`;
         if (!write) return { dispatched: true };
-        if (method === "clip.noteSet") this.clipNotes.set(k, { channel: params.channel as number, step: params.step as number, key: params.key as number, velocity: (params.velocity as number) / 127, durationBeats: params.durationBeats as number, muted: false });
-        else if (method === "clip.noteClear") this.clipNotes.delete(k);
-        else if (method === "clip.notesClear") this.clipNotes.clear();
-        else if (method === "clip.setLoop") Object.assign(this.clipLoop, Object.fromEntries(Object.entries(params).filter(([n]) => n.startsWith("loop"))));
+        if (method === "clip.noteSet") v.notes.set(k, { channel: params.channel as number, step: params.step as number, key: params.key as number, velocity: (params.velocity as number) / 127, durationBeats: params.durationBeats as number, muted: false });
+        else if (method === "clip.noteClear") v.notes.delete(k);
+        else if (method === "clip.notesClear") v.notes.clear();
+        else if (method === "clip.setLoop") Object.assign(v.loop, Object.fromEntries(Object.entries(params).filter(([n]) => n.startsWith("loop"))));
         else {
-          const n = this.clipNotes.get(k);
+          const n = v.notes.get(k);
           if (!n) throw new BitwigError("BITWIG_INVALID_ID", "no note");
           if (typeof params.velocity === "number") n.velocity = params.velocity;
           if (typeof params.durationBeats === "number") n.durationBeats = params.durationBeats;

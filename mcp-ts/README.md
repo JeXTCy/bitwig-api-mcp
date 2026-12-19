@@ -101,7 +101,7 @@ bitwig_capabilities, a read, a validated write with independent readback, failed
 timeout, invalid arguments, invalid session, SSE responses, direct JSON responses, Host/Origin checks and bearer auth.
 Mock-based tests prove the server logic, not a live Bitwig connection.
 
-## Tools (86)
+## Tools (93)
 
 | Tool | Area | Kind | Readback |
 |---|---|---|---|
@@ -186,6 +186,13 @@ Mock-based tests prove the server logic, not a live Bitwig connection.
 | `bitwig_clip_notes_clear` | notes | write, destructive | yes |
 | `bitwig_clip_loop_set` | notes | write | yes |
 | `bitwig_clip_step_size_set` | notes | meta | – |
+| `bitwig_arranger_clip_get` | notes | read | – |
+| `bitwig_arranger_clip_notes_list` | notes | read | – |
+| `bitwig_arranger_clip_note_set` | notes | write | yes |
+| `bitwig_arranger_clip_note_update` | notes | write | yes |
+| `bitwig_arranger_clip_note_delete` | notes | write, destructive | yes |
+| `bitwig_arranger_clip_notes_clear` | notes | write, destructive | yes |
+| `bitwig_arranger_clip_loop_set` | notes | write | yes |
 | `bitwig_events_poll` | events | read | – |
 | `bitwig_event_subscribe` | events | meta | – |
 | `bitwig_event_unsubscribe` | events | meta | – |
@@ -201,7 +208,7 @@ These names are **not** registered. The same list, with reasons, is returned by 
 | `bitwig_project_save` | unsupported | The control-surface API has no documented save method. Application.getAction(String) exists, but no action id for saving is documented, so it would be a guess. |
 | `bitwig_device_macro_list / get / set` | unsupported | Device.getMacro(int) is deprecated in API 25; device macros are reached through remote controls (bitwig_device_parameter_*). |
 | `bitwig_selection_set` | unsupported | Not a separate tool: selection changes go through bitwig_cursor_track_select and bitwig_cursor_device_select, each with readback. |
-| `bitwig_arrangement_clip_notes_*` | partial | Notes are edited in launcher clips only. Arranger clips need Host.createArrangerCursorClip and a way to select one; not implemented yet. |
+| `bitwig_arranger_clip_select / create` | unsupported | The API has no call to select or create an arranger clip; the arranger note tools work on the clip the user selected in Bitwig. |
 | `bitwig_mixer_set` | unsupported | Not a separate tool: every mixer value has a dedicated write tool with its own readback (track volume/pan/mute/solo/arm, send, master, crossfade), so a combined setter would only duplicate them. |
 | `routing (track input/output)` | unknown | Track.sourceSelector() and related routing APIs were not verified for safe readback; not implemented. |
 | `bitwig_arrangement_get / write` | unsupported | The API exposes no arranger clip list or arranger clip creation/move; only cursor-clip editing of an existing arranger clip. Not implementable as specified. |
@@ -219,6 +226,9 @@ These names are **not** registered. The same list, with reasons, is returned by 
   `bitwig_events_poll` reads the server's buffer of the last 500 events; `bitwig_event_subscribe` forwards matching
   events of one MCP session as `notifications/message` (logger `bitwig.events`), which needs the client's GET
   notification stream. There are no events for devices, clips or notes yet.
+* Arranger clip notes (`bitwig_arranger_clip_*`) work on the arranger clip the user selected in Bitwig: the API can
+  neither select nor create arranger clips. Writes name the track that clip must be on and are refused otherwise.
+  Changing the loop length also changes the clip's play stop (seen live).
 * Track monitor mode ids are not documented; `bitwig_track_monitor_get` reads them from Bitwig (live: OFF, AUTO, ON).
 * The extension reports the project of the Bitwig tab it is bound to. In the live test (Bitwig 6.1, two open tabs) it kept
   reporting the first project until the tabs changed; check `bitwig_project_get` before writing. Writes are refused
@@ -287,3 +297,12 @@ Verified live in the same test project: `bitwig_event_subscribe` (`track.*`) the
 both `track.mute` events to the MCP client as notifications; `bitwig_event_unsubscribe`; `bitwig_events_poll` returned
 the same two events. `bitwig_track_monitor_get` (ids OFF, AUTO, ON), `bitwig_track_monitor_set` (AUTO → ON → AUTO, each
 verified by readback; an unknown id is refused with `BITWIG_INVALID_ARGUMENT`).
+
+### Stage 2e (arranger clip notes) – live 2026-12-20
+
+An arranger clip was created and selected by hand in the test project (Bitwig has no API for that), then:
+`bitwig_arranger_clip_get`, `bitwig_arranger_clip_note_set` (C3 and G3), refusal for a wrong track
+(`BITWIG_INVALID_ID`), `bitwig_arranger_clip_note_update` (velocity 0.3, muted), `bitwig_arranger_clip_notes_list`,
+`bitwig_arranger_clip_loop_set` (2 beats on, back to 4 beats off), `bitwig_arranger_clip_note_delete`,
+`bitwig_arranger_clip_notes_clear`, each verified by readback; the launcher cursor clip stayed untouched. The test clip
+was deleted by hand afterwards and the play position reset.

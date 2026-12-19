@@ -408,3 +408,28 @@ test("stage 2d: track monitor mode uses the ids Bitwig reports and is verified b
   assert.equal(set.isError, false, JSON.stringify(set.body));
   assert.equal((set.body.readback as Record<string, unknown>).mode, "ON");
 });
+
+test("stage 2e: arranger clip notes need a clip selected in Bitwig on the named track", async () => {
+  const adapter = new MockBitwigAdapter();
+  const fresh = await start(adapter);
+  const client = await connect(fresh.url);
+  const none = await call(client, "bitwig_arranger_clip_note_set", { trackIndex: 0, step: 0, key: 60 });
+  assert.equal(none.body.error?.code, "BITWIG_INVALID_ID");
+  adapter.arrangerSel = { track: 1, slot: -1 };
+  const wrongTrack = await call(client, "bitwig_arranger_clip_note_set", { trackIndex: 0, step: 0, key: 60 });
+  assert.equal(wrongTrack.body.error?.code, "BITWIG_INVALID_ID");
+  const set = await call(client, "bitwig_arranger_clip_note_set", { trackIndex: 1, step: 2, key: 62, velocity: 64, durationBeats: 1 });
+  assert.equal(set.isError, false, JSON.stringify(set.body));
+  const upd = await call(client, "bitwig_arranger_clip_note_update", { trackIndex: 1, step: 2, key: 62, muted: true });
+  assert.equal(upd.isError, false, JSON.stringify(upd.body));
+  const list = await call(client, "bitwig_arranger_clip_notes_list");
+  assert.equal(list.body.clip, "arranger");
+  assert.equal((list.body.notes as unknown[]).length, 1);
+  assert.equal(adapter.clipNotes.size, 0, "launcher clip untouched");
+  const loop = await call(client, "bitwig_arranger_clip_loop_set", { trackIndex: 1, loopEnabled: true });
+  assert.equal(loop.isError, false, JSON.stringify(loop.body));
+  const del = await call(client, "bitwig_arranger_clip_note_delete", { trackIndex: 1, step: 2, key: 62, confirm: true });
+  assert.equal((del.body.readback as Record<string, unknown>).stillPresent, false);
+  const cleared = await call(client, "bitwig_arranger_clip_notes_clear", { trackIndex: 1, expectedNoteCount: 0, confirm: true });
+  assert.equal(cleared.isError, false, JSON.stringify(cleared.body));
+});

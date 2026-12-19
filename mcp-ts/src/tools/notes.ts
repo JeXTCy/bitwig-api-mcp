@@ -10,9 +10,9 @@ const SETTLE_FIRST_MS = 250;
 const SETTLE_POLL_MS = 150;
 const SETTLE_MAX_MS = 3000;
 
-const step = z.number().int().min(0).max(GRID_STEPS - 1).describe(`0-based step in the note grid (first ${GRID_STEPS} steps of the clip; step length = stepBeats)`);
-const key = z.number().int().min(0).max(GRID_KEYS - 1).describe("MIDI key 0-127 (60 = C3 in Bitwig)");
-const channel = z.number().int().min(0).max(15).default(0).describe("MIDI channel 0-15");
+export const step = z.number().int().min(0).max(GRID_STEPS - 1).describe(`0-based step in the note grid (first ${GRID_STEPS} steps of the clip; step length = stepBeats)`);
+export const key = z.number().int().min(0).max(GRID_KEYS - 1).describe("MIDI key 0-127 (60 = C3 in Bitwig)");
+export const channel = z.number().int().min(0).max(15).default(0).describe("MIDI channel 0-15");
 const target = { trackIndex, slotIndex: sceneIndex };
 const optionalTarget = { trackIndex: trackIndex.optional(), slotIndex: sceneIndex.optional() };
 
@@ -33,27 +33,28 @@ const cap = (methods: string[], extra: Partial<CapabilityInfo> = {}): Capability
   ...extra,
 });
 
-type Note = { channel: number; step: number; key: number; velocity: number; durationBeats: number; muted: boolean };
-type ClipState = Record<string, unknown> & { exists?: boolean; trackIndex?: number; slotIndex?: number; notes?: Note[] };
+export type ClipKind = "launcher" | "arranger";
+export type Note = { channel: number; step: number; key: number; velocity: number; durationBeats: number; muted: boolean };
+export type ClipState = Record<string, unknown> & { exists?: boolean; trackIndex?: number; slotIndex?: number; notes?: Note[] };
 
-const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
-const readNotes = async (ctx: ToolContext): Promise<ClipState> => (await bridgeCall(ctx, "clip.notes")) as ClipState;
-const findNote = (state: ClipState, ch: number, x: number, y: number): Note | undefined =>
+export const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+export const readNotes = async (ctx: ToolContext, clip: ClipKind = "launcher"): Promise<ClipState> => (await bridgeCall(ctx, "clip.notes", { clip })) as ClipState;
+export const findNote = (state: ClipState, ch: number, x: number, y: number): Note | undefined =>
   (state.notes ?? []).find((n) => n.channel === ch && n.step === x && n.key === y);
 
 /** Waits until the reported notes stop changing (the observer catches up asynchronously); returns the settled list. */
-async function settleNotes(ctx: ToolContext): Promise<{ state: ClipState; settled: boolean }> {
+export async function settleNotes(ctx: ToolContext, clip: ClipKind = "launcher"): Promise<{ state: ClipState; settled: boolean }> {
   await sleep(SETTLE_FIRST_MS);
-  let previous = JSON.stringify((await readNotes(ctx)).notes);
+  let previous = JSON.stringify((await readNotes(ctx, clip)).notes);
   const deadline = Date.now() + SETTLE_MAX_MS;
   while (Date.now() < deadline) {
     await sleep(SETTLE_POLL_MS);
-    const state = await readNotes(ctx);
+    const state = await readNotes(ctx, clip);
     const current = JSON.stringify(state.notes);
     if (current === previous) return { state, settled: true };
     previous = current;
   }
-  return { state: await readNotes(ctx), settled: false };
+  return { state: await readNotes(ctx, clip), settled: false };
 }
 
 /** Makes the launcher cursor clip point at the given slot; a selection change is verified by readback. */
@@ -246,13 +247,13 @@ export const noteTools: ToolDefinition[] = [
     description: "Sets the beat length of one note-grid step (Clip.setStepSize) for all note tools, e.g. 0.25 = 1/16 note. Only the extension's view grid changes, not the project; step numbers of existing notes change accordingly.",
     kind: "meta",
     destructive: false,
-    inputSchema: { stepBeats: z.number().min(1 / 64).max(16) },
+    inputSchema: { stepBeats: z.number().min(1 / 64).max(16), clip: z.enum(["launcher", "arranger"]).default("launcher").describe("Which cursor clip's grid to change") },
     capability: cap(["Clip.setStepSize(double)"], {
       limitations: ["Bitwig has no getter for the step size; the value reported afterwards is the extension's own setting, not an independent readback."],
     }),
     handler: async (args, ctx) => {
-      await bridgeCall(ctx, "clip.setStepSize", { stepBeats: args.stepBeats });
-      const { state, settled } = await settleNotes(ctx);
+      await bridgeCall(ctx, "clip.setStepSize", { stepBeats: args.stepBeats, clip: args.clip });
+      const { state, settled } = await settleNotes(ctx, args.clip);
       return { ok: true, stepBeats: args.stepBeats, notesSettled: settled, notes: state.notes ?? [], readbackVerified: false, note: "Step size has no Bitwig getter; not independently verified. Notes are re-read until they stop changing." };
     },
   }),

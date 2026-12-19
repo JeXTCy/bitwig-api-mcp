@@ -3,6 +3,7 @@ import { clipTools } from "./clips.js";
 import { deviceTools } from "./devices.js";
 import { eventTools } from "./events.js";
 import { noteTools } from "./notes.js";
+import { arrangerNoteTools } from "./arranger-notes.js";
 import { markerTools } from "./markers.js";
 import { mixerTools } from "./mixer.js";
 import { sceneTools } from "./scenes.js";
@@ -19,7 +20,7 @@ export const NOT_IMPLEMENTED: NotImplementedEntry[] = [
   { name: "bitwig_project_save", area: "project", status: "unsupported", reason: "The control-surface API has no documented save method. Application.getAction(String) exists, but no action id for saving is documented, so it would be a guess." },
   { name: "bitwig_device_macro_list / get / set", area: "devices", status: "unsupported", reason: "Device.getMacro(int) is deprecated in API 25; device macros are reached through remote controls (bitwig_device_parameter_*).", bitwigMethods: ["Device.getMacro(int)"] },
   { name: "bitwig_selection_set", area: "selection", status: "unsupported", reason: "Not a separate tool: selection changes go through bitwig_cursor_track_select and bitwig_cursor_device_select, each with readback." },
-  { name: "bitwig_arrangement_clip_notes_*", area: "notes", status: "partial", reason: "Notes are edited in launcher clips only. Arranger clips need Host.createArrangerCursorClip and a way to select one; not implemented yet." },
+  { name: "bitwig_arranger_clip_select / create", area: "notes", status: "unsupported", reason: "The API has no call to select or create an arranger clip; the arranger note tools work on the clip the user selected in Bitwig." },
   { name: "bitwig_mixer_set", area: "mixer", status: "unsupported", reason: "Not a separate tool: every mixer value has a dedicated write tool with its own readback (track volume/pan/mute/solo/arm, send, master, crossfade), so a combined setter would only duplicate them." },
   { name: "routing (track input/output)", area: "mixer", status: "unknown", reason: "Track.sourceSelector() and related routing APIs were not verified for safe readback; not implemented." },
   { name: "bitwig_arrangement_get / write", area: "arranger", status: "unsupported", reason: "The API exposes no arranger clip list or arranger clip creation/move; only cursor-clip editing of an existing arranger clip. Not implementable as specified." },
@@ -31,7 +32,7 @@ export const NOT_IMPLEMENTED: NotImplementedEntry[] = [
 export class ToolRegistry {
   readonly tools: ReadonlyArray<ToolDefinition>;
 
-  constructor(tools: ToolDefinition[] = [...statusTools, ...transportTools, ...trackTools, ...sceneTools, ...clipTools, ...mixerTools, ...markerTools, ...deviceTools, ...noteTools, ...eventTools]) {
+  constructor(tools: ToolDefinition[] = [...statusTools, ...transportTools, ...trackTools, ...sceneTools, ...clipTools, ...mixerTools, ...markerTools, ...deviceTools, ...noteTools, ...arrangerNoteTools, ...eventTools]) {
     const seen = new Set<string>();
     for (const tool of tools) {
       if (seen.has(tool.name)) throw new Error(`Duplicate tool name ${tool.name}`);
