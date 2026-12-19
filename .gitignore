@@ -28,3 +28,24 @@ ROADMAP.md
 # Third-party clone and status-history snapshots (not project source)
 checks/official-bitwig-extensions-monitoring-20261013/
 docs/current-status-document-history/
+
+# Evidence, archives, drafts and third-party clones (kept locally, not source)
+drafts/
+references/
+__pycache__/
+checks/*/
+checks/*.json
+checks/*.jsonl
+checks/*.txt
+checks/*.log
+checks/*.md
+docs/*
+!docs/ARCHITECTURE.md
+!docs/AUDIO_LOCAL_CONFIGURATION.md
+!docs/BITWIG_API_CAPABILITY_MATRIX.md
+!docs/CURRENT_RELEASE.json
+!docs/INSTALL_WINDOWS.md
+!docs/KNOWN_BITWIG_API_LIMITATIONS.md
+!docs/MCP_TOOLS.md
+!docs/READBACK_VERIFICATION.md
+!docs/TROUBLESHOOTING.md
