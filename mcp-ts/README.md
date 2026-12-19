@@ -101,7 +101,7 @@ bitwig_capabilities, a read, a validated write with independent readback, failed
 timeout, invalid arguments, invalid session, SSE responses, direct JSON responses, Host/Origin checks and bearer auth.
 Mock-based tests prove the server logic, not a live Bitwig connection.
 
-## Tools (72)
+## Tools (81)
 
 | Tool | Area | Kind | Readback |
 |---|---|---|---|
@@ -177,6 +177,15 @@ Mock-based tests prove the server logic, not a live Bitwig connection.
 | `bitwig_device_parameter_get` | devices | read | – |
 | `bitwig_device_parameter_set` | devices | write | yes |
 | `bitwig_device_parameter_reset` | devices | write | yes |
+| `bitwig_clip_select` | notes | write | yes |
+| `bitwig_clip_get` | notes | read | – |
+| `bitwig_clip_notes_list` | notes | read | – |
+| `bitwig_clip_note_set` | notes | write | yes |
+| `bitwig_clip_note_update` | notes | write | yes |
+| `bitwig_clip_note_delete` | notes | write, destructive | yes |
+| `bitwig_clip_notes_clear` | notes | write, destructive | yes |
+| `bitwig_clip_loop_set` | notes | write | yes |
+| `bitwig_clip_step_size_set` | notes | meta | – |
 
 ## Not implemented (from the target catalog)
 
@@ -186,10 +195,9 @@ These names are **not** registered. The same list, with reasons, is returned by 
 |---|---|---|
 | `bitwig_project_save` | unsupported | The control-surface API has no documented save method. Application.getAction(String) exists, but no action id for saving is documented, so it would be a guess. |
 | `bitwig_track_monitor` | unknown | Track.monitorMode() is a SettableEnumValue whose valid value strings are not documented locally; not implemented until they are read from EnumDefinition at runtime. |
-| `bitwig_clip_get / bitwig_clip_update` | partial | Needs a cursor clip (Track.createLauncherCursorClip) bound per slot. Planned for stage 2. |
-| `bitwig_clip_notes_read / write / delete, bitwig_note_*` | partial | Clip.setStep/clearStep/addNoteStepObserver work on a step grid of a cursor clip; implemented in stage 2 with per-region readback. |
 | `bitwig_device_macro_list / get / set` | unsupported | Device.getMacro(int) is deprecated in API 25; device macros are reached through remote controls (bitwig_device_parameter_*). |
 | `bitwig_selection_set` | unsupported | Not a separate tool: selection changes go through bitwig_cursor_track_select and bitwig_cursor_device_select, each with readback. |
+| `bitwig_arrangement_clip_notes_*` | partial | Notes are edited in launcher clips only. Arranger clips need Host.createArrangerCursorClip and a way to select one; not implemented yet. |
 | `bitwig_mixer_set` | unsupported | Not a separate tool: every mixer value has a dedicated write tool with its own readback (track volume/pan/mute/solo/arm, send, master, crossfade), so a combined setter would only duplicate them. |
 | `routing (track input/output)` | unknown | Track.sourceSelector() and related routing APIs were not verified for safe readback; not implemented. |
 | `bitwig_arrangement_get / write` | unsupported | The API exposes no arranger clip list or arranger clip creation/move; only cursor-clip editing of an existing arranger clip. Not implementable as specified. |
@@ -215,6 +223,10 @@ These names are **not** registered. The same list, with reasons, is returned by 
   track with a default name renamed the track after the preset; both were restored by hand afterwards.
 * `bitwig_device_parameter_reset` cannot prove that the value is the default (the API exposes no default value).
 * Device insertion takes `.bwpreset` files only; Bitwig device UUIDs for `insertBitwigDevice` are not documented.
+* Notes: launcher clips only, through one cursor clip with a grid of 64 steps x 128 keys from the clip start (default
+  step 1/16 note, `bitwig_clip_step_size_set` changes it). Notes starting outside that grid are not listed. Selecting a
+  clip changes Bitwig's selection and counts as a write. The note observer reports asynchronously; after a selection or
+  grid change the server re-reads until the list stops changing. The step size itself has no Bitwig getter.
 
 ## Live verification status (2026-12-19, Bitwig Studio 6.1, API 25)
 
@@ -253,3 +265,11 @@ Verified live with readback in the same test project: `bitwig_device_list`, `bit
 `changed: false`), `bitwig_device_delete` (count 1 → 0), `bitwig_cursor_track_select`, `bitwig_selection_get`.
 Not run live: `bitwig_device_get`, `bitwig_track_devices_list` (both reuse the verified list read),
 `bitwig_cursor_track_get`, `bitwig_cursor_device_get` (parts of the verified `cursor.get` read).
+
+### Stage 2c (launcher clip notes) – live 2026-12-20
+
+Verified live with readback in the same test project, in a clip created for the test and deleted afterwards:
+`bitwig_clip_select`, `bitwig_clip_get`, `bitwig_clip_note_set` (C3 at step 0, 0.5 beats, velocity 100; E3 at step 4),
+`bitwig_clip_notes_list`, `bitwig_clip_note_update` (velocity 0.4, 1 beat, muted), `bitwig_clip_loop_set` (length 2,
+loop off, then back to 4 and on), `bitwig_clip_note_delete`, `bitwig_clip_notes_clear`, `bitwig_clip_step_size_set`
+(0.5 and back; first run showed stale step numbers because the observer lags, fixed by re-reading until stable).

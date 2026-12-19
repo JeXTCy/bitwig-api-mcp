@@ -42,6 +42,9 @@ export class MockBitwigAdapter implements BitwigAdapter {
     [],
   ];
   cursor = { track: 0, device: -1, page: 0 };
+  clipSel: { track: number; slot: number } | null = null;
+  clipNotes = new Map<string, { channel: number; step: number; key: number; velocity: number; durationBeats: number; muted: boolean }>();
+  clipLoop = { loopStartBeats: 0, loopLengthBeats: 4, loopEnabled: true };
 
   constructor(private readonly options: MockOptions = {}) {}
 
@@ -159,6 +162,37 @@ export class MockBitwigAdapter implements BitwigAdapter {
         const d = list?.[params.deviceIndex as number];
         if (!list || !d || d.name !== params.expectedName) throw new BitwigError("BITWIG_INVALID_ID", "no such device");
         if (write) list.splice(params.deviceIndex as number, 1);
+        return { dispatched: true };
+      }
+      case "clip.select":
+        if (params.slotIndex !== 0) throw new BitwigError("BITWIG_INVALID_ID", "Slot has no clip");
+        if (write) this.clipSel = { track: params.trackIndex as number, slot: params.slotIndex as number };
+        return { dispatched: true };
+      case "clip.get":
+      case "clip.notes": {
+        const base = { exists: this.clipSel !== null, trackIndex: this.clipSel?.track ?? -1, slotIndex: this.clipSel?.slot ?? -1, ...this.clipLoop, stepBeats: 0.25, noteCount: this.clipNotes.size };
+        return method === "clip.get" ? base : { ...base, notes: [...this.clipNotes.values()] };
+      }
+      case "clip.setStepSize": return { dispatched: true };
+      case "clip.noteSet":
+      case "clip.noteClear":
+      case "clip.noteUpdate":
+      case "clip.notesClear":
+      case "clip.setLoop": {
+        if (!this.clipSel || this.clipSel.track !== params.trackIndex || this.clipSel.slot !== params.slotIndex) throw new BitwigError("BITWIG_INVALID_ID", "other clip selected");
+        const k = `${String(params.channel)}:${String(params.step)}:${String(params.key)}`;
+        if (!write) return { dispatched: true };
+        if (method === "clip.noteSet") this.clipNotes.set(k, { channel: params.channel as number, step: params.step as number, key: params.key as number, velocity: (params.velocity as number) / 127, durationBeats: params.durationBeats as number, muted: false });
+        else if (method === "clip.noteClear") this.clipNotes.delete(k);
+        else if (method === "clip.notesClear") this.clipNotes.clear();
+        else if (method === "clip.setLoop") Object.assign(this.clipLoop, Object.fromEntries(Object.entries(params).filter(([n]) => n.startsWith("loop"))));
+        else {
+          const n = this.clipNotes.get(k);
+          if (!n) throw new BitwigError("BITWIG_INVALID_ID", "no note");
+          if (typeof params.velocity === "number") n.velocity = params.velocity;
+          if (typeof params.durationBeats === "number") n.durationBeats = params.durationBeats;
+          if (typeof params.muted === "boolean") n.muted = params.muted;
+        }
         return { dispatched: true };
       }
       case "cursor.selectTrack":

@@ -6,7 +6,9 @@ import com.bitwig.extension.callback.StringValueChangedCallback;
 import com.bitwig.extension.controller.ControllerExtension;
 import com.bitwig.extension.controller.api.Application;
 import com.bitwig.extension.controller.api.Arranger;
+import com.bitwig.extension.controller.api.Clip;
 import com.bitwig.extension.controller.api.ClipLauncherSlot;
+import com.bitwig.extension.controller.api.NoteStep;
 import com.bitwig.extension.controller.api.CueMarker;
 import com.bitwig.extension.controller.api.CursorRemoteControlsPage;
 import com.bitwig.extension.controller.api.CursorTrack;
@@ -28,6 +30,7 @@ import com.bitwig.extension.controller.api.TrackBank;
 import com.bitwig.extension.controller.api.Transport;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -48,6 +51,8 @@ public final class BitwigMcpTsExtension extends ControllerExtension {
     static final int DEVICES = 8;
     static final int REMOTE_CONTROLS = 8;
     static final int SCENES = 32;
+    static final int GRID_STEPS = 64;
+    static final int GRID_KEYS = 128;
     private static final long PUMP_MS = 10;
 
     private final ControllerHost host;
@@ -65,6 +70,10 @@ public final class BitwigMcpTsExtension extends ControllerExtension {
     private CursorTrack cursorTrack;
     private PinnableCursorDevice cursorDevice;
     private CursorRemoteControlsPage remotes;
+    private Clip cursorClip;
+    /** Note starts of the cursor clip, keyed "channel:step:key"; filled by the note-step observer on the Bitwig thread. */
+    private final Map<String, NoteStep> notes = new HashMap<>();
+    private double stepBeats = 0.25;
     private volatile boolean helloPending;
     private boolean running;
 
@@ -87,6 +96,15 @@ public final class BitwigMcpTsExtension extends ControllerExtension {
         cursorTrack = host.createCursorTrack("mcp-ts-cursor-track", "MCP TS cursor track", 0, 0, true);
         cursorDevice = cursorTrack.createCursorDevice();
         remotes = cursorDevice.createCursorRemoteControlsPage(REMOTE_CONTROLS);
+        cursorClip = host.createLauncherCursorClip(GRID_STEPS, GRID_KEYS);
+        cursorClip.setStepSize(stepBeats);
+        cursorClip.scrollToKey(0);
+        cursorClip.scrollToStep(0);
+        cursorClip.addNoteStepObserver(step -> {
+            String key = step.channel() + ":" + step.x() + ":" + step.y();
+            if (isNoteOn(step)) notes.put(key, step);
+            else notes.remove(key);
+        });
         markInterested();
         bridge = new BridgeServer(BRIDGE_PORT, host::println, () -> helloPending = true);
         try {
@@ -133,6 +151,20 @@ public final class BitwigMcpTsExtension extends ControllerExtension {
         remotes.selectedPageIndex().markInterested();
         remotes.pageNames().markInterested();
         remotes.getName().markInterested();
+        cursorClip.exists().markInterested();
+        cursorClip.getLoopStart().markInterested();
+        cursorClip.getLoopLength().markInterested();
+        cursorClip.isLoopEnabled().markInterested();
+        cursorClip.getPlayStart().markInterested();
+        cursorClip.getPlayStop().markInterested();
+        cursorClip.getShuffle().markInterested();
+        cursorClip.getAccent().markInterested();
+        cursorClip.playingStep().markInterested();
+        cursorClip.getTrack().exists().markInterested();
+        cursorClip.getTrack().name().markInterested();
+        cursorClip.getTrack().position().markInterested();
+        cursorClip.clipLauncherSlot().sceneIndex().markInterested();
+        cursorClip.clipLauncherSlot().name().markInterested();
         for (int k = 0; k < REMOTE_CONTROLS; k++) {
             RemoteControl control = remotes.getParameter(k);
             control.exists().markInterested();
@@ -204,6 +236,7 @@ public final class BitwigMcpTsExtension extends ControllerExtension {
                 slot.isStopQueued().markInterested();
                 slot.name().markInterested();
                 slot.color().markInterested();
+                slot.isSelected().markInterested();
             }
         }
         for (int s = 0; s < SCENES; s++) {
@@ -354,6 +387,51 @@ public final class BitwigMcpTsExtension extends ControllerExtension {
             }
             case "remote.set" -> { existingRemote(p).setImmediately(number(p, "value", 0, 1)); yield dispatched(); }
             case "remote.reset" -> { existingRemote(p).reset(); yield dispatched(); }
+            case "clip.select" -> {
+                ClipLauncherSlot slot = existingClipSlot(p);
+                slot.select();
+                yield dispatched();
+            }
+            case "clip.get" -> clipState();
+            case "clip.notes" -> noteList();
+            case "clip.setStepSize" -> {
+                double size = number(p, "stepBeats", 1.0 / 64, 16);
+                stepBeats = size;
+                cursorClip.setStepSize(size);
+                yield dispatched();
+            }
+            case "clip.noteSet" -> {
+                requireCursorClip(p);
+                cursorClip.setStep(integer(p, "channel", 0, 15), integer(p, "step", 0, GRID_STEPS - 1), integer(p, "key", 0, GRID_KEYS - 1),
+                    integer(p, "velocity", 1, 127), number(p, "durationBeats", 1.0 / 256, 4096));
+                yield dispatched();
+            }
+            case "clip.noteClear" -> {
+                requireCursorClip(p);
+                cursorClip.clearStep(integer(p, "channel", 0, 15), integer(p, "step", 0, GRID_STEPS - 1), integer(p, "key", 0, GRID_KEYS - 1));
+                yield dispatched();
+            }
+            case "clip.noteUpdate" -> {
+                requireCursorClip(p);
+                NoteStep note = cursorClip.getStep(integer(p, "channel", 0, 15), integer(p, "step", 0, GRID_STEPS - 1), integer(p, "key", 0, GRID_KEYS - 1));
+                if (!isNoteOn(note)) throw new BridgeException("BITWIG_INVALID_ID", "No note starts at this step and key");
+                if (p.containsKey("velocity")) note.setVelocity(number(p, "velocity", 0, 1));
+                if (p.containsKey("durationBeats")) note.setDuration(number(p, "durationBeats", 1.0 / 256, 4096));
+                if (p.containsKey("muted")) note.setIsMuted(bool(p, "muted"));
+                yield dispatched();
+            }
+            case "clip.notesClear" -> {
+                requireCursorClip(p);
+                cursorClip.clearSteps();
+                yield dispatched();
+            }
+            case "clip.setLoop" -> {
+                requireCursorClip(p);
+                if (p.containsKey("loopStartBeats")) cursorClip.getLoopStart().set(number(p, "loopStartBeats", 0, 65536));
+                if (p.containsKey("loopLengthBeats")) cursorClip.getLoopLength().set(number(p, "loopLengthBeats", 1.0 / 64, 65536));
+                if (p.containsKey("loopEnabled")) cursorClip.isLoopEnabled().set(bool(p, "loopEnabled"));
+                yield dispatched();
+            }
             case "clipslot.list" -> slotList(existingTrack(p), integer(p, "trackIndex", 0, TRACKS - 1));
             case "clip.create" -> clipCreate(p);
             case "clip.delete" -> clipAction(p, "delete");
@@ -527,6 +605,53 @@ public final class BitwigMcpTsExtension extends ControllerExtension {
         if (action.equals("delete")) ((ClipLauncherSlot) bank.getItemAt(slotIndex)).deleteObject();
         else bank.launch(slotIndex);
         return dispatched();
+    }
+
+    // ---------------------------------------------------------------- cursor clip and notes
+
+    /** bitwig.jar carries no InnerClasses attribute, so NoteStep.State cannot be named in source; compare by enum name. */
+    private static boolean isNoteOn(NoteStep step) {
+        return "NoteOn".equals(String.valueOf((Object) step.state()));
+    }
+
+    private ClipLauncherSlot existingClipSlot(Map<String, Object> p) {
+        Track t = existingTrack(p);
+        int slotIndex = integer(p, "slotIndex", 0, SCENES - 1);
+        ClipLauncherSlot slot = (ClipLauncherSlot) t.clipLauncherSlotBank().getItemAt(slotIndex);
+        if (!slot.hasContent().get()) throw new BridgeException("BITWIG_INVALID_ID", "Slot " + slotIndex + " has no clip");
+        return slot;
+    }
+
+    /** Refuses a note write unless the cursor clip is the clip the caller named (track index and slot index). */
+    private void requireCursorClip(Map<String, Object> p) {
+        if (!cursorClip.exists().get()) throw new BridgeException("BITWIG_INVALID_ID", "No launcher clip is selected");
+        int trackIndex = integer(p, "trackIndex", 0, TRACKS - 1);
+        int slotIndex = integer(p, "slotIndex", 0, SCENES - 1);
+        if (cursorClip.getTrack().position().get() != trackIndex || cursorClip.clipLauncherSlot().sceneIndex().get() != slotIndex)
+            throw new BridgeException("BITWIG_INVALID_ID", "The selected clip is not track " + trackIndex + " slot " + slotIndex);
+    }
+
+    private Map<String, Object> clipState() {
+        return map("exists", cursorClip.exists().get(),
+            "trackIndex", cursorClip.getTrack().position().get(), "trackName", cursorClip.getTrack().name().get(),
+            "slotIndex", cursorClip.clipLauncherSlot().sceneIndex().get(), "clipName", cursorClip.clipLauncherSlot().name().get(),
+            "loopStartBeats", cursorClip.getLoopStart().get(), "loopLengthBeats", cursorClip.getLoopLength().get(),
+            "loopEnabled", cursorClip.isLoopEnabled().get(), "playStartBeats", cursorClip.getPlayStart().get(),
+            "playStopBeats", cursorClip.getPlayStop().get(), "shuffle", cursorClip.getShuffle().get(), "accent", cursorClip.getAccent().get(),
+            "playingStep", cursorClip.playingStep().get(), "stepBeats", stepBeats, "gridSteps", GRID_STEPS, "gridKeys", GRID_KEYS,
+            "noteCount", notes.size());
+    }
+
+    private Map<String, Object> noteList() {
+        List<NoteStep> sorted = new ArrayList<>(notes.values());
+        sorted.sort((a, b) -> a.x() != b.x() ? Integer.compare(a.x(), b.x()) : a.y() != b.y() ? Integer.compare(a.y(), b.y()) : Integer.compare(a.channel(), b.channel()));
+        List<Object> out = new ArrayList<>();
+        for (NoteStep n : sorted)
+            out.add(map("channel", n.channel(), "step", n.x(), "key", n.y(), "startBeats", n.x() * stepBeats, "velocity", n.velocity(),
+                "durationBeats", n.duration(), "muted", n.isMuted(), "gain", n.gain(), "pan", n.pan(), "chance", n.chance()));
+        Map<String, Object> state = clipState();
+        state.put("notes", out);
+        return state;
     }
 
     // ---------------------------------------------------------------- devices, cursor, remote controls

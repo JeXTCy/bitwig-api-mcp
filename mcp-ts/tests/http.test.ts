@@ -335,3 +335,34 @@ test("stage 2b: insert a preset file and delete the device again, each verified 
   assert.equal(deleted.isError, false, JSON.stringify(deleted.body));
   assert.equal((deleted.body.readback as Record<string, unknown>).count, 0);
 });
+
+test("stage 2c: notes are written, changed and deleted in the selected clip, each verified by readback", async () => {
+  const fresh = await start(new MockBitwigAdapter());
+  const client = await connect(fresh.url);
+  const empty = await call(client, "bitwig_clip_select", { trackIndex: 0, slotIndex: 3 });
+  assert.equal(empty.body.error?.code, "BITWIG_INVALID_ID");
+  const set = await call(client, "bitwig_clip_note_set", { trackIndex: 0, slotIndex: 0, step: 4, key: 60, velocity: 100, durationBeats: 0.5 });
+  assert.equal(set.isError, false, JSON.stringify(set.body));
+  assert.equal(((set.body.readback as Record<string, unknown>).note as Record<string, unknown>).key, 60);
+  const upd = await call(client, "bitwig_clip_note_update", { trackIndex: 0, slotIndex: 0, step: 4, key: 60, velocity: 0.5, muted: true });
+  assert.equal(upd.isError, false, JSON.stringify(upd.body));
+  const nothing = await call(client, "bitwig_clip_note_update", { trackIndex: 0, slotIndex: 0, step: 4, key: 60 });
+  assert.equal(nothing.body.error?.code, "BITWIG_INVALID_ARGUMENT");
+  const list = await call(client, "bitwig_clip_notes_list", {});
+  assert.equal((list.body.notes as unknown[]).length, 1);
+  const missing = await call(client, "bitwig_clip_note_delete", { trackIndex: 0, slotIndex: 0, step: 5, key: 60, confirm: true });
+  assert.equal(missing.body.error?.code, "BITWIG_INVALID_ID");
+  const del = await call(client, "bitwig_clip_note_delete", { trackIndex: 0, slotIndex: 0, step: 4, key: 60, confirm: true });
+  assert.equal((del.body.readback as Record<string, unknown>).stillPresent, false);
+  await call(client, "bitwig_clip_note_set", { trackIndex: 0, slotIndex: 0, step: 0, key: 36 });
+  const wrongCount = await call(client, "bitwig_clip_notes_clear", { trackIndex: 0, slotIndex: 0, expectedNoteCount: 5, confirm: true });
+  assert.equal(wrongCount.body.error?.code, "BITWIG_INVALID_ARGUMENT");
+  const cleared = await call(client, "bitwig_clip_notes_clear", { trackIndex: 0, slotIndex: 0, expectedNoteCount: 1, confirm: true });
+  assert.equal((cleared.body.readback as Record<string, unknown>).noteCount, 0);
+  const loop = await call(client, "bitwig_clip_loop_set", { trackIndex: 0, slotIndex: 0, loopLengthBeats: 8, loopEnabled: false });
+  assert.equal(loop.isError, false, JSON.stringify(loop.body));
+  const guarded = await start(new MockBitwigAdapter({ projectName: "New 1" }));
+  const other = await connect(guarded.url);
+  const refused = await call(other, "bitwig_clip_note_set", { trackIndex: 0, slotIndex: 0, step: 0, key: 60 });
+  assert.equal(refused.body.error?.code, "BITWIG_PERMISSION_DENIED");
+});
