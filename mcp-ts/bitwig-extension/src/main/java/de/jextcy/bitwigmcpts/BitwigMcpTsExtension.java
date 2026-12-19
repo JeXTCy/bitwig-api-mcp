@@ -60,9 +60,9 @@ public final class BitwigMcpTsExtension extends ControllerExtension {
         bridge = new BridgeServer(BRIDGE_PORT, host::println, () -> helloPending = true);
         try {
             bridge.start();
-            host.println("MCP TS bridge listening on 127.0.0.1:" + BRIDGE_PORT);
+            host.println("MCP TS bridge listening on 127.0.0.1:" + bridge.port());
         } catch (IOException e) {
-            host.errorln("MCP TS bridge could not open port " + BRIDGE_PORT + ": " + e.getMessage());
+            host.errorln("MCP TS bridge found no free port in " + BRIDGE_PORT + ".." + (BRIDGE_PORT + BridgeServer.PORT_RANGE - 1) + ": " + e.getMessage());
         }
         running = true;
         host.scheduleTask(this::pump, PUMP_MS);
@@ -97,7 +97,7 @@ public final class BitwigMcpTsExtension extends ControllerExtension {
         sceneBank.itemCount().markInterested();
 
         transport.isPlaying().addValueObserver((BooleanValueChangedCallback) v -> event("transport.isPlaying", map("isPlaying", v)));
-        transport.tempo().addRawValueObserver((DoubleValueChangedCallback) v -> event("transport.tempo", map("tempoBpm", v)));
+        transport.tempo().value().addRawValueObserver((DoubleValueChangedCallback) v -> event("transport.tempo", map("tempoBpm", v)));
         application.projectName().addValueObserver((StringValueChangedCallback) v -> event("project.name", map("projectName", v)));
 
         for (int i = 0; i < TRACKS; i++) {
@@ -123,6 +123,7 @@ public final class BitwigMcpTsExtension extends ControllerExtension {
             ClipLauncherSlotBank slots = track.clipLauncherSlotBank();
             for (int s = 0; s < SCENES; s++) {
                 ClipLauncherSlot slot = (ClipLauncherSlot) slots.getItemAt(s);
+                slot.exists().markInterested();
                 slot.hasContent().markInterested();
                 slot.isPlaying().markInterested();
                 slot.isPlaybackQueued().markInterested();
@@ -250,7 +251,9 @@ public final class BitwigMcpTsExtension extends ControllerExtension {
             "hostVersion", host.getHostVersion(),
             "hostProduct", host.getHostProduct(),
             "extensionVersion", BitwigMcpTsExtensionDefinition.VERSION,
-            "protocolVersion", PROTOCOL_VERSION);
+            "protocolVersion", PROTOCOL_VERSION,
+            "bridgePort", bridge == null ? -1 : bridge.port(),
+            "projectName", application.projectName().get());
     }
 
     private Map<String, Object> transportState() {

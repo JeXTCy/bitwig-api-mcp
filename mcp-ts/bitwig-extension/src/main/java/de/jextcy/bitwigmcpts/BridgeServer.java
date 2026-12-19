@@ -25,7 +25,9 @@ final class BridgeServer {
 
     final ConcurrentLinkedQueue<String> inbound = new ConcurrentLinkedQueue<>();
     private final BlockingQueue<String> outbound = new LinkedBlockingQueue<>(10_000);
-    private final int port;
+    private final int basePort;
+    private int port = -1;
+    static final int PORT_RANGE = 10;
     private final Consumer<String> log;
     private final Runnable onClientConnected;
     private volatile boolean running;
@@ -34,19 +36,40 @@ final class BridgeServer {
     private Thread acceptThread;
 
     BridgeServer(int port, Consumer<String> log, Runnable onClientConnected) {
-        this.port = port;
+        this.basePort = port;
         this.log = log;
         this.onClientConnected = onClientConnected;
     }
 
+    /**
+     * Binds the first free port of basePort..basePort+9, so a second extension instance (for example after a
+     * reload that overlaps the old one) does not fail outright; host.info / project.get tell the client which
+     * project it reached. Whether Bitwig runs one instance per open project is not verified.
+     */
     void start() throws IOException {
-        serverSocket = new ServerSocket();
-        serverSocket.setReuseAddress(true);
-        serverSocket.bind(new InetSocketAddress(InetAddress.getLoopbackAddress(), port));
+        IOException last = null;
+        for (int candidate = basePort; candidate < basePort + PORT_RANGE; candidate++) {
+            ServerSocket socket = new ServerSocket();
+            try {
+                socket.setReuseAddress(false);
+                socket.bind(new InetSocketAddress(InetAddress.getLoopbackAddress(), candidate));
+                serverSocket = socket;
+                port = candidate;
+                break;
+            } catch (IOException e) {
+                last = e;
+                socket.close();
+            }
+        }
+        if (serverSocket == null) throw last != null ? last : new IOException("no free bridge port");
         running = true;
         acceptThread = new Thread(this::acceptLoop, "mcp-ts-bridge-accept");
         acceptThread.setDaemon(true);
         acceptThread.start();
+    }
+
+    int port() {
+        return port;
     }
 
     boolean hasClient() {
