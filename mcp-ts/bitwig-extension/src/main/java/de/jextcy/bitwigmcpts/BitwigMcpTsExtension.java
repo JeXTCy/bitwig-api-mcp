@@ -5,7 +5,13 @@ import com.bitwig.extension.callback.DoubleValueChangedCallback;
 import com.bitwig.extension.callback.StringValueChangedCallback;
 import com.bitwig.extension.controller.ControllerExtension;
 import com.bitwig.extension.controller.api.Application;
+import com.bitwig.extension.controller.api.Arranger;
 import com.bitwig.extension.controller.api.ClipLauncherSlot;
+import com.bitwig.extension.controller.api.CueMarker;
+import com.bitwig.extension.controller.api.CueMarkerBank;
+import com.bitwig.extension.controller.api.MasterTrack;
+import com.bitwig.extension.controller.api.Send;
+import com.bitwig.extension.controller.api.SendBank;
 import com.bitwig.extension.controller.api.ClipLauncherSlotBank;
 import com.bitwig.extension.controller.api.ControllerHost;
 import com.bitwig.extension.controller.api.Project;
@@ -30,7 +36,9 @@ public final class BitwigMcpTsExtension extends ControllerExtension {
     static final int PROTOCOL_VERSION = 1;
     static final int BRIDGE_PORT = 61170;
     static final int TRACKS = 64;
-    static final int SENDS = 0;
+    static final int SENDS = 8;
+    static final int RETURNS = 8;
+    static final int MARKERS = 64;
     static final int SCENES = 32;
     private static final long PUMP_MS = 10;
 
@@ -41,6 +49,10 @@ public final class BitwigMcpTsExtension extends ControllerExtension {
     private Project project;
     private TrackBank trackBank;
     private SceneBank sceneBank;
+    private TrackBank effectBank;
+    private MasterTrack master;
+    private Arranger arranger;
+    private CueMarkerBank cueBank;
     private volatile boolean helloPending;
     private boolean running;
 
@@ -56,6 +68,10 @@ public final class BitwigMcpTsExtension extends ControllerExtension {
         project = host.getProject();
         trackBank = host.createMainTrackBank(TRACKS, SENDS, SCENES);
         sceneBank = trackBank.sceneBank();
+        effectBank = host.createEffectTrackBank(RETURNS, 0);
+        master = host.createMasterTrack(0);
+        arranger = host.createArranger();
+        cueBank = arranger.createCueMarkerBank(MARKERS);
         markInterested();
         bridge = new BridgeServer(BRIDGE_PORT, host::println, () -> helloPending = true);
         try {
@@ -90,6 +106,19 @@ public final class BitwigMcpTsExtension extends ControllerExtension {
         transport.arrangerLoopDuration().markInterested();
         transport.isMetronomeEnabled().markInterested();
         transport.timeSignature().markInterested();
+        transport.crossfade().markInterested();
+        transport.crossfade().displayedValue().markInterested();
+        effectBank.itemCount().markInterested();
+        cueBank.itemCount().markInterested();
+        markChannel(master);
+        for (int r = 0; r < RETURNS; r++) markChannel((Track) effectBank.getItemAt(r));
+        for (int m = 0; m < MARKERS; m++) {
+            CueMarker marker = (CueMarker) cueBank.getItemAt(m);
+            marker.exists().markInterested();
+            marker.name().markInterested();
+            marker.position().markInterested();
+            marker.getColor().markInterested();
+        }
         application.projectName().markInterested();
         application.hasActiveEngine().markInterested();
         project.isModified().markInterested();
@@ -120,6 +149,15 @@ public final class BitwigMcpTsExtension extends ControllerExtension {
             track.canHoldAudioData().markInterested();
             track.name().addValueObserver((StringValueChangedCallback) v -> event("track.name", map("trackIndex", index, "name", v)));
             track.mute().addValueObserver((BooleanValueChangedCallback) v -> event("track.mute", map("trackIndex", index, "mute", v)));
+            SendBank sends = track.sendBank();
+            for (int k = 0; k < SENDS; k++) {
+                Send send = (Send) sends.getItemAt(k);
+                send.exists().markInterested();
+                send.name().markInterested();
+                send.value().markInterested();
+                send.displayedValue().markInterested();
+                send.isEnabled().markInterested();
+            }
             ClipLauncherSlotBank slots = track.clipLauncherSlotBank();
             for (int s = 0; s < SCENES; s++) {
                 ClipLauncherSlot slot = (ClipLauncherSlot) slots.getItemAt(s);
@@ -237,6 +275,26 @@ public final class BitwigMcpTsExtension extends ControllerExtension {
             case "scene.launch" -> { existingScene(p).launch(); yield dispatched(); }
             case "scene.duplicate" -> { existingScene(p).duplicateObject(); yield dispatched(); }
             case "scene.rowState" -> sceneRowState(integer(p, "sceneIndex", 0, SCENES - 1));
+            case "send.list" -> sendList(existingTrack(p), integer(p, "trackIndex", 0, TRACKS - 1));
+            case "send.set" -> {
+                Send send = existingSend(existingTrack(p), integer(p, "sendIndex", 0, SENDS - 1));
+                send.value().setImmediately(number(p, "value", 0, 1));
+                yield dispatched();
+            }
+            case "return.list" -> returnList();
+            case "master.get" -> channelState(master, "master");
+            case "master.set" -> { channelSet(master, p); yield dispatched(); }
+            case "crossfade.set" -> { transport.crossfade().setImmediately(number(p, "value", 0, 1)); yield dispatched(); }
+            case "marker.list" -> markerList();
+            case "marker.create" -> { transport.addCueMarkerAtPlaybackPosition(); yield dispatched(); }
+            case "marker.rename" -> {
+                if (!(p.get("name") instanceof String name) || name.isEmpty() || name.length() > 128)
+                    throw new BridgeException("BITWIG_INVALID_ARGUMENT", "name must be 1..128 characters");
+                existingMarker(p).name().set(name);
+                yield dispatched();
+            }
+            case "marker.move" -> { existingMarker(p).position().set(number(p, "beats", 0, 1_000_000)); yield dispatched(); }
+            case "marker.delete" -> { existingMarker(p).deleteObject(); yield dispatched(); }
             case "clipslot.list" -> slotList(existingTrack(p), integer(p, "trackIndex", 0, TRACKS - 1));
             case "clip.create" -> clipCreate(p);
             case "clip.delete" -> clipAction(p, "delete");
@@ -267,6 +325,8 @@ public final class BitwigMcpTsExtension extends ControllerExtension {
             "loopStartBeats", transport.arrangerLoopStart().get(),
             "loopDurationBeats", transport.arrangerLoopDuration().get(),
             "metronomeEnabled", transport.isMetronomeEnabled().get(),
+            "crossfade", transport.crossfade().get(),
+            "crossfadeDisplay", transport.crossfade().displayedValue().get(),
             "timeSignature", transport.timeSignature().get());
     }
 
@@ -408,6 +468,83 @@ public final class BitwigMcpTsExtension extends ControllerExtension {
         if (action.equals("delete")) ((ClipLauncherSlot) bank.getItemAt(slotIndex)).deleteObject();
         else bank.launch(slotIndex);
         return dispatched();
+    }
+
+    // ---------------------------------------------------------------- mixer and markers
+
+    private static void markChannel(Track t) {
+        t.exists().markInterested();
+        t.name().markInterested();
+        t.channelId().markInterested();
+        t.mute().markInterested();
+        t.solo().markInterested();
+        t.volume().markInterested();
+        t.volume().displayedValue().markInterested();
+        t.pan().markInterested();
+        t.pan().displayedValue().markInterested();
+    }
+
+    private Map<String, Object> channelState(Track t, String id) {
+        return map("id", id, "exists", t.exists().get(), "channelId", t.channelId().get(), "name", t.name().get(),
+            "mute", t.mute().get(), "solo", t.solo().get(),
+            "volume", t.volume().get(), "volumeDisplay", t.volume().displayedValue().get(),
+            "pan", t.pan().get(), "panDisplay", t.pan().displayedValue().get());
+    }
+
+    private void channelSet(Track t, Map<String, Object> p) {
+        String field = p.get("field") instanceof String f ? f : "";
+        switch (field) {
+            case "mute" -> t.mute().set(bool(p, "value"));
+            case "volume" -> t.volume().setImmediately(number(p, "value", 0, 1));
+            case "pan" -> t.pan().setImmediately(number(p, "value", 0, 1));
+            default -> throw new BridgeException("BITWIG_INVALID_ARGUMENT", "field must be mute, volume or pan");
+        }
+    }
+
+    private Send existingSend(Track t, int sendIndex) {
+        Send send = (Send) t.sendBank().getItemAt(sendIndex);
+        if (!send.exists().get()) throw new BridgeException("BITWIG_INVALID_ID", "No send at index " + sendIndex);
+        return send;
+    }
+
+    private Map<String, Object> sendList(Track t, int trackIndex) {
+        List<Object> sends = new ArrayList<>();
+        for (int k = 0; k < SENDS; k++) {
+            Send send = (Send) t.sendBank().getItemAt(k);
+            if (!send.exists().get()) continue;
+            sends.add(map("sendIndex", k, "name", send.name().get(), "value", send.value().get(),
+                "display", send.displayedValue().get(), "enabled", send.isEnabled().get()));
+        }
+        return map("trackIndex", trackIndex, "sends", sends);
+    }
+
+    private Map<String, Object> returnList() {
+        List<Object> returns = new ArrayList<>();
+        for (int r = 0; r < RETURNS; r++) {
+            Track t = (Track) effectBank.getItemAt(r);
+            if (t.exists().get()) returns.add(channelState(t, "return-" + r));
+        }
+        return map("count", effectBank.itemCount().get(), "window", RETURNS, "returns", returns);
+    }
+
+    private CueMarker existingMarker(Map<String, Object> p) {
+        int index = integer(p, "markerIndex", 0, MARKERS - 1);
+        CueMarker marker = (CueMarker) cueBank.getItemAt(index);
+        if (!marker.exists().get()) throw new BridgeException("BITWIG_INVALID_ID", "No cue marker at index " + index);
+        if (p.get("expectedName") instanceof String expected && !expected.equals(marker.name().get()))
+            throw new BridgeException("BITWIG_INVALID_ID", "Cue marker " + index + " has a different name");
+        return marker;
+    }
+
+    private Map<String, Object> markerList() {
+        List<Object> markers = new ArrayList<>();
+        for (int m = 0; m < MARKERS; m++) {
+            CueMarker marker = (CueMarker) cueBank.getItemAt(m);
+            if (!marker.exists().get()) continue;
+            markers.add(map("markerIndex", m, "name", marker.name().get(), "positionBeats", marker.position().get(),
+                "color", map("red", (double) marker.getColor().red(), "green", (double) marker.getColor().green(), "blue", (double) marker.getColor().blue())));
+        }
+        return map("count", cueBank.itemCount().get(), "window", MARKERS, "markers", markers);
     }
 
     // ---------------------------------------------------------------- helpers

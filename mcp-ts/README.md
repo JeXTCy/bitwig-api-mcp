@@ -205,3 +205,7 @@ Run against the isolated project `MCP TEST TS Live 2026-12-19` (`scripts/mcp-htt
 * Not run live yet: `bitwig_transport_record`, `bitwig_transport_control`, `bitwig_scene_launch`,
   `bitwig_scene_duplicate`, `bitwig_track_update`, `bitwig_track_volume_get`/`pan_get`/`color_get`,
   `bitwig_capability_matrix` (runs without Bitwig), `bitwig_readback_verify` (ran; reported the pan mismatch correctly).
+
+### Stage 2a (mixer, cue markers) – live 2026-12-20
+
+Verified live with readback in the same test project: `bitwig_send_list`, `bitwig_send_set` (0.3 → -31.4 dB and back; Bitwig also switched the send from disabled to enabled), `bitwig_return_track_list`, `bitwig_master_get`, `bitwig_master_set` (volume 0.6 → -7.3 dB and back), `bitwig_crossfade_get`, `bitwig_crossfade_set` (0.2 → -60.0 % and back), `bitwig_mixer_get`, `bitwig_arrangement_marker_list`, `bitwig_arrangement_marker_create` (at beat 12 with name), `bitwig_arrangement_marker_update` (rename + move to beat 20, verified separately), `bitwig_arrangement_marker_delete`. Not run live: `bitwig_send_get`, `bitwig_return_track_get` (both reuse the verified list reads).

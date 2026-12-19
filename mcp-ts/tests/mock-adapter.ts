@@ -33,6 +33,11 @@ export class MockBitwigAdapter implements BitwigAdapter {
     { channelId: "ch-b", name: "Drums", mute: false, solo: false, arm: false, volume: 0.79, pan: 0.5, color: { red: 0, green: 1, blue: 0 } },
   ];
 
+  sends: number[][] = [[0, 0.5], [0, 0]];
+  master = { mute: false, volume: 0.7, pan: 0.5 };
+  crossfade = 0.5;
+  markers: { name: string; positionBeats: number }[] = [{ name: "Intro", positionBeats: 0 }];
+
   constructor(private readonly options: MockOptions = {}) {}
 
   start(): void {}
@@ -80,7 +85,43 @@ export class MockBitwigAdapter implements BitwigAdapter {
       case "host.ping": return { ok: true };
       case "host.info": return { apiVersion: 25, hostVersion: "mock", hostProduct: "Mock", extensionVersion: "0.1.0", protocolVersion: 1 };
       case "project.get": return { projectName: this.options.projectName ?? "MCP TEST mock", isModified: false, hasActiveEngine: true };
-      case "transport.get": return { ...this.transport };
+      case "transport.get": return { ...this.transport, crossfade: this.crossfade, crossfadeDisplay: "C" };
+      case "transport.setPosition": if (write) this.transport.positionBeats = params.beats as number; return { dispatched: true };
+      case "send.list": {
+        const t = track();
+        void t;
+        return { trackIndex: params.trackIndex, sends: (this.sends[params.trackIndex as number] ?? []).map((v, i) => ({ sendIndex: i, name: `FX ${i + 1}`, value: v, display: "x", enabled: true })) };
+      }
+      case "send.set": {
+        track();
+        const row = this.sends[params.trackIndex as number];
+        if (!row || row[params.sendIndex as number] === undefined) throw new BitwigError("BITWIG_INVALID_ID", "no send");
+        if (write) row[params.sendIndex as number] = params.value as number;
+        return { dispatched: true };
+      }
+      case "master.get": return { id: "master", exists: true, name: "Master", ...this.master, volumeDisplay: "x", panDisplay: "x" };
+      case "master.set": if (write) (this.master as Record<string, unknown>)[params.field as string] = params.value; return { dispatched: true };
+      case "crossfade.set": if (write) this.crossfade = params.value as number; return { dispatched: true };
+      case "return.list": return { count: 1, window: 8, returns: [{ id: "return-0", exists: true, name: "FX 1", mute: false, solo: false, volume: 0.7, pan: 0.5 }] };
+      case "marker.list": {
+        const sorted = [...this.markers].sort((a, b) => a.positionBeats - b.positionBeats);
+        return { count: sorted.length, window: 64, markers: sorted.map((m, i) => ({ markerIndex: i, ...m })) };
+      }
+      case "marker.create": if (write) this.markers.push({ name: `Marker ${this.markers.length + 1}`, positionBeats: this.transport.positionBeats }); return { dispatched: true };
+      case "marker.rename":
+      case "marker.move":
+      case "marker.delete": {
+        const sorted = [...this.markers].sort((a, b) => a.positionBeats - b.positionBeats);
+        const m = sorted[params.markerIndex as number];
+        if (!m) throw new BitwigError("BITWIG_INVALID_ID", "no marker");
+        if (typeof params.expectedName === "string" && params.expectedName !== m.name) throw new BitwigError("BITWIG_INVALID_ID", "name mismatch");
+        if (write) {
+          if (method === "marker.rename") m.name = params.name as string;
+          else if (method === "marker.move") m.positionBeats = params.beats as number;
+          else this.markers.splice(this.markers.indexOf(m), 1);
+        }
+        return { dispatched: true };
+      }
       case "transport.setTempo": if (write) this.transport.tempoBpm = params.bpm as number; return { dispatched: true };
       case "transport.setMetronome": if (write) this.transport.metronomeEnabled = params.enabled as boolean; return { dispatched: true };
       case "transport.play": if (write) this.transport.isPlaying = true; return { dispatched: true };

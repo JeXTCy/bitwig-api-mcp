@@ -233,3 +233,40 @@ test("security: foreign Host/Origin rejected; bearer token enforced when configu
   const client = await connect(secured.url, { authorization: "Bearer test-only-token-value" });
   assert.equal((await client.listTools()).tools.length, new ToolRegistry().count);
 });
+
+test("stage 2a: send, master, crossfade writes are confirmed by readback", async () => {
+  const client = await connect(main.url);
+  const send = await call(client, "bitwig_send_set", { trackIndex: 0, sendIndex: 1, value: 0.25 });
+  assert.equal(send.isError, false, JSON.stringify(send.body));
+  assert.equal((send.body.readback as Record<string, unknown>).value, 0.25);
+  const missingSend = await call(client, "bitwig_send_get", { trackIndex: 0, sendIndex: 5 });
+  assert.equal(missingSend.body.error?.code, "BITWIG_INVALID_ID");
+  const master = await call(client, "bitwig_master_set", { field: "volume", value: 0.4 });
+  assert.equal(master.body.readbackVerified, true);
+  const wrongType = await call(client, "bitwig_master_set", { field: "mute", value: 0.4 });
+  assert.equal(wrongType.body.error?.code, "BITWIG_INVALID_ARGUMENT");
+  const cross = await call(client, "bitwig_crossfade_set", { value: 0.1 });
+  assert.equal((cross.body.readback as Record<string, unknown>).crossfade, 0.1);
+  const mixer = await call(client, "bitwig_mixer_get");
+  assert.ok(Array.isArray(mixer.body.tracks) && Array.isArray(mixer.body.returns) && mixer.body.master);
+});
+
+test("stage 2a: cue markers create (with name), update and delete with separate readbacks", async () => {
+  const fresh = await start(new MockBitwigAdapter());
+  const client = await connect(fresh.url);
+  const created = await call(client, "bitwig_arrangement_marker_create", { positionBeats: 16, name: "Drop", confirm: true });
+  assert.equal(created.isError, false, JSON.stringify(created.body));
+  assert.equal((created.body.readback as Record<string, unknown>).name, "Drop");
+  const list = await call(client, "bitwig_arrangement_marker_list");
+  const drop = (list.body.markers as { markerIndex: number; name: string }[]).find((m) => m.name === "Drop")!;
+  const moved = await call(client, "bitwig_arrangement_marker_update", { markerIndex: drop.markerIndex, expectedName: "Drop", name: "Drop 2", positionBeats: 32, confirm: true });
+  assert.equal(moved.isError, false, JSON.stringify(moved.body));
+  assert.equal((moved.body.steps as unknown[]).length, 2);
+  const wrong = await call(client, "bitwig_arrangement_marker_delete", { markerIndex: drop.markerIndex, expectedName: "Nope", confirm: true });
+  assert.equal(wrong.body.error?.code, "BITWIG_INVALID_ID");
+  const after = await call(client, "bitwig_arrangement_marker_list");
+  const target = (after.body.markers as { markerIndex: number; name: string }[]).find((m) => m.name === "Drop 2")!;
+  const deleted = await call(client, "bitwig_arrangement_marker_delete", { markerIndex: target.markerIndex, expectedName: "Drop 2", confirm: true });
+  assert.equal(deleted.isError, false, JSON.stringify(deleted.body));
+  assert.equal((deleted.body.readback as Record<string, unknown>).stillPresent, false);
+});
