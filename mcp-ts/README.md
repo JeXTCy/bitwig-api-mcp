@@ -177,4 +177,14 @@ These names are **not** registered. The same list, with reasons, is returned by 
 * Scene launch with no clips on that row cannot be verified and is reported as `BITWIG_READBACK_FAILED`.
 * Transport position readback is only accepted while stopped (the position moves during playback).
 * Events from the extension are buffered (`GET /status` → `recentEvents`); MCP subscriptions are not implemented yet.
-* Live behaviour is only verified once the extension is installed and `bitwig_status` reports `BITWIG_READY`.
+* The extension reports the project of the Bitwig tab it is bound to. In the live test (Bitwig 6.1, two open tabs) it kept
+  reporting the first project until the tabs changed; check `bitwig_project_get` before writing. Writes are refused
+  unless that project name matches `BITWIG_MCP_WRITE_PROJECT_PATTERN`.
+* The bridge binds the first free port of 61170–61179; `bitwig_extension_status` returns `bridgePort` and `projectName`.
+
+## Live verification status (2026-12-19, Bitwig Studio 6.1, API 25)
+
+Verified live: bridge handshake (`BITWIG_READY`), automatic reconnect after an extension reload, `bitwig_status`,
+`bitwig_extension_status`, `bitwig_project_get`, `bitwig_transport_get`, `bitwig_track_list`, `bitwig_scene_list`,
+`bitwig_track_clip_slots_list` (values matched the Bitwig window), and the write guard (`BITWIG_PERMISSION_DENIED`
+on a non-test project). **Not yet verified live:** every write tool and its readback.
