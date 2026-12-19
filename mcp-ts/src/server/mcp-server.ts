@@ -5,7 +5,8 @@ import { z } from "zod";
 import { toBitwigError } from "../errors/errors.js";
 import type { Logger } from "../logging/logger.js";
 import type { ToolRegistry } from "../tools/registry.js";
-import type { ToolContext } from "../tools/types.js";
+import { matchesEventPattern } from "../tools/events.js";
+import type { SessionEvents, ToolContext } from "../tools/types.js";
 import type { BitwigAdapter } from "../types/adapter.js";
 
 export interface McpServerDeps {
@@ -35,6 +36,7 @@ function result(payload: Record<string, unknown>, isError: boolean): CallToolRes
 export function createMcpServer(deps: McpServerDeps): McpServer {
   const server = new McpServer({ name: "bitwig-mcp-ts", version: deps.version }, { capabilities: { tools: {}, logging: {} } });
   const summary = deps.registry.summary();
+  const session = createSessionEvents(server, deps);
   for (const tool of deps.registry.tools) {
     server.registerTool(
       tool.name,
@@ -68,6 +70,7 @@ export function createMcpServer(deps: McpServerDeps): McpServer {
           signal: controller.signal,
           requestId,
           registry: summary,
+          session,
         };
         try {
           const payload = await tool.handler(args as never, ctx);
@@ -88,4 +91,32 @@ export function createMcpServer(deps: McpServerDeps): McpServer {
     );
   }
   return server;
+}
+
+/** Per-session event forwarding: adapter events matching the session's filter become MCP logging notifications. */
+function createSessionEvents(server: McpServer, deps: McpServerDeps): SessionEvents {
+  let patterns: string[] = [];
+  let remove: (() => void) | undefined;
+  const stop = (): void => {
+    remove?.();
+    remove = undefined;
+    patterns = [];
+  };
+  server.server.onclose = stop;
+  return {
+    subscribe(next: string[]): string[] {
+      patterns = [...new Set(next)];
+      if (!remove) {
+        remove = deps.adapter.onEvent((event) => {
+          if (!patterns.some((p) => matchesEventPattern(event.event, p))) return;
+          server.server
+            .sendLoggingMessage({ level: "info", logger: "bitwig.events", data: event })
+            .catch((error: unknown) => deps.logger.debug("event notification not delivered", { error: (error as Error).message }));
+        });
+      }
+      return patterns;
+    },
+    unsubscribe: stop,
+    subscribed: () => [...patterns],
+  };
 }

@@ -31,6 +31,15 @@ export interface ToolContext {
   signal: AbortSignal | undefined;
   requestId: string;
   registry: RegistrySummary;
+  /** Event subscription of the MCP session this call belongs to (absent outside an MCP session). */
+  session?: SessionEvents;
+}
+
+export interface SessionEvents {
+  /** Replaces the session's event filter (event names, "prefix.*" or "*"); matching events are sent as notifications/message. */
+  subscribe(patterns: string[]): string[];
+  unsubscribe(): void;
+  subscribed(): string[];
 }
 
 export interface RegistrySummary {

@@ -212,6 +212,9 @@ public final class BitwigMcpTsExtension extends ControllerExtension {
             track.canHoldAudioData().markInterested();
             track.name().addValueObserver((StringValueChangedCallback) v -> event("track.name", map("trackIndex", index, "name", v)));
             track.mute().addValueObserver((BooleanValueChangedCallback) v -> event("track.mute", map("trackIndex", index, "mute", v)));
+            track.solo().addValueObserver((BooleanValueChangedCallback) v -> event("track.solo", map("trackIndex", index, "solo", v)));
+            track.arm().addValueObserver((BooleanValueChangedCallback) v -> event("track.arm", map("trackIndex", index, "arm", v)));
+            track.monitorMode().markInterested();
             DeviceBank devices = track.createDeviceBank(DEVICES);
             deviceBanks[i] = devices;
             devices.itemCount().markInterested();
@@ -335,6 +338,15 @@ public final class BitwigMcpTsExtension extends ControllerExtension {
             case "track.list" -> trackList();
             case "track.get" -> trackState(integer(p, "trackIndex", 0, TRACKS - 1));
             case "track.set" -> trackSet(p);
+            case "track.monitorGet" -> monitorState(existingTrack(p), integer(p, "trackIndex", 0, TRACKS - 1));
+            case "track.monitorSet" -> {
+                Track t = existingTrack(p);
+                String mode = p.get("mode") instanceof String m ? m : "";
+                if (t.monitorMode().enumDefinition().valueDefinitionFor(mode) == null)
+                    throw new BridgeException("BITWIG_INVALID_ARGUMENT", "Unknown monitor mode " + mode + "; read the valid ids with track.monitorGet");
+                t.monitorMode().set(mode);
+                yield dispatched();
+            }
             case "track.create" -> trackCreate(p);
             case "track.delete" -> { Track t = existingTrack(p); t.deleteObject(); yield dispatched(); }
             case "track.stopClips" -> { Track t = existingTrack(p); t.clipLauncherSlotBank().stop(); yield dispatched(); }
@@ -492,6 +504,17 @@ public final class BitwigMcpTsExtension extends ControllerExtension {
         List<Object> tracks = new ArrayList<>();
         for (int i = 0; i < TRACKS; i++) if (((Track) trackBank.getItemAt(i)).exists().get()) tracks.add(trackState(i));
         return map("count", trackBank.itemCount().get(), "window", TRACKS, "tracks", tracks);
+    }
+
+    /** Monitor mode and its valid ids, read from the value's EnumDefinition at runtime (the ids are not documented). */
+    private Map<String, Object> monitorState(Track t, int trackIndex) {
+        var definition = t.monitorMode().enumDefinition();
+        List<Object> values = new ArrayList<>();
+        for (int i = 0; i < definition.getValueCount(); i++) {
+            var value = definition.valueDefinitionAt(i);
+            values.add(map("id", value.getId(), "displayName", value.getDisplayName()));
+        }
+        return map("trackIndex", trackIndex, "channelId", t.channelId().get(), "mode", t.monitorMode().get(), "values", values);
     }
 
     private Track existingTrack(Map<String, Object> p) {

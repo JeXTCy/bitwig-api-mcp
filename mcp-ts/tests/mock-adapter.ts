@@ -50,8 +50,30 @@ export class MockBitwigAdapter implements BitwigAdapter {
 
   start(): void {}
   async stop(): Promise<void> {}
-  events(): BufferedEvent[] {
-    return [];
+  private readonly emitted: BufferedEvent[] = [];
+  private readonly listeners = new Set<(event: BufferedEvent) => void>();
+  monitor = ["OFF", "AUTO", "OFF"];
+
+  events(afterEventId?: string, limit = 100): BufferedEvent[] {
+    const index = afterEventId === undefined ? -1 : this.emitted.findIndex((e) => e.eventId === afterEventId);
+    return this.emitted.slice(index + 1, index + 1 + limit);
+  }
+
+  onEvent(listener: (event: BufferedEvent) => void): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  /** Test helper: behaves like an event arriving from the extension. */
+  emit(event: string, data: Record<string, unknown>): BufferedEvent {
+    const e: BufferedEvent = { eventId: `ev-${this.emitted.length + 1}`, event, timestamp: Date.now(), data };
+    this.emitted.push(e);
+    for (const l of this.listeners) l(e);
+    return e;
+  }
+
+  get listenerCount(): number {
+    return this.listeners.size;
   }
 
   status(): AdapterStatus {
@@ -195,6 +217,13 @@ export class MockBitwigAdapter implements BitwigAdapter {
         }
         return { dispatched: true };
       }
+      case "track.monitorGet":
+        if (!this.tracks[params.trackIndex as number]) throw new BitwigError("BITWIG_INVALID_ID", "no track");
+        return { trackIndex: params.trackIndex, channelId: this.tracks[params.trackIndex as number]!.channelId, mode: this.monitor[params.trackIndex as number], values: [{ id: "OFF", displayName: "Off" }, { id: "AUTO", displayName: "Auto" }, { id: "ON", displayName: "On" }] };
+      case "track.monitorSet":
+        if (!["OFF", "AUTO", "ON"].includes(params.mode as string)) throw new BitwigError("BITWIG_INVALID_ARGUMENT", "Unknown monitor mode");
+        if (write) this.monitor[params.trackIndex as number] = params.mode as string;
+        return { dispatched: true };
       case "cursor.selectTrack":
         if (!this.tracks[params.trackIndex as number]) throw new BitwigError("BITWIG_INVALID_ID", "no track");
         if (write) this.cursor = { track: params.trackIndex as number, device: -1, page: 0 };

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { clipTools } from "./clips.js";
 import { deviceTools } from "./devices.js";
+import { eventTools } from "./events.js";
 import { noteTools } from "./notes.js";
 import { markerTools } from "./markers.js";
 import { mixerTools } from "./mixer.js";
@@ -16,7 +17,6 @@ import type { CapabilityRow, NotImplementedEntry, RegistrySummary, ToolDefinitio
  */
 export const NOT_IMPLEMENTED: NotImplementedEntry[] = [
   { name: "bitwig_project_save", area: "project", status: "unsupported", reason: "The control-surface API has no documented save method. Application.getAction(String) exists, but no action id for saving is documented, so it would be a guess." },
-  { name: "bitwig_track_monitor", area: "tracks", status: "unknown", reason: "Track.monitorMode() is a SettableEnumValue whose valid value strings are not documented locally; not implemented until they are read from EnumDefinition at runtime.", bitwigMethods: ["Track.monitorMode()"] },
   { name: "bitwig_device_macro_list / get / set", area: "devices", status: "unsupported", reason: "Device.getMacro(int) is deprecated in API 25; device macros are reached through remote controls (bitwig_device_parameter_*).", bitwigMethods: ["Device.getMacro(int)"] },
   { name: "bitwig_selection_set", area: "selection", status: "unsupported", reason: "Not a separate tool: selection changes go through bitwig_cursor_track_select and bitwig_cursor_device_select, each with readback." },
   { name: "bitwig_arrangement_clip_notes_*", area: "notes", status: "partial", reason: "Notes are edited in launcher clips only. Arranger clips need Host.createArrangerCursorClip and a way to select one; not implemented yet." },
@@ -26,13 +26,12 @@ export const NOT_IMPLEMENTED: NotImplementedEntry[] = [
   { name: "bitwig_browser_*", area: "browser", status: "partial", reason: "PopupBrowser exists; loading results needs careful verification. Planned for a later stage." },
   { name: "bitwig_midi_input_list / output_list / send", area: "midi", status: "unsupported", reason: "A controller extension only sees the MIDI ports it declares (this extension declares none); the API does not enumerate system MIDI ports." },
   { name: "bitwig_osc_status", area: "osc", status: "unknown", reason: "Host.getOscModule() exists, but OSC is outside this server's scope; not implemented." },
-  { name: "bitwig_event_subscribe / unsubscribe", area: "events", status: "partial", reason: "The bridge buffers extension events (transport, tracks, connection); exposing them as MCP notifications is planned for stage 2. Current events are visible in GET /status." },
 ];
 
 export class ToolRegistry {
   readonly tools: ReadonlyArray<ToolDefinition>;
 
-  constructor(tools: ToolDefinition[] = [...statusTools, ...transportTools, ...trackTools, ...sceneTools, ...clipTools, ...mixerTools, ...markerTools, ...deviceTools, ...noteTools]) {
+  constructor(tools: ToolDefinition[] = [...statusTools, ...transportTools, ...trackTools, ...sceneTools, ...clipTools, ...mixerTools, ...markerTools, ...deviceTools, ...noteTools, ...eventTools]) {
     const seen = new Set<string>();
     for (const tool of tools) {
       if (seen.has(tool.name)) throw new Error(`Duplicate tool name ${tool.name}`);

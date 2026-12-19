@@ -101,7 +101,7 @@ bitwig_capabilities, a read, a validated write with independent readback, failed
 timeout, invalid arguments, invalid session, SSE responses, direct JSON responses, Host/Origin checks and bearer auth.
 Mock-based tests prove the server logic, not a live Bitwig connection.
 
-## Tools (81)
+## Tools (86)
 
 | Tool | Area | Kind | Readback |
 |---|---|---|---|
@@ -186,6 +186,11 @@ Mock-based tests prove the server logic, not a live Bitwig connection.
 | `bitwig_clip_notes_clear` | notes | write, destructive | yes |
 | `bitwig_clip_loop_set` | notes | write | yes |
 | `bitwig_clip_step_size_set` | notes | meta | – |
+| `bitwig_events_poll` | events | read | – |
+| `bitwig_event_subscribe` | events | meta | – |
+| `bitwig_event_unsubscribe` | events | meta | – |
+| `bitwig_track_monitor_get` | tracks | read | – |
+| `bitwig_track_monitor_set` | tracks | write | yes |
 
 ## Not implemented (from the target catalog)
 
@@ -194,7 +199,6 @@ These names are **not** registered. The same list, with reasons, is returned by 
 | Catalog entry | Status | Reason |
 |---|---|---|
 | `bitwig_project_save` | unsupported | The control-surface API has no documented save method. Application.getAction(String) exists, but no action id for saving is documented, so it would be a guess. |
-| `bitwig_track_monitor` | unknown | Track.monitorMode() is a SettableEnumValue whose valid value strings are not documented locally; not implemented until they are read from EnumDefinition at runtime. |
 | `bitwig_device_macro_list / get / set` | unsupported | Device.getMacro(int) is deprecated in API 25; device macros are reached through remote controls (bitwig_device_parameter_*). |
 | `bitwig_selection_set` | unsupported | Not a separate tool: selection changes go through bitwig_cursor_track_select and bitwig_cursor_device_select, each with readback. |
 | `bitwig_arrangement_clip_notes_*` | partial | Notes are edited in launcher clips only. Arranger clips need Host.createArrangerCursorClip and a way to select one; not implemented yet. |
@@ -204,7 +208,6 @@ These names are **not** registered. The same list, with reasons, is returned by 
 | `bitwig_browser_*` | partial | PopupBrowser exists; loading results needs careful verification. Planned for a later stage. |
 | `bitwig_midi_input_list / output_list / send` | unsupported | A controller extension only sees the MIDI ports it declares (this extension declares none); the API does not enumerate system MIDI ports. |
 | `bitwig_osc_status` | unknown | Host.getOscModule() exists, but OSC is outside this server's scope; not implemented. |
-| `bitwig_event_subscribe / unsubscribe` | partial | The bridge buffers extension events (transport, tracks, connection); exposing them as MCP notifications is planned for stage 2. Current events are visible in GET /status. |
 
 ## Known limitations
 
@@ -212,7 +215,11 @@ These names are **not** registered. The same list, with reasons, is returned by 
 * Track creation and scene creation/duplication return no handle in the API; verification is a count increase.
 * Scene launch with no clips on that row cannot be verified and is reported as `BITWIG_READBACK_FAILED`.
 * Transport position readback is only accepted while stopped (the position moves during playback).
-* Events from the extension are buffered (`GET /status` → `recentEvents`); MCP subscriptions are not implemented yet.
+* Events: the extension emits connection, project name, transport play/tempo and track name/mute/solo/arm changes.
+  `bitwig_events_poll` reads the server's buffer of the last 500 events; `bitwig_event_subscribe` forwards matching
+  events of one MCP session as `notifications/message` (logger `bitwig.events`), which needs the client's GET
+  notification stream. There are no events for devices, clips or notes yet.
+* Track monitor mode ids are not documented; `bitwig_track_monitor_get` reads them from Bitwig (live: OFF, AUTO, ON).
 * The extension reports the project of the Bitwig tab it is bound to. In the live test (Bitwig 6.1, two open tabs) it kept
   reporting the first project until the tabs changed; check `bitwig_project_get` before writing. Writes are refused
   unless that project name matches `BITWIG_MCP_WRITE_PROJECT_PATTERN`.
@@ -273,3 +280,10 @@ Verified live with readback in the same test project, in a clip created for the 
 `bitwig_clip_notes_list`, `bitwig_clip_note_update` (velocity 0.4, 1 beat, muted), `bitwig_clip_loop_set` (length 2,
 loop off, then back to 4 and on), `bitwig_clip_note_delete`, `bitwig_clip_notes_clear`, `bitwig_clip_step_size_set`
 (0.5 and back; first run showed stale step numbers because the observer lags, fixed by re-reading until stable).
+
+### Stage 2d (events, track monitor) – live 2026-12-20
+
+Verified live in the same test project: `bitwig_event_subscribe` (`track.*`) then muting and unmuting track 0 delivered
+both `track.mute` events to the MCP client as notifications; `bitwig_event_unsubscribe`; `bitwig_events_poll` returned
+the same two events. `bitwig_track_monitor_get` (ids OFF, AUTO, ON), `bitwig_track_monitor_set` (AUTO → ON → AUTO, each
+verified by readback; an unknown id is refused with `BITWIG_INVALID_ARGUMENT`).

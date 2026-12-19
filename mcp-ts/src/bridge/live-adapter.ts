@@ -18,6 +18,10 @@ export class LiveBitwigAdapter implements BitwigAdapter {
     return this.bridge.status();
   }
 
+  onEvent(listener: (event: BufferedEvent) => void): () => void {
+    return this.bridge.onEvent(listener);
+  }
+
   events(afterEventId?: string, limit?: number): BufferedEvent[] {
     return this.bridge.events(afterEventId, limit);
   }

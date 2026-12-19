@@ -36,6 +36,7 @@ export class TcpBridge {
   private splitter = new LineSplitter();
   private readonly pending = new Map<string, Pending>();
   private readonly eventBuffer: BufferedEvent[] = [];
+  private readonly eventListeners = new Set<(event: BufferedEvent) => void>();
   private host: BitwigHostInfo = { ...EMPTY_HOST };
   private lastSuccessAt: number | null = null;
   private lastHeartbeatAt: number | null = null;
@@ -165,8 +166,21 @@ export class TcpBridge {
     this.pushEvent({ protocolVersion: PROTOCOL_VERSION, event: "connection.state", eventId: randomUUID(), timestamp: Date.now(), data: { previous, state: next } });
   }
 
+  onEvent(listener: (event: BufferedEvent) => void): () => void {
+    this.eventListeners.add(listener);
+    return () => this.eventListeners.delete(listener);
+  }
+
   private pushEvent(event: BridgeEvent): void {
-    this.eventBuffer.push({ eventId: event.eventId, event: event.event, timestamp: event.timestamp, data: event.data });
+    const buffered: BufferedEvent = { eventId: event.eventId, event: event.event, timestamp: event.timestamp, data: event.data };
+    this.eventBuffer.push(buffered);
+    for (const listener of this.eventListeners) {
+      try {
+        listener(buffered);
+      } catch (error) {
+        this.logger.warn("event listener failed", { error: (error as Error).message });
+      }
+    }
     if (this.eventBuffer.length > this.opts.eventBufferSize) this.eventBuffer.splice(0, this.eventBuffer.length - this.opts.eventBufferSize);
   }
 
@@ -219,7 +233,7 @@ export class TcpBridge {
     for (const line of lines) {
       try {
         const inbound = decodeLine(line);
-        if (inbound.kind === "event") this.onEvent(inbound.message);
+        if (inbound.kind === "event") this.handleEvent(inbound.message);
         else if (inbound.message.error) this.settle(inbound.message.requestId, new BitwigError(inbound.message.error.code, inbound.message.error.message));
         else this.settle(inbound.message.requestId, inbound.message.result ?? {});
       } catch (error) {
@@ -228,7 +242,7 @@ export class TcpBridge {
     }
   }
 
-  private onEvent(event: BridgeEvent): void {
+  private handleEvent(event: BridgeEvent): void {
     if (event.event === "bridge.hello") {
       const data = event.data;
       this.host = {

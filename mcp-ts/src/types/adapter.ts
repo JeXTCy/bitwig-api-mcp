@@ -40,6 +40,8 @@ export interface BitwigAdapter {
   status(): AdapterStatus;
   /** Events received since `afterEventId` (exclusive), oldest first. */
   events(afterEventId?: string, limit?: number): BufferedEvent[];
+  /** Calls the listener for every event as it arrives; returns a function that removes the listener. */
+  onEvent(listener: (event: BufferedEvent) => void): () => void;
   start(): void;
   stop(): Promise<void>;
 }

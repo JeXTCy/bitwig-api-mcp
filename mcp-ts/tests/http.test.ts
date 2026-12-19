@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { LoggingMessageNotificationSchema } from "@modelcontextprotocol/sdk/types.js";
 import { LiveBitwigAdapter } from "../src/bridge/live-adapter.js";
 import { silentLogger } from "../src/logging/logger.js";
 import { BitwigHttpServer } from "../src/server/http-server.js";
@@ -365,4 +366,45 @@ test("stage 2c: notes are written, changed and deleted in the selected clip, eac
   const other = await connect(guarded.url);
   const refused = await call(other, "bitwig_clip_note_set", { trackIndex: 0, slotIndex: 0, step: 0, key: 60 });
   assert.equal(refused.body.error?.code, "BITWIG_PERMISSION_DENIED");
+});
+
+test("stage 2d: events can be polled, and subscribed events arrive as MCP notifications", async () => {
+  const adapter = new MockBitwigAdapter();
+  const fresh = await start(adapter);
+  const client = await connect(fresh.url);
+  const received: Record<string, unknown>[] = [];
+  client.setNotificationHandler(LoggingMessageNotificationSchema, (n) => {
+    if (n.params.logger === "bitwig.events") received.push(n.params.data as Record<string, unknown>);
+  });
+  const first = adapter.emit("transport.tempo", { tempoBpm: 121 });
+  adapter.emit("track.mute", { trackIndex: 0, mute: true });
+  const polled = await call(client, "bitwig_events_poll", { events: ["track.*"] });
+  assert.equal(polled.body.count, 1);
+  const after = await call(client, "bitwig_events_poll", { afterEventId: first.eventId });
+  assert.equal((after.body.events as { event: string }[])[0]!.event, "track.mute");
+  const sub = await call(client, "bitwig_event_subscribe", { events: ["track.*"] });
+  assert.deepEqual(sub.body.subscribed, ["track.*"]);
+  await new Promise((r) => setTimeout(r, 150));
+  adapter.emit("transport.tempo", { tempoBpm: 122 });
+  adapter.emit("track.solo", { trackIndex: 1, solo: true });
+  for (let i = 0; i < 40 && received.length === 0; i++) await new Promise((r) => setTimeout(r, 25));
+  assert.equal(received.length, 1, JSON.stringify(received));
+  assert.equal(received[0]!.event, "track.solo");
+  const unsub = await call(client, "bitwig_event_unsubscribe");
+  assert.deepEqual(unsub.body.unsubscribed, ["track.*"]);
+  assert.equal(adapter.listenerCount, 0);
+  const bad = await client.callTool({ name: "bitwig_event_subscribe", arguments: { events: ["DROP TABLE"] } });
+  assert.equal(bad.isError, true);
+});
+
+test("stage 2d: track monitor mode uses the ids Bitwig reports and is verified by readback", async () => {
+  const fresh = await start(new MockBitwigAdapter());
+  const client = await connect(fresh.url);
+  const get = await call(client, "bitwig_track_monitor_get", { trackIndex: 1 });
+  assert.equal(get.body.mode, "AUTO");
+  const bad = await call(client, "bitwig_track_monitor_set", { trackIndex: 1, mode: "LOUD" });
+  assert.equal(bad.body.error?.code, "BITWIG_INVALID_ARGUMENT");
+  const set = await call(client, "bitwig_track_monitor_set", { trackIndex: 1, mode: "ON" });
+  assert.equal(set.isError, false, JSON.stringify(set.body));
+  assert.equal((set.body.readback as Record<string, unknown>).mode, "ON");
 });
