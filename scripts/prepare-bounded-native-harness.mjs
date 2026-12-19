@@ -1,0 +1,12 @@
+// Generate a separate, exact-build harness. Never edits or resumes prior hosts.
+import assert from'node:assert/strict';import{readFile,writeFile,mkdir}from'node:fs/promises';import{resolve}from'node:path';import{spawn}from'node:child_process';
+const root=resolve(import.meta.dirname,'..'),dir=resolve(root,'drafts/bounded-observation-queue-review-20261020');
+const adapt=s=>s.replaceAll('drafts/opencode-gap-dispatch-20261020','drafts/bounded-observation-queue-review-20261020').replaceAll('DIRECT_USER_APPROVED_GAP_CANDIDATE_20261020','DIRECT_USER_APPROVED_BOUNDED_CANDIDATE_20261020').replaceAll('logs/opencode-gap-transition-20261020/native','logs/bounded-queue-transition-20261020/native').replaceAll('docs/GAP_CANDIDATE_NATIVE_BRIDGE_20261020.ndjson','docs/BOUNDED_QUEUE_NATIVE_BRIDGE_20261020.ndjson').replaceAll('MCP TEST Gap Dispatch 20261020','MCP TEST Bounded Queue 20261020');
+await mkdir(resolve(root,'logs/bounded-queue-transition-20261020/native'));
+async function run(path,args=[]){const p=spawn(process.execPath,[path,...args],{cwd:root,windowsHide:true,stdio:['ignore','pipe','pipe']});let out='',err='';p.stdout.on('data',x=>out+=x);p.stderr.on('data',x=>err+=x);const exit=await new Promise((yes,no)=>{p.once('error',no);p.once('close',yes);});assert.equal(exit,0,err);console.log(out.trim());}
+const prepare=resolve(root,'scripts/staged-prepare-bounded-g0-harness.mjs');await writeFile(prepare,adapt(await readFile(resolve(root,'scripts/prepare-gap-native-harness.mjs'),'utf8')),{flag:'wx'});await run(prepare);
+const entry=resolve(root,'scripts/staged-bounded-native-entry.mjs');await writeFile(entry,adapt(await readFile(resolve(root,'scripts/stage-gap-native-entry.mjs'),'utf8')),{flag:'wx'});await run(entry);
+await writeFile(resolve(dir,'native-harness/start-native-host.mjs'),adapt(await readFile(resolve(root,'drafts/opencode-gap-dispatch-20261020/native-harness/start-native-host.mjs'),'utf8')),{flag:'wx'});
+const bind=resolve(root,'scripts/staged-bind-bounded-native-host.mjs');await writeFile(bind,adapt(await readFile(resolve(root,'scripts/bind-gap-native-host.mjs'),'utf8')),{flag:'wx'});await run(bind);
+const tests=resolve(root,'checks/bounded-candidate-native-gates.test.mjs');await writeFile(tests,adapt(await readFile(resolve(root,'checks/gap-candidate-native-gates.test.mjs'),'utf8')),{flag:'wx'});await run('--test',[tests]);
+console.log('NEW_BOUNDED_HOST_AND_G0_OFFLINE_GATES_PREPARED_NO_NATIVE_CALLS');

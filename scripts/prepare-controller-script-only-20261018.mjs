@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict';
+import {readFile,readdir,writeFile} from 'node:fs/promises';
+import {resolve,join} from 'node:path';import {createHash} from 'node:crypto';
+import {finiteSelectors} from './tool-input-variants.mjs';
+const sha=b=>createHash('sha256').update(b).digest('hex'),j=async p=>JSON.parse((await readFile(p,'utf8')).replace(/^\uFEFF/,''));
+const dev=resolve('release-candidates/note-preflight-evidence-20261010');
+const baseline=await j('docs/ACTION_PROJECT_GUARD_FINAL_OFFLINE_VERIFIED_20261018.json'),previous=await j('docs/ACTION_PROJECT_GUARD_20261018_CONTRACTS.json');
+const tree=[],hash=createHash('sha256');
+async function walk(dir){for(const e of(await readdir(dir,{withFileTypes:true})).sort((a,b)=>a.name.localeCompare(b.name))){const p=join(dir,e.name);if(e.isDirectory())await walk(p);else if(/\.(java|mjs|json)$/.test(e.name)){const b=await readFile(p);hash.update(p.slice(dev.length));hash.update(b);tree.push({path:p,sha256:sha(b),bytes:b.length});}}}
+await walk(join(dev,'src'));await walk(join(dev,'extension'));const lock=join(dev,'package-lock.json'),lockBytes=await readFile(lock);hash.update(lockBytes);tree.push({path:lock,sha256:sha(lockBytes),bytes:lockBytes.length});
+const candidateBuildId=hash.digest('hex'),old=new Map(baseline.sourceTree.map(row=>[row.path,row]));
+const changes=tree.filter(row=>old.has(row.path)&&old.get(row.path).sha256!==row.sha256),added=tree.filter(row=>!old.has(row.path));
+assert.deepEqual(changes.map(row=>row.path.split(/[\\/]/).at(-1)).sort(),['Graph.java','RuntimeCapabilities.java']);
+assert.deepEqual(added.map(row=>row.path.split(/[\\/]/).at(-1)),['ControllerScriptOnlyApiTest.java']);assert.equal(tree.length,409);
+for(const before of baseline.sourceTree)assert.ok(tree.some(row=>row.path===before.path),before.path);
+const beforeInventory=await j('docs/CONTROLLER_SCRIPT_ONLY_PREVIOUS_API_INVENTORY_20261018.json'),nowInventory=await j(join(dev,'docs/api-inventory.json'));
+const metadataChanges=nowInventory.methods.filter((row,i)=>JSON.stringify(row)!==JSON.stringify(beforeInventory.methods[i]));
+assert.equal(metadataChanges.length,3);assert.ok(metadataChanges.every(row=>row.type==='com.bitwig.extension.controller.api.ControllerHost'&&!row.writable&&row.reflectedMethods.every(method=>!method.runtimeCallable&&!method.writable)));
+const {Client}=await import('../release-candidates/note-preflight-evidence-20261010/node_modules/@modelcontextprotocol/sdk/dist/esm/client/index.js');
+const {InMemoryTransport}=await import('../release-candidates/note-preflight-evidence-20261010/node_modules/@modelcontextprotocol/sdk/dist/esm/inMemory.js');
+const {createMcp,createService}=await import('../release-candidates/note-preflight-evidence-20261010/src/server.mjs');
+let bridgeCalls=0;const bridge={connected:false,state:null,async call(){bridgeCalls++;throw Error('NATIVE_CALL_FORBIDDEN');}};
+const mcp=createMcp(createService(bridge)),client=new Client({name:'controller-script-only-offline-contracts',version:'20261018'}),[a,b]=InMemoryTransport.createLinkedPair();let tools;
+try{await Promise.all([mcp.connect(a),client.connect(b)]);tools=JSON.parse(JSON.stringify((await client.listTools()).tools));}finally{await client.close();await mcp.close();}
+assert.equal(bridgeCalls,0);assert.deepEqual(tools,previous.tools);assert.equal(tools.length,191);
+const oldMatrix=await j(previous.matrix),matrix=structuredClone(oldMatrix);let variants=0;
+matrix.timestamp=new Date().toISOString();matrix.status='CONTROLLER_SCRIPT_ONLY_POLICY_CURRENT_NATIVE_UNTESTED';matrix.candidateBuildId=candidateBuildId;matrix.newFiniteVariants=0;matrix.addedSelector=null;matrix.previousSchemaPlan={path:previous.matrix,sha256:sha(await readFile(previous.matrix))};matrix.contractChange={kind:'JAVA_RUNTIME_POLICY_ONLY',changedPublicToolContracts:0,scriptOnlyMetadataRows:3};
+for(const row of matrix.entries){const tool=tools.find(t=>t.name===row.tool);assert.ok(tool);assert.equal(row.schemaSha256,sha(JSON.stringify(tool.inputSchema)));assert.deepEqual(row.variants.map(v=>v.selector),finiteSelectors(tool.inputSchema));assert.equal(row.status,'NOT_TESTED');assert.deepEqual(row.nativeEvidence,[]);row.buildId=candidateBuildId;variants+=row.variants.length;}
+assert.equal(variants,1228);const matrixPath='docs/CONTROLLER_SCRIPT_ONLY_20261018_TOOL_VARIANT_PLAN.json',matrixText=JSON.stringify(matrix,null,2)+'\n';await writeFile(matrixPath,matrixText,{flag:'wx'});
+const contracts={timestamp:new Date().toISOString(),status:'ACTUAL_INMEMORY_SDK_191_TOOL_CONTRACTS_UNCHANGED',candidateBuildId,tools,toolCount:191,toolContractsSha256:sha(JSON.stringify(tools)),previousToolContractsSha256:previous.toolContractsSha256,changedDescriptions:[],optionalInputAdditions:[],allOtherFieldsIdentical:true,matrix:matrixPath,matrixSha256:sha(matrixText),finiteVariants:variants,nativeCalls:0,nativeVerified:false};
+await writeFile('docs/CONTROLLER_SCRIPT_ONLY_20261018_CONTRACTS.json',JSON.stringify(contracts,null,2)+'\n',{flag:'wx'});
+const nodeLog=await readFile('docs/CONTROLLER_SCRIPT_ONLY_TARGETED_NODE_20261018.log','utf8'),javaLog=await readFile('docs/CONTROLLER_SCRIPT_ONLY_TARGETED_JAVA_20261018.log','utf8');assert.ok(nodeLog.includes('tests 10')&&nodeLog.includes('pass 10')&&nodeLog.includes('fail 0'));assert.ok(javaLog.includes('PASS checks=118 receipts=12 hostCalls=0'));
+const proof={timestamp:new Date().toISOString(),status:'CONTROLLER_SCRIPT_ONLY_SOURCE_AND_CONTRACTS_PREBUILD_VERIFIED',candidateBuildId,sourceTree:tree,filesPlusDependencyLock:tree.length,changedSourceFiles:changes,addedSourceFiles:added,previousBuildId:baseline.candidateBuildId,baselineFrozen:baseline.frozen,metadataChanges:metadataChanges.map(row=>({type:row.type,method:row.method,signature:row.signature})),targetedNodeTests:10,targetedJavaChecks:118,directJavaReceipts:12,toolCount:191,toolContractsSha256:contracts.toolContractsSha256,matrix:matrixPath,matrixSha256:contracts.matrixSha256,finiteVariants:1228,plannedExplicitJavaTestMains:134,plannedFixtureLoopJavaTestMains:14,plannedJavaTestMains:148,plannedInventoryHelperCommands:1,newNodeTests:6,expectedFullNodeTests:3934,packaged:false,nativeCalls:0,installed:false,new1Touched:false,fullGoalComplete:false};
+await writeFile('docs/CONTROLLER_SCRIPT_ONLY_PREPARED_20261018.json',JSON.stringify(proof,null,2)+'\n',{flag:'wx'});
+const cp='docs/STATUS_WIRE_CLUSTER_CURRENT_CHECKPOINT_20261016.json',c=await j(cp);
+Object.assign(c,{timestamp:new Date().toISOString(),status:'CONTROLLER_SCRIPT_ONLY_TARGETED_PASS_FULL_BUILD_PENDING',phase:'OFFLINE_BUNDLED_CONTROLLER_SCRIPT_ONLY_JAVA_POLICY_REPAIR',developmentSourceDigest:candidateBuildId,currentDevelopmentSourceProof:'docs/CONTROLLER_SCRIPT_ONLY_PREPARED_20261018.json',currentDevelopmentPackaged:false,currentDevelopmentPackageValidationComplete:false,currentProductMatchesNewFrozen:false,validationAppliesToWorkingSource:false,validationRunning:false,validationStatusFile:'docs/CONTROLLER_SCRIPT_ONLY_BUILD_STATUS_20261018.json',validationNodeTests:null,validationExitCode:null,latestOfflineResearch:'docs/PROJECT_PERSISTENCE_API_FINAL_AUDIT_20261018.json',nextStep:'Ein vollständiger gebündelter Java-/Node-/SDK-/HTTP-Build für die gezielt geprüfte Drei-Methoden-Korrektur; bisheriger38887-PASS gilt nur als eingefrorene Vorgängerbaseline. Keine nativen Aktionen.',controllerScriptOnlyPolicy:{sourceImplemented:true,targetedNodeTests:10,targetedJavaChecks:118,directJavaReceipts:12,fullValidationComplete:false,installed:false,nativeVerified:false}});
+await writeFile(cp,JSON.stringify(c,null,2)+'\n');
+console.log(JSON.stringify({status:proof.status,candidateBuildId,sourceFiles:tree.length,tools:191,variants:1228,changedJavaFiles:2,newJavaTestFiles:1,nativeCalls:0}));

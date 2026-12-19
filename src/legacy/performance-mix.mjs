@@ -1,0 +1,10 @@
+import {z} from 'zod';import {batchScope} from './batch.mjs';
+const project={crossfadeNormalized:z.number().finite().min(0).max(1),fillActive:z.boolean()},track={crossFadeMode:z.string().min(1).max(64)};
+const common={expectedScope:batchScope,context:z.string().min(1),confirm:z.literal(true),acknowledgePerformanceMixChange:z.literal(true),dryRun:z.boolean().default(false)};
+export const performanceMixReadSchema={};
+export const performanceMixSetSchema={...common,expectedCurrent:z.object(project).strict(),changes:z.object(project).partial().strict().refine(o=>Object.keys(o).length>0,'Mindestens eine explizite Änderung erforderlich.')};
+export const trackCrossfadeSetSchema={...common,expectedTrackId:z.string().min(1),expectedCurrent:z.object(track).strict(),changes:z.object({crossFadeMode:z.enum(['A','B','AB'])}).strict()};
+export const readPerformanceMix=(s,profile)=>s.call({op:'performanceMix',action:'state',profile});
+export const setPerformanceMix=(s,profile,a)=>s.call({op:'performanceMix',action:'set',profile,...a});
+const base={expectedScope:{project:'PROJECT_FROM_DISCOVERY',projectRootId:'ROOT_FROM_DISCOVERY',buildId:'a'.repeat(64),extensionInstanceId:'00000000-0000-4000-8000-000000000001'},context:'CONTEXT_FROM_PERFORMANCE_MIX_STATE',confirm:true,acknowledgePerformanceMixChange:true,dryRun:true};
+export const performanceMixExamples=[['bitwig_get_performance_mix',{}],['bitwig_configure_performance_mix',{...base,expectedCurrent:{crossfadeNormalized:.5,fillActive:false},changes:{crossfadeNormalized:.75,fillActive:true}}],['bitwig_get_track_crossfade',{}],['bitwig_set_track_crossfade',{...base,expectedTrackId:'BOUND_TRACK_ID_FROM_READBACK',expectedCurrent:{crossFadeMode:'AB'},changes:{crossFadeMode:'A'}}]];

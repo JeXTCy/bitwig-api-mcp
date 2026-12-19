@@ -1,0 +1,6 @@
+import {readFile,writeFile} from 'node:fs/promises';import assert from 'node:assert/strict';
+let text=await readFile('scripts/verify-send-value-archive.ps1','utf8');
+for(const [a,b]of [['send-value-20261010','snapshot-ranged-20261010'],['send-value-archive-','snapshot-ranged-archive-'],['SendValueStateTest','SessionSnapshotRangedTest'],['checks=193','checks=137'],['javaChecks=193','javaChecks=137'],['actualPackagedExecuteReceipts=29','actualPackagedExecuteReceipts=24'],['SEND_VALUE_PACKAGED_DISPATCH_CLASS_RESOURCE_PARITY_PASS','SNAPSHOT_RANGED_PACKAGED_DISPATCH_CLASS_RESOURCE_PARITY_PASS'],['SEND_VALUE_ARCHIVE_VERIFICATION.json','SNAPSHOT_RANGED_ARCHIVE_VERIFICATION.json']]){assert.ok(text.includes(a),a);text=text.replaceAll(a,b);}
+const start=text.indexOf(' $taskAllowed=@('),end=text.indexOf('\n',start);assert.ok(start>0&&end>start);
+text=text.slice(0,start)+" $taskAllowed=@('api-inventory.json','build-info.json','de/jextcy/bitwigmcp/Extension.class','de/jextcy/bitwigmcp/SessionSnapshotRanged.class','de/jextcy/bitwigmcp/SessionSnapshotRanged$Operation.class','de/jextcy/bitwigmcp/SessionSnapshotRanged$Read.class')"+text.slice(end);
+await writeFile('scripts/verify-snapshot-ranged-archive.ps1',text,{flag:'wx'});

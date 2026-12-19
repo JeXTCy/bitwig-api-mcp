@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import {readFile,writeFile,readdir} from 'node:fs/promises';
+import {execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import {join,resolve} from 'node:path';
+const root=resolve(import.meta.dirname,'..'),sha=b=>createHash('sha256').update(b).digest('hex'),json=async p=>JSON.parse((await readFile(p,'utf8')).replace(/^\uFEFF/,''));
+const p=await json(join(root,'docs/SEND_BANK_CANDIDATE_VERIFICATION.json')),a=await json(join(root,'docs/SEND_BANK_ARCHIVE_VERIFICATION.json')),api=await json(join(root,'docs/SEND_BANK_API_EVIDENCE.json')),preview=await json(join(root,'docs/SEND_BANK_REAL_HTTP_PREVIEW.json')),runtime=await json(join(root,'docs/SEND_BANK_RUNTIME_READBACK.json')),docs=await json(join(root,'docs/SEND_BANK_DOCUMENTATION_VERIFICATION.json')),vault=await json(join(root,'docs/SEND_BANK_VAULT_READBACK.json')),audit=await json(join(root,'docs/FULL_GOAL_AUDIT.json')),current=await json(join(root,'docs/CURRENT_RELEASE.json'));
+execFileSync(process.execPath,[join(root,'scripts/check-current-release.mjs')],{stdio:'pipe'});
+execFileSync(process.execPath,[join(p.directory,'scripts/verify-source.mjs')],{stdio:'pipe'});
+const source=await json(join(p.directory,'docs/SOURCE_VERIFICATION.json'));assert.equal(source.buildId,p.buildId);assert.equal(source.status,'SOURCE_HASH_PASS');
+for(const [path,expected]of [[p.archive,p.archiveSha256],[p.testLog,p.testLogSha256],[p.fixturePath,p.fixtureSha256],[a.fixturePath,a.fixtureSha256],[current.archive,current.archiveSha256],[current.extensionDestination,current.archiveSha256]])assert.equal(sha(await readFile(path)),expected,path);
+assert.equal(a.status,'SEND_BANK_PACKAGED_NATIVE_DISPATCH_PASS');assert.equal(a.buildId,p.buildId);assert.equal(a.javaChecks,76);assert.equal(a.actualPackagedExecuteReceipts,6);
+assert.equal(preview.bridgeMocked,false);assert.equal(preview.serviceMocked,false);assert.equal(preview.actualTools,72);assert.equal(preview.previewClosed,true);assert.equal(preview.existingHttpStillOnBase,true);
+assert.equal(runtime.buildId,current.buildId);assert.equal(runtime.processIdentityVerified,true);assert.equal(runtime.pendingCommands,0);
+for(const e of api.files)assert.equal(sha(await readFile(e.path)),e.sha256,e.path);assert.equal(sha(await readFile(api.jar)),api.jarSha256);
+assert.equal(docs.status,'SEND_BANK_HANDOVER_AND_VAULT_VERIFIED');assert.equal(docs.vaultWritten,true);
+for(const e of [...docs.artifacts,docs.candidateReadme,docs.candidateLimitations])assert.equal(sha(await readFile(e.path)),e.sha256,e.path);
+assert.equal(sha(await readFile(vault.target)),vault.sha256);assert.equal(vault.sha256,docs.artifacts[1].sha256);
+assert.equal(audit.totalSections,51);assert.equal(audit.totalExtractedItems,729);assert.equal(audit.sendBankCandidate.buildId,p.buildId);assert.equal(audit.status,'FULL_GOAL_COMPLETION_NOT_PROVEN');
+const evidence=new Map(audit.sections.flatMap(s=>s.evidence).map(e=>[e.path,e]));for(const e of evidence.values()){assert.equal(e.exists,true);assert.equal(sha(await readFile(join(root,e.path),'utf8')),e.contentHash,e.path);}
+for(const n of (await readdir(join(root,'scripts'))).filter(n=>n.includes('send-bank')&&n.endsWith('.mjs')))execFileSync(process.execPath,['--check',join(root,'scripts',n)],{stdio:'pipe'});
+const report={timestamp:new Date().toISOString(),status:'SEND_BANK_FINAL_LOCAL_READBACK_PASS',buildId:p.buildId,archiveSha256:p.archiveSha256,fullLocalBuildVerified:true,nodeTests:333,javaBuildInvocations:26,javaChecks:76,packagedExecuteFixtures:6,oldToolContractsPreserved:71,oldExampleBodiesPreserved:86,candidateTools:72,candidateExamples:88,realHttpPreviewVerified:true,realHttpPreviewClosed:true,installedCandidate:false,activeHttpBuildId:current.buildId,activeHttpTools:71,bitwigConnectedAtFreshReadback:runtime.bitwigConnected,liveCandidateVerified:false,vaultWrittenAndHashVerified:true,auditEvidenceFiles:evidence.size,fullGoalSections:51,fullGoalItems:729,fullGoalComplete:false,scope:'Cumulative candidate code, full local tests/build, packaged Java dispatcher/public interface mocks, actual temporary offline HTTP preview, old release preservation and independent hash/document/API/Vault/audit checks. No actual Bitwig Send readback or complete routing matrix.'};
+await writeFile(join(root,'docs/SEND_BANK_FINAL_VERIFICATION.json'),JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report));

@@ -1,0 +1,12 @@
+import {readFile,writeFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {join,resolve} from 'node:path';
+const root=resolve(import.meta.dirname,'..'),sha=b=>createHash('sha256').update(b).digest('hex'),json=async p=>JSON.parse((await readFile(p,'utf8')).replace(/^\uFEFF/,''));
+const build=await json(join(root,'docs/SCENE_NAME_CANDIDATE_BUILD_VERIFICATION.json')),staged=await json(join(root,'docs/SECOND_BRAIN_SCENE_NAME_STAGED_EXPORT.json'));
+if(staged.status!=='SCENE_NAME_LOCAL_STAGED_EXPORT_PASS'||staged.buildId!==build.buildId||staged.allVerified!==true)throw Error('Staging nicht geprüft.');
+const entries=[];
+for(const f of staged.files){const suffix=f.target.split('/vault/')[1];if(!suffix)throw Error('Stagingziel außerhalb eigenerVaultkopie.');const target='C:/Users/JeXTCy-Razer/Documents/Obsidian Knowledge Hub/'+suffix;let before;try{before=await readFile(target);}catch(e){if(e.code!=='ENOENT')throw e;}const data=await readFile(f.target);if(sha(data)!==f.expectedSha256)throw Error('Staging verändert.');entries.push({source:f.target,target,expectedSourceSha256:sha(data),expectedTargetBeforeSha256:before===undefined?null:sha(before),bytes:data.length,kind:'second_brain'});}
+const installed='C:/Users/JeXTCy-Razer/Documents/Bitwig Studio/Extensions/Bitwig-API-MCP.bwextension';
+if(sha(await readFile(build.archive))!==build.archiveSha256)throw Error('Kandidatenarchiv verändert.');entries.push({source:build.archive,target:installed,expectedSourceSha256:build.archiveSha256,expectedTargetBeforeSha256:sha(await readFile(installed)),bytes:build.archiveBytes,kind:'bitwig_extension'});
+const report={timestamp:new Date().toISOString(),status:'SCENE_NAME_PACKAGE_STAGED_NOT_APPLIED',buildId:build.buildId,entries,secondBrainFilesStaged:3,secondBrainWriteVerified:false,extensionInstalled:false,candidateLiveVerified:false,otherAgentStatusPrefixSha256:staged.otherAgentStatusPrefixSha256,otherAgentStatusSuffixSha256:staged.otherAgentStatusSuffixSha256,reason:'Vault write returned EBADF; Windows ACL grants agent group read/execute only. Existing Handover unchanged and backed up.',requiresNormalUserCopy:true,securityChanged:false};
+await writeFile(join(root,'docs/SCENE_NAME_PACKAGE_MANIFEST.json'),JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify({status:report.status,buildId:build.buildId,files:entries.length,secondBrainFilesStaged:3,secondBrainWriteVerified:false,candidateInstalled:false}));

@@ -1,0 +1,30 @@
+node_modules/
+build/
+dist/
+logs/
+.env
+*.local.json
+.write-check
+research/
+checks/project-save-observation-20261019/
+checks/project-save-dispatcher-integration-20261019/
+checks/note-read-failure-baseline-20261019/
+checks/note-read-failure-fixed-20261019/
+
+# Build outputs and release copies (regenerable, large)
+builds/
+release-candidates/
+.playwright-mcp/
+
+# Handover/status notes live in the Obsidian second brain, not in the repo
+HANDOVER.md
+PROGRESS.md
+TEST_RESULTS.md
+TEST_BATCH_RESULTS.md
+TEST_BATCH_PLAN.md
+BUG_CLUSTER_BACKLOG.md
+ROADMAP.md
+
+# Third-party clone and status-history snapshots (not project source)
+checks/official-bitwig-extensions-monitoring-20261013/
+docs/current-status-document-history/

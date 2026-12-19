@@ -1,0 +1,10 @@
+import {readFile,writeFile} from 'node:fs/promises';import assert from 'node:assert/strict';
+let ps=await readFile('scripts/readback-scene-read-fix-build-20261016.ps1','utf8');
+ps=ps.replaceAll('SCENE_READ_FIX','LAUNCHER_SURVEY_CLUSTER');
+ps=ps.replace("$taskPrevious=Get-Content docs/G5_SEND_GUARD_FULL_BUILD_READBACK_20261015.json -Raw | ConvertFrom-Json","$taskPrevious=Get-Content docs/SCENE_READ_FIX_BUILD_ARCHIVE_READBACK_20261016.json -Raw | ConvertFrom-Json\n$taskPre=Get-Content docs/LAUNCHER_SURVEY_CLUSTER_BUILD_PRESTART_20261016.json -Raw | ConvertFrom-Json\nif($taskCandidate.buildId -ne $taskPre.expectedCandidateSourceDigest){throw 'Candidate differs from source-sealed prestart'}");
+ps=ps.replaceAll('$taskPrevious.installed.path','$taskPrevious.installedPath').replaceAll('$taskPrevious.protectedFiles','$taskPre.protectedFiles').replaceAll('installedBuildId=$taskPrevious.buildId','installedBuildId=$taskPrevious.candidateBuildId').replaceAll('B89','EC8');
+assert.ok(ps.includes('$taskPre=Get-Content'));assert.ok(!ps.includes('$taskPrevious.installed.path'));
+await writeFile('scripts/readback-launcher-survey-cluster-build-20261016.ps1',ps,{flag:'wx'});
+let node=await readFile('scripts/readback-scene-read-fix-registry-20261016.mjs','utf8');node=node.replaceAll('SCENE_READ_FIX_BUILD_ARCHIVE_READBACK','LAUNCHER_SURVEY_CLUSTER_BUILD_ARCHIVE_READBACK').replaceAll('SCENE_READ_FIX_SOURCE_REGISTRY_READBACK','LAUNCHER_SURVEY_CLUSTER_SOURCE_REGISTRY_READBACK').replaceAll('installedB89Unchanged','installedEC8Unchanged').replaceAll('fallbackB89Unchanged','fallbackEC8Unchanged').replaceAll('scene-read-candidate-offline-registry-audit','launcher-survey-cluster-offline-registry-audit');
+await writeFile('scripts/readback-launcher-survey-cluster-registry-20261016.mjs',node,{flag:'wx'});
+console.log('NEW_EXCLUSIVE_ARCHIVE_SOURCE_AND_ACTUAL_HTTP_REGISTRY_VERIFIERS_PREPARED');

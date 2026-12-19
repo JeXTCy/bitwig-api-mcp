@@ -1,0 +1,11 @@
+import {readFile,writeFile} from 'node:fs/promises';import assert from 'node:assert/strict';
+const replace=(source,old,next)=>{assert.ok(source.includes(old),old);return source.split(old).join(next);};
+let installer=await readFile('scripts/install-feed-scope-repaired-20261015.ps1','utf8');
+for(const[old,next]of [['FEED_SCOPE_REPAIRED_BUILD_READBACK_20261015.json','G5_BUNDLED_BUILD_READBACK_20261015.json'],['FEED_SCOPE_NATIVE_CLOSED_PROCESS_20261015.json','G5_NATIVE_CLOSED_PROCESS_20261015.json'],['FEED_SCOPE_FIX_REPAIRED_ARCHIVE_ENTRIES_20261015.json','G5_BUNDLED_ARCHIVE_READBACK_20261015.json'],['FEED_SCOPE_NATIVE_INSTALLATION_20261015.json','G5_NATIVE_INSTALLATION_20261015.json'],['-ne 3455','-ne 3458'],['-ne 143','-ne 146'],['$scopeEntries.original.path','$scopeEntries.baseline.path'],['FEED_SCOPE_REPAIRED','G5_BUNDLED']])installer=replace(installer,old,next);
+await writeFile('scripts/install-g5-bundled-20261015.ps1',installer,{flag:'wx'});
+let server=await readFile('scripts/start-feed-scope-native-regression-20261015.mjs','utf8');
+for(const[old,next]of [['FEED_SCOPE_REPAIRED_BUILD_READBACK_20261015.json','G5_BUNDLED_BUILD_READBACK_20261015.json'],['FEED_SCOPE_NATIVE_INSTALLATION_20261015.json','G5_NATIVE_INSTALLATION_20261015.json'],['FEED_SCOPE_NATIVE_SERVER_CLOSE_REQUEST_20261015.json','G5_NATIVE_SERVER_CLOSE_REQUEST_20261015.json'],['FEED_SCOPE_NATIVE_BRIDGE_20261015.ndjson','G5_NATIVE_BRIDGE_20261015.ndjson'],['FEED_SCOPE_NATIVE_SERVER_CLOSED_20261015.json','G5_NATIVE_SERVER_CLOSED_20261015.json']])server=replace(server,old,next);
+server=replace(server,"const before={at:new Date().toISOString(),pending:runtime.service.serial.pending,feed:runtime.semanticFeed.status};","const closingInstance=bridge.state?.extensionInstanceId;const before={at:new Date().toISOString(),pending:runtime.service.serial.pending,feed:runtime.semanticFeed.status};");
+server=replace(server,'extensionInstanceId:bridge.state?.extensionInstanceId,before,closeTrace','extensionInstanceId:closingInstance,before,closeTrace');
+await writeFile('scripts/start-g5-native-regression-20261015.mjs',server,{flag:'wx'});
+console.log('G5_NATIVE_INSTALLER_AND_PRODUCTION_DEFAULT_HOST_PREPARED_NOT_EXECUTED');

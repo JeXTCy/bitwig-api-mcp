@@ -1,0 +1,32 @@
+import {Client} from '@modelcontextprotocol/sdk/client/index.js';
+import {StreamableHTTPClientTransport} from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import {readFile,writeFile} from 'node:fs/promises';
+import {playbackStructureSame} from '../src/scene-playback.mjs';
+const file='logs/scene-stop-selection-recovery.json',j=JSON.parse(await readFile('logs/scene-stop-journal.json','utf8'));
+if(await readFile(file,'utf8').catch(()=>null))throw Error('Begonnene Auswahl-Recovery nicht wiederholen.');
+const c=new Client({name:'own-scene-selection-restoration',version:'1'}),report={startedAt:new Date().toISOString(),actions:[],sourceJournal:'logs/scene-stop-journal.json',completed:false};
+const save=()=>writeFile(file,JSON.stringify(report,null,2)+'\n');
+await save();
+try{
+ await c.connect(new StreamableHTTPClientTransport(new URL('http://127.0.0.1:8875/mcp')));
+ const call=async(name,args={})=>{const raw=await c.callTool({name,arguments:args},undefined,{timeout:180000});return raw.structuredContent||JSON.parse(raw.content[0].text);};
+ const ok=r=>{if(!r.success)throw Error(r.error?.code||r.state);return r;};
+ const read=async path=>ok(await call('bitwig_api_read',{path})).value;
+ const guard=async()=>{if(await read('project.getRootTrackGroup.channelId')!==j.before.identity.projectRootId||await read('application.projectName')!=='New 1'||await read('scenes.itemCount')!==8||await read('tracks.itemCount')!==4||await read('transport.isPlaying')!==false)throw Error('Auswahl-Recovery-Scope verändert.');};
+ const action=async(name,args)=>{await guard();const a={name,args,submittedAt:new Date().toISOString(),result:{executed:null,state:'REQUEST_SUBMITTED'}};report.actions.push(a);await save();a.result=await call(name,args);await save();return a.result;};
+ await guard();const health=await fetch('http://127.0.0.1:8875/health').then(r=>r.json());
+ if(!health.bitwigConnected||!health.buildMatches||health.state.buildId!==j.testedBuildId)throw Error('Fixture-Testbuild fehlt.');
+ report.testedBuildId=j.testedBuildId;report.before=ok(await call('bitwig_get_scene_playback'));report.selectionBefore=ok(await call('bitwig_get_scene_selection'));await save();
+ if(!playbackStructureSame(j.before,report.before)||report.before.scenes.some(s=>s.clipCount!==0)||j.selectionBefore.selectedSceneIndices.length!==0||JSON.stringify(report.selectionBefore.selectedSceneIndices)!=='[7]')throw Error('Leerprojekt/Auswahl-Restaurationsscope fehlt.');
+ const sceneContext=ok(await call('bitwig_api_inspect',{path:'scenes.7'})).data.context;
+ const conditions=[{path:'application.projectName',value:'New 1'},{path:'project.getRootTrackGroup.channelId',value:j.before.identity.projectRootId},{path:'scenes.itemCount',value:8},{path:'transport.isPlaying',value:false}];
+ const focus=await action('bitwig_api_invoke',{path:'scenes.7',method:'selectInEditor',args:[],context:sceneContext,confirm:true,preconditions:[...conditions,{path:'scenes.7.name',value:j.before.scenes[7].name},{path:'scenes.7.clipCount',value:0}]});
+ if(focus.executed!==true)throw Error('Scene-Fokusaufruf nicht eindeutig ausgeführt.');
+ const context=ok(await call('bitwig_api_inspect',{path:'application'})).data.context;
+ const clear=await action('bitwig_api_invoke',{path:'application',method:'selectNone',args:[],context,confirm:true,preconditions:conditions});
+ if(clear.executed!==true)throw Error('selectNone nicht eindeutig ausgeführt.');
+ report.afterClear=ok(await call('bitwig_get_scene_selection'));await save();
+ for(const mode of ['editor','mixer'])ok(await action('bitwig_select_track',{track:{id:j.trackSelectionBefore.primaryTrackId},expectedName:j.before.tracks.tracks.find(t=>t.id===j.trackSelectionBefore.primaryTrackId).name,mode,confirm:true}));
+ report.finalSceneSelection=ok(await call('bitwig_get_scene_selection'));report.finalTrackSelection=ok(await call('bitwig_get_track_selection'));report.after=ok(await call('bitwig_get_scene_playback'));report.completed=report.finalSceneSelection.selectedSceneIndices.length===0&&playbackStructureSame(j.before,report.after)&&report.finalTrackSelection.primaryTrackId===j.trackSelectionBefore.primaryTrackId;report.finishedAt=new Date().toISOString();await save();
+ console.log(JSON.stringify({completed:report.completed,sceneSelection:report.finalSceneSelection.selectedSceneIndices}));if(!report.completed)process.exitCode=1;
+}catch(e){report.error=e.message;await save();console.error(e.message);process.exitCode=1;}finally{await c.close();}

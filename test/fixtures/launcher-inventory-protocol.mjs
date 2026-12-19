@@ -1,0 +1,26 @@
+import {createHash} from 'node:crypto';
+// Synthetic caller/protocol frames only. Real dispatcher coverage is separate.
+const hash=s=>createHash('sha256').update(s).digest('hex'),stamp=value=>({value,epoch:1,revision:1});
+const binding=scope=>({build:scope.buildId??'c'.repeat(64),instance:scope.extensionInstanceId??'00000000-0000-4000-8000-000000000001'});
+const trackDetailFields=['isGroupExpanded','volume','pan','mute','solo','mutedBySolo','arm','isActivated','monitorMode','color','canHoldAudioData','canHoldNoteData','volumeDisplay','panDisplay'];
+const later=actual=>({before:{...actual,sampleTick:0},actual:{...actual,sampleTick:2},samples:[1,2].map(sampleTick=>({...actual,sampleTick})),getterPasses:2});
+export function syntheticTrackReceipt(scope,rows,{size=16,count=rows.length,offset=0}={}){
+ rows=rows.map(row=>({mute:false,solo:false,mutedBySolo:false,...row}));
+ const {build,instance}=binding(scope),observed=Object.fromEntries([['project.getRootTrackGroup.channelId',scope.projectRootId],['application.projectName',scope.project],['tracks.itemCount',count],['tracks.scrollPosition',offset],['tracks.exists',true]].map(([p,v])=>[p,stamp(v)])),scrollFrameContext=JSON.stringify(observed),frameContext=JSON.stringify([scrollFrameContext,true,observed,rows,'track']);
+ const actual={scope:'tracks',profile:'track',detailFields:trackDetailFields,exists:true,count,offset,size,capacity:16,ownerTrackId:null,project:scope.project,projectRootId:scope.projectRootId,buildId:build,extensionInstanceId:instance,itemsIncluded:true,items:rows,observed,scrollFrameContext,scrollContext:hash(scrollFrameContext),frameContext,context:hash(frameContext)};
+ return {success:true,verified:true,executed:false,action:'state',scope:'tracks',...later(actual),data:rows};
+}
+export function syntheticLauncherReceipt(scope,{kind,trackPath,trackId,size=16,count,offset=0,items=[],itemsIncluded=false,trackCount=16,trackOffset=0,valueFreshness='callbacks'}){
+ const {build,instance}=binding(scope),bank=kind==='scenes'?'scenes':trackPath+'.clipLauncherSlotBank';
+ const observed=Object.fromEntries([['project.getRootTrackGroup.channelId',scope.projectRootId],['application.projectName',scope.project],['project.exists',true],['project.getRootTrackGroup.exists',true],['transport.exists',true],[bank+'.exists',true],[bank+'.itemCount',count],[bank+'.scrollPosition',offset],...(kind==='clips'?[[trackPath+'.exists',true],[trackPath+'.channelId',trackId],...(trackPath.startsWith('tracks.')? [['tracks.exists',true],['tracks.itemCount',trackCount],['tracks.scrollPosition',trackOffset]]:[])]:[])].map(([p,v])=>[p,stamp(v)]));
+ // Complete scalar witnesses below remain synthetic caller protocol data.
+ // They never count as dispatcher or native Bitwig acceptance.
+ const fields={},stable=valueFreshness==='stableGetters';
+ if(stable){items=items.map(row=>kind==='clips'?{name:'Synthetic clip',hasContent:false,isSelected:false,isPlaying:false,isPlaybackQueued:false,isRecording:false,isRecordingQueued:false,isStopQueued:false,...row}: {name:'Synthetic scene',color:[.25,.5,.75,1],clipCount:0,...row});for(const row of items)if(kind==='clips'&&!row.hasContent){row.color=null;row.colorState='NO_CLIP_CONTENT';}
+  if(kind==='clips')for(const path of [trackPath+'.exists',trackPath+'.channelId'])fields[path]={source:'PUBLIC_GETTER_MATCHES_EXISTING_CALLBACK',callbackEpoch:1,callbackRevision:1,callbackChangeEpoch:0,minimumCallbackEpoch:1,callbackAfterFence:false};
+ }
+ const bound=structuredClone(observed);delete bound['transport.exists'];
+ if(stable)for(const row of items){const prefix=(kind==='scenes'?'scenes.':trackPath+'.clips.')+(row.sceneIndex-offset)+'.';for(const field of kind==='clips'?['exists','sceneIndex','name','color','hasContent','isSelected','isPlaying','isPlaybackQueued','isRecording','isRecordingQueued','isStopQueued']:['exists','sceneIndex','name','color','clipCount']){if(field==='color'&&kind==='clips'&&!row.hasContent)continue;const path=prefix+field;observed[path]=stamp(field==='exists'?true:row[field]);fields[path]={source:field==='color'?'PUBLIC_RGB_GETTERS_MATCH_EXISTING_RGB_CALLBACK_ALPHA_GETTER_ONLY':'PUBLIC_GETTER_MATCHES_EXISTING_CALLBACK',callbackEpoch:1,callbackRevision:1,callbackChangeEpoch:0,minimumCallbackEpoch:1,callbackAfterFence:false};}}
+ const proof=stable?{mode:'stableGetters',fields}:undefined,anchor=JSON.stringify([build,instance,bank,size,16,bound,itemsIncluded]),frameContext=JSON.stringify(proof?[anchor,observed,items,proof]:[anchor,observed,items]),actual={kind,bank,size,capacity:16,offset,totalItems:count,itemsIncluded,items,observed,frameContext,context:hash(frameContext),...(proof?{valueFreshnessEvidence:proof}:{})};
+ return {success:true,verified:true,executed:false,launcherWindowMetadataVerified:true,launcherClipDataVerified:kind==='clips'&&itemsIncluded,sceneMetadataVerified:kind==='scenes'&&itemsIncluded,...later(actual),data:{totalItems:count,items},...(stable?{valueFreshnessMode:'stableGetters',getterFreshnessVerified:true,postRetargetCallbackFreshnessRequired:false,guardCallEvidence:{available:true,coverage:'instrumented_public_api_calls_only',entered:1,returned:1},syntheticProtocolFixture:true,nativeBitwigVerified:false}:{})};
+}

@@ -1,0 +1,10 @@
+import {z} from 'zod';import {batchScope} from './batch.mjs';
+const metronome={metronomeEnabled:z.boolean(),tickPlayback:z.boolean(),audibleDuringPreRoll:z.boolean(),volumeNormalized:z.number().finite().min(0).max(1)},recording={arrangerOverdub:z.boolean(),launcherOverdub:z.boolean(),punchIn:z.boolean(),punchOut:z.boolean(),preRoll:z.string().min(1).max(64)};
+export const transportPreferencesReadSchema={};
+const common={expectedScope:batchScope,context:z.string().min(1),confirm:z.literal(true),acknowledgeTransportPreferencesChange:z.literal(true),dryRun:z.boolean().default(false)};
+export const metronomeSettingsSchema={...common,expectedCurrent:z.object(metronome).strict(),changes:z.object(metronome).partial().strict().refine(o=>Object.keys(o).length>0,'Mindestens eine explizite Änderung erforderlich.')};
+export const recordingSettingsSchema={...common,expectedCurrent:z.object(recording).strict(),changes:z.object({...recording,preRoll:z.enum(['none','one_bar','two_bars','four_bars'])}).partial().strict().refine(o=>Object.keys(o).length>0,'Mindestens eine explizite Änderung erforderlich.')};
+export const readTransportPreferences=(s,profile)=>s.call({op:'transportPreferences',action:'state',profile});
+export const setTransportPreferences=(s,profile,a)=>s.call({op:'transportPreferences',action:'set',profile,...a});
+const base={expectedScope:{project:'PROJECT_FROM_DISCOVERY',projectRootId:'ROOT_FROM_DISCOVERY',buildId:'a'.repeat(64),extensionInstanceId:'00000000-0000-4000-8000-000000000001'},context:'CONTEXT_FROM_PREFERENCES_STATE',confirm:true,acknowledgeTransportPreferencesChange:true,dryRun:true};
+export const transportPreferencesExamples=[['bitwig_get_metronome_settings',{}],['bitwig_configure_metronome',{...base,expectedCurrent:{metronomeEnabled:false,tickPlayback:false,audibleDuringPreRoll:false,volumeNormalized:.5},changes:{metronomeEnabled:true,volumeNormalized:.6}}],['bitwig_get_recording_settings',{}],['bitwig_configure_recording',{...base,expectedCurrent:{arrangerOverdub:false,launcherOverdub:false,punchIn:false,punchOut:false,preRoll:'none'},changes:{preRoll:'two_bars',punchIn:true}}]];

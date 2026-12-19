@@ -1,0 +1,18 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {exportNoteWindow as oldExport} from '../builds/note-reader-integration-workspace-20261019/test/fixtures/note-window-export-prior.mjs';
+import {exportNoteWindow as fixedExport} from '../drafts/note-export-guard-20261019/note-window-export.offline.mjs';
+import {withOfflineHostImportGuards} from '../scripts/check-controlled-host-entry-20261019.mjs';
+const expectedScope={project:'OWN_EXPORT_GUARD_FIXTURE',projectRootId:'root-test',buildId:'a'.repeat(64),extensionInstanceId:'00000000-0000-4000-8000-000000000001'};
+const args={expectedScope,cursor:'selection',context:'OWN_GRID',channel:0,stepSizeBeats:.25,acknowledgeRelativeGrid:true,render:'basic_notes_without_expressions_or_playback_conditions',confirm:true};
+function input(receipt){const calls=[],service={bridge:{connected:true,compatible:true,state:expectedScope},async read(p){calls.push(p);return{success:true,verified:true,executed:false,value:p==='project.getRootTrackGroup.channelId'?expectedScope.projectRootId:p==='application.projectName'?expectedScope.project:true,observedRevision:1};},async call(c){calls.push(c.op);return structuredClone(receipt);}};return{service,calls};}
+const guard=()=>({success:false,verified:false,executed:false,executionUnknown:false,guardExecutionUnknown:true,state:'READBACK_FAILED',error:{code:'READBACK_FAILED',message:'PRIVATE_NATIVE_TEXT'}});
+async function offline(run){const r=await withOfflineHostImportGuards(run);assert.deepEqual(r.attempts,[]);}
+for(const code of ['READBACK_FAILED','STALE_TARGET'])for(const corrected of [false,true])test((corrected?'fixed preserves zero local writes ':'baseline falsely promotes execution uncertainty ')+code,()=>offline(async()=>{
+ const r=guard();r.error.code=code;r.state=code;const f=input(r),out=await(corrected?fixedExport:oldExport)(f.service,args);
+ assert.equal(out.executed,corrected?false:null);assert.equal(out.executionUnknown,!corrected);assert.equal(out.fileCreated,false);assert.equal(out.fileWritten,false);assert.equal(out.dawMutationsSubmitted,0);assert.equal(f.calls.at(-1),'notes');
+ if(corrected){assert.equal(out.guardExecutionUnknown,true);assert.equal(out.error.code,code);assert.equal(out.state,'GUARD_READ_UNKNOWN');assert.equal(JSON.stringify(out).includes('PRIVATE_'),false);}
+}));
+for(const [label,change]of [['unknown target',r=>{r.executed=null;r.executionUnknown=true;}],['missing execution certainty',r=>delete r.executionUnknown],['malformed executed',r=>r.executed='false'],['uncertain target alias',r=>r.executionUncertain=true],['unknown state',r=>r.state='EXECUTION_UNKNOWN']])test('does not downgrade '+label+' to known execution',()=>offline(async()=>{const r=guard();change(r);const f=input(r),out=await fixedExport(f.service,args);assert.equal(out.executed,null);assert.equal(out.executionUnknown,true);assert.equal(out.fileCreated,false);assert.equal(f.calls.at(-1),'notes');}));
+test('foreign guard error code and message never escape',()=>offline(async()=>{const r=guard();r.error.code='PRIVATE_CODE';const f=input(r),out=await fixedExport(f.service,args);assert.equal(out.error.code,'GUARD_READ_UNKNOWN');assert.equal(out.guardExecutionUnknown,true);assert.equal(JSON.stringify(out).includes('PRIVATE_'),false);}));
+test('binding-context guard alias preserves known zero file writes',()=>offline(async()=>{const r=guard();delete r.guardExecutionUnknown;r.bindingContextReadEvidence={executionUnknown:true};const f=input(r),out=await fixedExport(f.service,args);assert.equal(out.executed,false);assert.equal(out.executionUnknown,false);assert.equal(out.guardExecutionUnknown,true);assert.equal(f.calls.at(-1),'notes');}));

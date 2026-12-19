@@ -1,0 +1,13 @@
+import {readFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {join,resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+await import('./check-current-release.mjs');
+const root=resolve(import.meta.dirname,'..');
+const manifest=JSON.parse(await readFile(join(root,'docs/CURRENT_RELEASE.json'),'utf8'));
+const installed=await readFile(manifest.extensionDestination);
+if(createHash('sha256').update(installed).digest('hex')!==manifest.archiveSha256)throw Error('Aktueller Release nicht per Zielhash installiert; install-current-release.ps1 ausführen');
+const {startServer}=await import(pathToFileURL(manifest.serverEntrypoint));
+const runtime=await startServer();
+console.log('Bitwig API MCP: '+manifest.buildId+'; http://127.0.0.1:'+runtime.server.address().port+'/mcp');
+for(const signal of ['SIGINT','SIGTERM'])process.once(signal,()=>runtime.close().then(()=>process.exit(0)));

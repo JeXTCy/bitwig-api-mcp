@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict';
+import {readFile,writeFile} from 'node:fs/promises';
+let s=await readFile('scripts/g2-g4-g5-owned-group-20261018.mjs','utf8');
+function replace(a,b){assert.ok(s.includes(a),a.slice(0,150));s=s.replace(a,b);}
+replace("const corrected=process.argv[2]?.endsWith('-corrected')===true,suffix=corrected?'_CORRECTED':'';","const suffix='_SOURCE_ONLY';");
+replace("assert.ok(state.targets<2);assert.equal(state.targets,state.bindings);assert.equal(q.trackId,state.targets===0?secondaryTrackId:sourceTrackId)","assert.ok(state.targets<1);assert.equal(state.targets,state.bindings);assert.equal(q.trackId,sourceTrackId)");
+replace("assert.ok(state.bindings<2);assert.equal(q.trackId,state.bindings===0?secondaryTrackId:sourceTrackId);assert.equal(q.cursor,state.bindings===0?'track':'selection')","assert.ok(state.bindings<1);assert.equal(q.trackId,sourceTrackId);assert.equal(q.cursor,'selection')");
+replace("assert.ok(state.disarms<2);assert.ok(['tracks.2.arm','tracks.3.arm'].includes(q.path))","assert.ok(state.disarms<1);assert.equal(q.path,'tracks.2.arm')");
+replace("maximumClipBindings:2,maximumOwnDisarms:2","maximumClipBindings:1,maximumOwnDisarms:1");
+replace("assert.ok(++r.bindings<=2)","assert.ok(++r.bindings<=1)");
+replace("assert.ok(++r.disarmWrites<=2)","assert.ok(++r.disarmWrites<=1)");
+replace("sameNotes(await sample('track'),secondaryNotes);if(sourceBound)sameNotes(await sample('selection'),sourceNotes);","assert.equal(sourceBound,true);sameNotes(await sample('selection'),sourceNotes);");
+replace("secondaryFullWindowReads:2,sourceFullWindowReads:sourceBound?2:0","secondaryFullWindowReads:0,sourceFullWindowReads:2");
+const start=s.indexOf("  await call('bitwig_bind_note_clip',{track:{id:secondaryTrackId}");
+const end=s.indexOf("  const deviceExists=",start);assert.ok(start>0&&end>start);
+s=s.slice(0,start)+`  await guards();await call('bitwig_bind_note_clip',{track:{id:sourceTrackId},sceneIndex:1,cursor:'selection'},'binding');sourceBound=true;sourceNotes=await sample('selection');r.sourceOriginalNotes=sourceNotes;assert.equal(sourceNotes.length,9);await disarm(2,'source_selection_disarm');await proofs('source_binding');await clipCases('selection');await testCase('G2','bitwig_list_scenes',{offset:0,limit:16});
+`+s.slice(end);
+s=s.replaceAll('G2_G4_G5_GROUP_HOST_READY','SOURCE_ONLY_G4_G5_GROUP_HOST_READY').replaceAll('G2_G4_G5_GROUP_COMPLETED_KNOWN_RESULTS','SOURCE_ONLY_G4_G5_GROUP_COMPLETED_KNOWN_RESULTS').replaceAll('G2_G4_G5_GROUP_STOP_NO_FOLLOWUP','SOURCE_ONLY_G4_G5_GROUP_STOP_NO_FOLLOWUP');
+s=s.replace("['--host','--run','--host-corrected','--run-corrected']","['--host','--run']");
+await writeFile('scripts/source-only-g4-g5-owned-group-20261018.mjs',s,{flag:'wx'});
+console.log('Source-only driver prepared: 1 owned binding / 1 owned disarm / 0 music writes; no secondary pin preservation assumption.');

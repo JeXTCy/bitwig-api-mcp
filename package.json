@@ -1,0 +1,44 @@
+{
+  "name": "bitwig-api-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "inventory": "node scripts/inventory.mjs",
+    "test": "npm run test:full192:offline",
+    "test:full192:offline": "node --test --test-reporter=tap --test-concurrency=1 --test-force-exit --test-timeout=10000 test/full192-http-catalog.test.mjs test/full192-tool-inventory.test.mjs test/full192-source-identity.test.mjs",
+    "test:full191:smoke": "node checks/main-full191-http-smoke.mjs",
+    "start": "node src/server.mjs",
+    "server:status": "node scripts/server-control.mjs status",
+    "server:stop": "node scripts/server-control.mjs stop",
+    "server:restart": "node scripts/server-control.mjs restart",
+    "test:handlers:core": "node --test --test-reporter=spec --test-concurrency=1 --test-force-exit --test-timeout=10000 test/http.test.mjs test/track-structure.test.mjs test/track-group.test.mjs test/devices.test.mjs test/selection.test.mjs test/error-contract-selection-audit.test.mjs test/error-contract-transaction-dispatch.test.mjs test/track-bank-muted-by-solo-offline.test.mjs test/core.test.mjs test/natural.test.mjs test/launcher.test.mjs test/scenes.test.mjs test/scene-structure.test.mjs test/scene-selection.test.mjs test/scene-playback.test.mjs test/scene-stop.test.mjs test/musical-note-edits.test.mjs test/absolute-midi-note-contract.test.mjs test/native-scope-safety.test.mjs",
+    "test:live-read-gate": "node --test --test-reporter=spec checks/main-full191-live-read-gate.test.mjs",
+    "test:live:read-only": "node checks/main-full191-live-read-smoke.mjs",
+    "test:opencode-router": "node --test --test-reporter=spec --test-concurrency=1 checks/opencode-full191-catalog-reconciliation.test.mjs checks/opencode-full191-import-normalization.test.mjs checks/opencode-g0-project-gate.test.mjs checks/opencode-full191-g0-arguments.test.mjs checks/opencode-full191-g0-host-lease.test.mjs checks/opencode-slim-tool-router.test.mjs checks/opencode-slim-bitwig-binding.test.mjs checks/opencode-slim-durable-journal.test.mjs checks/opencode-slim-stdio.test.mjs checks/opencode-slim-client-config.test.mjs checks/opencode-slim-real-backend-workflow.test.mjs checks/opencode-slim-music-workflow.test.mjs checks/opencode-slim-live-binding.test.mjs checks/opencode-slim-live-manifest-issuer.test.mjs checks/opencode-slim-live-a1-adapter.test.mjs checks/opencode-slim-startup-diagnostic.test.mjs checks/opencode-slim-live-cli-session.test.mjs checks/opencode-g0-error-metadata.test.mjs checks/opencode-model-error-metadata.test.mjs checks/opencode-slim-deterministic-workflow-safety.test.mjs checks/opencode-slim-resolved-config.test.mjs checks/opencode-slim-live-run-evidence.test.mjs",
+    "test:opencode-live-cli-session": "node --test --test-reporter=spec --test-concurrency=1 checks/opencode-slim-live-cli-session.test.mjs checks/opencode-slim-resolved-config.test.mjs checks/opencode-slim-live-run-evidence.test.mjs",
+    "run:opencode-slim-live": "node scripts/run-opencode-slim-live-session.mjs",
+    "probe:opencode-slim-catalog-only": "node scripts/probe-opencode-slim-catalog-only-discovery-20261023.mjs",
+    "probe:opencode-slim-catalog-only-model": "node scripts/probe-opencode-slim-catalog-only-model-choice-20261023.mjs",
+    "smoke": "npm run test:full192:offline",
+    "check": "npm run test:full192:offline",
+    "check:integration": "npm run test:full192:offline",
+    "start:pinned-release": "node scripts/start-current-release.mjs",
+    "test:pinned-release": "node scripts/run-current-release-tests.mjs",
+    "smoke:pinned-release": "node scripts/run-current-release-smoke.mjs",
+    "check:pinned-release": "node scripts/check-current-release.mjs",
+    "build:full191": "pwsh.exe -NoProfile -ExecutionPolicy Bypass -File scripts/build-full191-main.ps1"
+  },
+  "dependencies": {
+    "@hono/node-server": "2.1.3",
+    "@modelcontextprotocol/sdk": "^1.26.0",
+    "express": "^5.1.0",
+    "json5": "2.2.3",
+    "midi-file": "1.2.4",
+    "undici": "8.9.0",
+    "zod": "^4.3.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

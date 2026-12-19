@@ -1,0 +1,24 @@
+import {readFile,writeFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {join,resolve} from 'node:path';
+import assert from 'node:assert/strict';
+const root=resolve(import.meta.dirname,'..'),sha=b=>createHash('sha256').update(b).digest('hex');
+const json=async p=>JSON.parse((await readFile(p,'utf8')).replace(/^\uFEFF/,''));
+const release=await json(join(root,'docs/CURRENT_RELEASE.json')),proof=await json(join(root,'docs/NATIVE_NETWORK_REAL_SOCKET_VERIFICATION.json')),docs=await json(join(root,'docs/NATIVE_NETWORK_DOCUMENTATION_VERIFICATION.json')),vault=await json(join(root,'docs/NATIVE_NETWORK_VAULT_READBACK.json')),audit=await json(join(root,'docs/FULL_GOAL_AUDIT.json')),currentFinal=await json(join(root,'docs/CURRENT_RELEASE_FINAL_VERIFICATION.json'));
+for(const r of [proof,docs,vault,currentFinal])assert.equal(r.buildId,release.buildId);
+assert.equal(proof.status,'INSTALLED_NATIVE_NETWORK_REAL_SOCKET_PASS');assert.equal(proof.realSockets,true);assert.equal(proof.controllerDispatchCalls,0);assert.equal(proof.nativeBitwigWrites,0);assert.equal(proof.productionFilesChanged,0);assert.equal(proof.ephemeralListenersClosedAndRebound,true);assert.equal(proof.networkThreadsTerminated,true);
+for(const [p,h]of [[proof.installedArchive,proof.archiveSha256],[release.archive,release.archiveSha256],[proof.testSource,proof.testSourceSha256],[proof.resultPath,proof.resultSha256],[proof.logPath,proof.logSha256]])assert.equal(sha(await readFile(p)),h,p);
+const result=await json(proof.resultPath);assert.equal(result.checks,135);assert.equal(result.cases.length,6);assert.ok(result.cases.every(c=>c.status==='PASS'));assert.equal(result.networkClassFromInstalledArchive,true);assert.equal(result.nativeFrameLimitUnit,'UTF16_CHARACTERS');
+assert.equal(docs.status,'NATIVE_NETWORK_HANDOVER_AND_VAULT_VERIFIED');assert.equal(docs.vaultWritten,true);assert.equal(vault.status,'NATIVE_NETWORK_VAULT_HASH_VERIFIED');
+for(const e of [...docs.artifacts,...docs.currentHandoverArtifacts])assert.equal(sha(await readFile(e.path)),e.sha256,e.path);
+for(const e of docs.backupEntries)assert.equal(sha(await readFile(e.backup)),e.sha256);
+assert.equal(sha(await readFile(docs.currentVault.backup)),docs.currentVault.beforeSha256);
+assert.equal(sha(await readFile(vault.currentTarget)),vault.currentSha256);assert.equal(vault.currentSha256,docs.currentHandoverArtifacts[0].sha256);
+assert.equal(sha(await readFile(vault.newTarget)),vault.newSha256);assert.equal(vault.newSha256,docs.artifacts[0].sha256);
+assert.equal(audit.totalSections,51);assert.equal(audit.totalExtractedItems,729);assert.equal(audit.status,'FULL_GOAL_COMPLETION_NOT_PROVEN');assert.equal(audit.sections.find(s=>s.number===45).completion,'NOT_PROVEN');assert.equal(audit.nativeNetworkSocketVerification.fullSection45Verified,false);
+const evidence=new Map(audit.sections.flatMap(s=>s.evidence).map(e=>[e.path,e]));for(const e of evidence.values()){assert.equal(e.exists,true);assert.equal(sha(await readFile(join(root,e.path),'utf8')),e.contentHash,e.path);}
+const headers=process.env.BITWIG_MCP_TOKEN?{Authorization:'Bearer '+process.env.BITWIG_MCP_TOKEN}:{};
+const get=async p=>{const r=await fetch(new URL(p,release.endpoint),{headers,signal:AbortSignal.timeout(5000)});assert.equal(r.status,200);return r.json();};
+const version=await get('/version'),health=await get('/health');assert.equal(version.buildId,release.buildId);assert.equal(health.pendingCommands,0);assert.equal(typeof health.bitwigConnected,'boolean');if(health.bitwigConnected)assert.equal(health.state?.buildId,release.buildId);
+const report={timestamp:new Date().toISOString(),status:'NATIVE_NETWORK_FINAL_REAL_SOCKET_READBACK_PASS',buildId:release.buildId,javaChecks:135,realSocketCases:6,installedCodeProvenanceVerified:true,productionFilesChanged:0,ephemeralListenerCleanupVerified:true,currentHttpBuildUnchanged:true,currentPendingCommands:0,archiveHashUnchanged:true,documentationAndBothVaultHashesVerified:true,auditEvidenceFiles:evidence.size,fullGoalSections:51,fullGoalItems:729,controllerDispatchCalls:0,bitwigConnected:health.bitwigConnected,audioImpactVerified:false,fullSection45Verified:false,fullGoalComplete:false,scope:'Actual installed Network class on isolated real sockets plus independent archive/test/results/document/Vault/audit readback. No native host, controller dispatch, DAW/audio or full goal proof.'};
+await writeFile(join(root,'docs/NATIVE_NETWORK_FINAL_VERIFICATION.json'),JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report));

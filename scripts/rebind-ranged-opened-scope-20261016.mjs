@@ -1,0 +1,25 @@
+import {readFile,writeFile,mkdir,copyFile,stat} from 'node:fs/promises';
+import {resolve} from 'node:path';
+import {createHash} from 'node:crypto';
+import assert from 'node:assert/strict';
+const sha=b=>createHash('sha256').update(b).digest('hex');
+const json=async p=>JSON.parse((await readFile(p,'utf8')).replace(/^\uFEFF/,''));
+const original='docs/RANGED_REGRESSION_SCOPE_PREPARATION_20261016.json';
+const prep=await json(original);
+const path=resolve('logs/native-priority-TEST-20261014/MCP TEST Ranged Regression 20261016/MCP TEST Ranged Regression 20261016/MCP TEST Ranged Regression 20261016.bwproject');
+assert.equal(sha(await readFile(path)),prep.file.sha256);
+assert.equal((await stat(path)).size,prep.file.bytes);
+assert.equal(sha(await readFile(prep.sourceBackup.path)),prep.file.sha256);
+const h=await fetch('http://127.0.0.1:8875/health').then(r=>r.json());
+assert.equal(h.bitwigConnected,true);assert.equal(h.state.projectName,prep.expectedProject);
+assert.equal(h.state.buildId,prep.buildId);assert.equal(h.state.extensionInstanceId,'02d4253e-ee8e-4eef-a93b-cdfce046fcb7');
+assert.equal(h.pendingCommands,0);assert.equal(h.nativeSafety.quarantined,false);
+const out='docs/RANGED_REGRESSION_OPENED_SCOPE_20261016.json';
+const opened={...prep,timestamp:new Date().toISOString(),status:'OWN_TEST_OPEN_CONFIRMED_PATH_RELOCATED_WITH_IDENTICAL_CONTENTS',originalPreparation:original,file:{...prep.file,path},originalPreparedFile:prep.file,nativeLoadedVerified:true,extensionInstanceId:h.state.extensionInstanceId,projectOpeningVerified:true,rootAndContentsVerified:false,projectModifiedVerified:false,userInputDetectedDuringNavigation:true,projectFolderChoiceActor:'NOT_INDEPENDENTLY_IDENTIFIED',new1Protected:true,new1SavedOrDiscardedByAgent:false,fullBuildsThisResume:0,extensionSwapsThisResume:0,appStartsThisResume:0};
+await writeFile(out,JSON.stringify(opened,null,2)+'\n',{flag:'wx'});
+const backup='builds/ranged-opened-driver-prechange-20261016';await mkdir(backup);
+const drivers=['native-ranged-regression-baseline-20261016.mjs','native-ranged-repaired-group-20261016.mjs'];
+const changes=[];
+for(const name of drivers){const p='scripts/'+name,b=await readFile(p,'utf8');assert.equal(b.split(original).length,2);await copyFile(p,backup+'/'+name);const next=b.replace(original,out);await writeFile(p,next);changes.push({path:p,backup:backup+'/'+name,beforeSha256:sha(b),afterSha256:sha(next)});}
+await writeFile('docs/RANGED_REGRESSION_OPENED_DRIVER_REBIND_20261016.json',JSON.stringify({timestamp:new Date().toISOString(),originalPreparationPreserved:true,openedScope:out,changes,productSourcesChanged:false,nativeCalls:0},null,2)+'\n',{flag:'wx'});
+console.log(JSON.stringify({status:opened.status,file:path,sha256:opened.file.sha256,build:h.state.buildId,instance:h.state.extensionInstanceId,drivers:changes.length}));

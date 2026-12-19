@@ -1,0 +1,9 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';
+import {verifiedNoteContext} from '../scripts/native-note-context-20261016.mjs';
+import {classifyNativeReceipt} from '../scripts/ranged-native-receipt-guard-20261016.mjs';
+const load=async p=>JSON.parse((await readFile(new URL('../'+p,import.meta.url),'utf8')).replace(/^\uFEFF/,''));
+const midi=await load('docs/NATIVE_RANGED_MIDI_CELL_CYCLE_20261016.json'),survey=await load('docs/NATIVE_RANGED_G5_AUTOMATION_SEND_READ_SURVEY_20261016.json'),held=await load('docs/NATIVE_RANGED_TRACK_LAUNCHER_READ_SURVEY_20261016.json');
+const before=midi.actions.find(a=>a.name==='bitwig_get_notes').result,after=survey.actions.filter(a=>a.name==='bitwig_get_notes').at(-1).result;
+test('actual MIDI move invalidates baseline token; next request uses later native sample unchanged',()=>{const initial=verifiedNoteContext(before),latest=verifiedNoteContext(after);assert.notEqual(initial,latest);assert.equal(held.actions.at(-1).args.request.context,initial);assert.notEqual(held.actions.at(-1).args.request.context,latest);assert.equal(verifiedNoteContext(after),after.data.context);});
+test('unverified or inconsistent note receipts cannot supply a context',()=>{for(const receipt of [{...after,verified:false},{...after,data:{...after.data,contextUnchanged:false}},{...after,data:{...after.data,matchingReadPasses:1}},{...after,data:{...after.data,notesReadbackVerified:false}},{...after,data:{...after.data,cursor:'arranger'}}])assert.throws(()=>verifiedNoteContext(receipt),/VERIFIED_CURRENT_NOTE_CONTEXT_REQUIRED/);});
+test('actual held stale receipt stays unknown after offline driver diagnosis',()=>{const d=classifyNativeReceipt(held.actions.at(-1).result);assert.equal(d.stop,true);assert.equal(d.unknown,true);assert.equal(held.session.ownSessionTerminated,false);});

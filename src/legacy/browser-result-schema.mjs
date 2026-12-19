@@ -1,0 +1,10 @@
+import {z} from 'zod';
+const base={context:z.string().min(1).max(65536),confirm:z.literal(true),dryRun:z.boolean().default(false)};
+const item={...base,index:z.number().int().min(0).max(2147483647),expectedName:z.string().min(1).max(1024),allowUnverifiedAudition:z.literal(true)};
+export const browserResultWindowSchema={scope:z.enum(['session','results']).default('results')};
+export const browserResultSelectSchema={...item,expectedCurrent:z.boolean()};
+export const browserResultNavigateSchema={...item,direction:z.enum(['first','next','previous','last'])};
+export const browserResultScrollSchema={...base,expectedCurrent:z.number().int().min(-1).max(2147483647),offset:z.number().int().min(0).max(2147483647),acknowledgeWindowRetarget:z.literal(true)};
+export const browserCancelSchema={...base,acknowledgeBrowserCancellation:z.literal(true)};
+const sample={context:'FROM_FRESH_BROWSER_RESULT_WINDOW',confirm:true,dryRun:true};
+export const browserResultExamples=[['bitwig_get_browser_result_window',{scope:'session'}],['bitwig_get_browser_result_window',{scope:'results'}],['bitwig_select_browser_result',{...sample,index:1,expectedName:'OBSERVED_RESULT_NAME',expectedCurrent:false,allowUnverifiedAudition:true}],['bitwig_navigate_browser_results',{...sample,direction:'next',index:1,expectedName:'OBSERVED_RESULT_NAME',allowUnverifiedAudition:true}],['bitwig_scroll_browser_result_window',{...sample,expectedCurrent:0,offset:32,acknowledgeWindowRetarget:true}],['bitwig_cancel_browser',{...sample,acknowledgeBrowserCancellation:true}]];

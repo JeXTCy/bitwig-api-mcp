@@ -1,0 +1,17 @@
+import {readFile,writeFile,mkdir,cp,readdir} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {join,resolve} from 'node:path';
+const root=resolve(import.meta.dirname,'..'),sha=b=>createHash('sha256').update(b).digest('hex'),json=async p=>JSON.parse((await readFile(p,'utf8')).replace(/^\uFEFF/,''));
+const build=await json(join(root,'docs/SCENE_NAME_CANDIDATE_BUILD_VERIFICATION.json')),parity=await json(join(root,'docs/SCENE_NAME_CANDIDATE_PARITY_VERIFICATION.json'));
+if(build.status!=='SCENE_NAME_CANDIDATE_BUILD_PASS'||parity.buildId!==build.buildId||sha(await readFile(build.archive))!==build.archiveSha256)throw Error('Paketbasis unpassend.');
+const actualVault='C:/Users/JeXTCy-Razer/Documents/Obsidian Knowledge Hub/',localVault=join(root,'docs/second-brain-export-scene-name/vault');
+await mkdir(join(localVault,'06_Musik'),{recursive:true});await mkdir(join(localVault,'99_System/Agent_Status'),{recursive:true});
+const actualStatus=await readFile(actualVault+'99_System/Agent_Status/AGENT_STATUS.md');
+if(/\bsk-[A-Za-z0-9_-]{20,}|Bearer\s+[A-Za-z0-9._-]{20,}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/.test(actualStatus.toString('utf8')))throw Error('SECRET_PATTERN_IN_EXISTING_STATUS_DO_NOT_STAGE');
+await writeFile(join(localVault,'99_System/Agent_Status/AGENT_STATUS.md'),actualStatus);
+let exporter=await readFile(join(root,'scripts/export-scene-name-candidate.mjs'),'utf8');
+const before="const vault='C:/Users/JeXTCy-Razer/Documents/Obsidian Knowledge Hub/'";
+if(exporter.split(before).length!==2)throw Error('Exporterziel nicht eindeutig.');
+exporter=exporter.replace(before,'const vault='+JSON.stringify(localVault.replaceAll('\\','/')+'/')).replaceAll('SECOND_BRAIN_SCENE_NAME_EXPORT.json','SECOND_BRAIN_SCENE_NAME_STAGED_EXPORT.json').replaceAll('SCENE_NAME_SECOND_BRAIN_EXPORT_PASS','SCENE_NAME_LOCAL_STAGED_EXPORT_PASS');
+await writeFile(join(root,'scripts/export-scene-name-to-staging.mjs'),exporter);
+console.log('Nur lokale Stagingziele vorbereitet; Vault unverändert.');

@@ -1,0 +1,6 @@
+import {z} from 'zod';import {batchScope} from './batch.mjs';
+export const trackMonitoringReadSchema={};
+export const trackMonitoringSetSchema={expectedScope:batchScope,expectedTrackId:z.string().min(1),context:z.string().min(1),expectedCurrent:z.object({monitorMode:z.string().min(1).max(64),isMonitoring:z.boolean(),hasNoteInputSelected:z.boolean(),hasAudioInputSelected:z.boolean()}).strict(),monitorMode:z.enum(['OFF','AUTO','ON']),confirm:z.literal(true),acknowledgeMonitoringChange:z.literal(true),dryRun:z.boolean().default(false)};
+export const readTrackMonitoring=s=>s.call({op:'trackMonitoring',action:'state'});
+export const configureTrackMonitoring=(s,a)=>s.call({op:'trackMonitoring',action:'set',...a});
+export const trackMonitoringExamples=[['bitwig_get_track_monitoring',{}],['bitwig_configure_track_monitoring',{expectedScope:{project:'PROJECT_FROM_DISCOVERY',projectRootId:'ROOT_FROM_DISCOVERY',buildId:'a'.repeat(64),extensionInstanceId:'00000000-0000-4000-8000-000000000001'},expectedTrackId:'BOUND_TRACK_FROM_READBACK',context:'CONTEXT_FROM_MONITORING_STATE',expectedCurrent:{monitorMode:'AUTO',isMonitoring:false,hasNoteInputSelected:true,hasAudioInputSelected:false},monitorMode:'OFF',confirm:true,acknowledgeMonitoringChange:true,dryRun:true}]];

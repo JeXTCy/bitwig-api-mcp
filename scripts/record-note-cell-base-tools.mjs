@@ -1,0 +1,22 @@
+import {readFile,writeFile} from 'node:fs/promises';
+import {join,resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {createHash} from 'node:crypto';
+import {createServer} from 'node:net';
+const root=resolve(import.meta.dirname,'..'),base=JSON.parse(await readFile(join(root,'docs/CURRENT_RELEASE.json')));
+if(base.buildId!=='95354bf1b799b47ca73999f1552d7daab9ecf541a44d2d13505920a25f3addb6')throw Error('Wrong predecessor');
+const load=path=>import(pathToFileURL(join(base.releaseDirectory,path)));
+const {Client}=await load('node_modules/@modelcontextprotocol/sdk/dist/esm/client/index.js');
+const {StreamableHTTPClientTransport}=await load('node_modules/@modelcontextprotocol/sdk/dist/esm/client/streamableHttp.js');
+const {startServer}=await load('src/server.mjs'),{Bridge}=await load('src/bridge.mjs'),{ownedSession}=await load('scripts/owned-session.mjs');
+const port=await new Promise((resolve,reject)=>{const p=createServer();p.once('error',reject);p.listen(0,'127.0.0.1',()=>{const port=p.address().port;p.close(()=>resolve(port));});});
+if([8875,8876].includes(port))throw Error('Production port forbidden');
+const bridge=new Bridge(0);bridge.close();const runtime=await startServer({port,bridge});
+const client=new Client({name:'note-cell-base-contract',version:'1'}),transport=new StreamableHTTPClientTransport(new URL('http://127.0.0.1:'+port+'/mcp')),guard=ownedSession(client,transport);let tools,cleanup;
+try{await client.connect(transport);tools=(await client.listTools()).tools;}finally{try{cleanup=await guard.close();}finally{await runtime.close();}}
+if(!cleanup.ownSessionTerminated||cleanup.unresolvedRequests!==0)throw Error('Own session not closed');
+const target=join(root,'release-candidates/note-cell-readback-20261009/docs/note-cell-base-tools.json');
+const sha=createHash('sha256').update(JSON.stringify(tools)).digest('hex'),historical=JSON.parse(await readFile(join(base.releaseDirectory,'docs/debug-state-base-contract.json')));
+if(sha!==historical.toolsSha256)throw Error('Predecessor tools differ from existing baseline');
+await writeFile(target,JSON.stringify({predecessorBuildId:base.buildId,toolsSha256:sha,tools,cleanup,nativeConnectionAttempted:false,productionPortUsed:false},null,2)+'\n',{flag:'wx'});
+console.log(JSON.stringify({tools:tools.length,toolsSha256:sha,ownSessionTerminated:true,nativeConnectionAttempted:false}));

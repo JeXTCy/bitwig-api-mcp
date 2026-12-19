@@ -1,0 +1,28 @@
+import {readFile,writeFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+import {join,resolve} from 'node:path';
+import assert from 'node:assert/strict';
+const root=resolve(import.meta.dirname,'..'),sha=b=>createHash('sha256').update(b).digest('hex');
+const json=async p=>JSON.parse((await readFile(p,'utf8')).replace(/^\uFEFF/,''));
+execFileSync(process.execPath,[join(root,'scripts/check-current-release.mjs')],{stdio:'pipe'});
+const release=await json(join(root,'docs/CURRENT_RELEASE.json')),proof=await json(join(root,'docs/CURRENT_RELEASE_REQUIRED_DOCUMENTATION_VERIFICATION.json')),generator=await json(join(root,'docs/CURRENT_RELEASE_DOC_GENERATOR_VERIFICATION.json')),handover=await json(join(root,'docs/REQUIRED_DOC_REFRESH_HANDOVER_VERIFICATION.json')),audit=await json(join(root,'docs/FULL_GOAL_AUDIT.json'));
+for(const p of [proof,generator,handover])assert.equal(p.buildId,release.buildId);
+assert.equal(proof.status,'CURRENT_RELEASE_REQUIRED_DOCUMENTS_UPDATED_AND_HASH_VERIFIED');assert.equal(proof.afterDocuments.length,8);assert.equal(sha(await readFile(join(root,'docs/CURRENT_RELEASE.json'))),proof.manifestAfterSha256);
+assert.equal(sha(await readFile(proof.manifestBackup)),proof.manifestBeforeSha256);
+for(const e of proof.beforeDocuments)assert.equal(sha(await readFile(e.backup)),e.sha256);
+for(const e of proof.afterDocuments){const b=await readFile(e.path);assert.equal(sha(b),e.sha256);assert.ok(b.toString().includes(release.buildId));assert.ok(b.toString().includes(release.endpoint));}
+const tools=await readFile(join(release.releaseDirectory,'docs/MCP_TOOLS.md'),'utf8'),body=tools.slice(tools.indexOf('## bitwig_'));assert.equal(sha(body),proof.toolSchemaBodySha256);assert.equal([...body.matchAll(/^## bitwig_/gm)].length,72);assert.ok(!tools.includes('Streamable HTTP (stateless, JSON response mode)'));
+const matrix=await readFile(join(release.releaseDirectory,'docs/BITWIG_API_CAPABILITY_MATRIX.md'),'utf8'),table=matrix.slice(matrix.indexOf('| Bereich |'));assert.equal(sha(table),proof.apiTableBodySha256);assert.equal(proof.apiTableRows,1583);
+for(const name of ['READBACK_VERIFICATION.md','KNOWN_BITWIG_API_LIMITATIONS.md']){const p=join(release.releaseDirectory,'docs',name),b=await readFile(p,'utf8'),old=proof.beforeDocuments.find(e=>e.relativePath==='docs/'+name);assert.ok(b.includes(await readFile(old.backup,'utf8')));assert.ok(b.includes('## Datierte frühere Befunde und Teilabnahmen'));}
+assert.equal(generator.status,'CURRENT_RELEASE_DOC_GENERATOR_TRANSPORT_FIX_VERIFIED');assert.equal(sha(await readFile(generator.path)),generator.afterSha256);assert.equal(sha(await readFile(generator.backup)),generator.beforeSha256);assert.equal(generator.oldStatelessProductionClaimReproduced,true);assert.equal(generator.toolDescriptionAndSchemaBodiesUnchanged,true);assert.equal(generator.schemaValidatedExamples,88);
+assert.equal(handover.status,'REQUIRED_DOC_REFRESH_HANDOVER_AND_VAULT_VERIFIED');assert.equal(handover.vaultWritten,true);for(const e of handover.artifacts)assert.equal(sha(await readFile(e.path)),e.sha256);for(const e of handover.backupEntries)assert.equal(sha(await readFile(e.backup)),e.sha256);
+assert.equal(sha(await readFile(handover.vault.backup)),handover.vault.beforeSha256);assert.equal(sha(await readFile(handover.vault.target)),handover.vault.wantedSha256);
+assert.equal(sha(await readFile(release.archive)),release.archiveSha256);assert.equal(sha(await readFile(release.extensionDestination)),release.archiveSha256);
+assert.equal(audit.totalSections,51);assert.equal(audit.totalExtractedItems,729);assert.equal(audit.status,'FULL_GOAL_COMPLETION_NOT_PROVEN');assert.equal(audit.sections.find(s=>s.number===43).items.filter(i=>i.completion==='VERIFIED_CURRENT_RELEASE_ARTIFACT_WITHIN_DOCUMENT_SCOPE').length,8);
+const evidence=new Map(audit.sections.flatMap(s=>s.evidence).map(e=>[e.path,e]));for(const e of evidence.values()){assert.equal(e.exists,true);assert.equal(sha(await readFile(join(root,e.path),'utf8')),e.contentHash,e.path);}
+const headers=process.env.BITWIG_MCP_TOKEN?{Authorization:'Bearer '+process.env.BITWIG_MCP_TOKEN}:{};
+const get=async p=>{const r=await fetch(new URL(p,release.endpoint),{headers,signal:AbortSignal.timeout(5000)});assert.equal(r.status,200);return r.json();};
+const version=await get('/version'),health=await get('/health');assert.equal(version.buildId,release.buildId);assert.equal(health.pendingCommands,0);assert.equal(typeof health.bitwigConnected,'boolean');if(health.bitwigConnected)assert.equal(health.state?.buildId,release.buildId);
+const report={timestamp:new Date().toISOString(),status:'REQUIRED_DOCUMENT_REFRESH_FINAL_READBACK_PASS',buildId:release.buildId,requiredDocuments:8,requestedDocumentArtifactsIndividuallyVerified:8,backupsHashVerified:true,toolSchemaBodiesUnchanged:true,tools:72,apiTableBodyUnchanged:true,apiTableRows:1583,documentationGeneratorCorrectedAndExercised:true,schemaValidatedExamples:88,sourceBuildUnchanged:true,installedArchiveUnchanged:true,currentHttpBuildFreshlyRead:true,pendingCommands:0,processesStopped:0,nativeBitwigWrites:0,vaultWrittenAndHashVerified:true,auditEvidenceFiles:evidence.size,fullGoalSections:51,fullGoalItems:729,bitwigConnected:health.bitwigConnected,fullGoalComplete:false,scope:'Eight actual selected documents, preserved tool/API/historical bodies, real generator fixtures, manifest and backups, current file/HTTP/Vault readback. No new native DAW or full goal proof.'};
+await writeFile(join(root,'docs/REQUIRED_DOCUMENT_REFRESH_FINAL_VERIFICATION.json'),JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report));

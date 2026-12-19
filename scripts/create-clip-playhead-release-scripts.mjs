@@ -1,0 +1,8 @@
+import {readFile,writeFile} from 'node:fs/promises';
+const read=p=>readFile(new URL(p,import.meta.url),'utf8'),put=(p,s)=>writeFile(new URL(p,import.meta.url),s,{flag:'wx'});
+let s=await read('./prepare-note-selection-release.mjs');
+s=s.replaceAll('note-selection-build','clip-playhead-build').replaceAll('note-selection-20261012-','clip-playhead-20261012-').replaceAll('NOTE_SELECTION_RELEASE_PREPARED','CLIP_PLAYHEAD_RELEASE_PREPARED').replaceAll('UNIVERSAL_INFRASTRUCTURE_EXPLICIT_NOTE_SELECTION','UNIVERSAL_INFRASTRUCTURE_TEMPORAL_CLIP_PLAYHEAD');
+s=s.replaceAll('904','908').replaceAll('length,75','length,76').replaceAll('javaTestClasses:75','javaTestClasses:76').replaceAll('tools:138','tools:139').replaceAll('examples:184','examples:185').replaceAll('"tools":138,"examples":184','"tools":139,"examples":185');
+s=s.replace("'ClipPlaybackSettingsTest','NoteSelectionTest'","'ClipPlaybackSettingsTest','NoteSelectionTest','ClipPlayheadTest'").replace('assert.ok(log.includes(build.buildId));','assert.match(log,/ClipPlayheadTest PASS 1067 checks \\/ 49 production receipts/);assert.ok(log.includes(build.buildId));');await put('./prepare-clip-playhead-release.mjs',s);
+s=await read('./verify-note-selection-offline.mjs');s=s.replaceAll('NOTE_SELECTION','CLIP_PLAYHEAD').replaceAll('note-selection','clip-playhead').replaceAll('noteSelectionExamples','clipPlayheadExamples').replaceAll('138','139').replace('assert.equal(tool.annotations.readOnlyHint,false)','assert.equal(tool.annotations.readOnlyHint,true)');await put('./verify-clip-playhead-offline.mjs',s);
+console.log('Created exclusive clip-playhead freeze/offline scripts; not executed.');

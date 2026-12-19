@@ -1,0 +1,33 @@
+import {readFile,writeFile,readdir} from 'node:fs/promises';import {resolve,join} from 'node:path';import {createHash} from 'node:crypto';import assert from 'node:assert/strict';
+import {createMcp,createService} from '../release-candidates/note-preflight-evidence-20261010/src/server.mjs';
+import {createContractApp,mountProtocolErrorHandler} from '../release-candidates/note-preflight-evidence-20261010/src/error-contract-protocol.mjs';
+import {mountMcpSessions} from '../release-candidates/note-preflight-evidence-20261010/src/error-contract-sessions.mjs';
+import {Client} from '../release-candidates/note-preflight-evidence-20261010/node_modules/@modelcontextprotocol/sdk/dist/esm/client/index.js';
+import {StreamableHTTPClientTransport} from '../release-candidates/note-preflight-evidence-20261010/node_modules/@modelcontextprotocol/sdk/dist/esm/client/streamableHttp.js';
+const json=async p=>JSON.parse((await readFile(p,'utf8')).replace(/^\uFEFF/,'')),sha=b=>createHash('sha256').update(b).digest('hex');
+const proof=await json('docs/RANGED_TAKEOVER_CLUSTER_BUILD_READBACK_20261016.json');
+const baseline=await json('builds/bb38-ranged-takeover-cluster-prechange-20261016/source-manifest.json');
+const old=await json('docs/G5_SEND_GUARD_FULL_BUILD_READBACK_20261015.json');
+const dev=resolve('release-candidates/note-preflight-evidence-20261010'),hash=createHash('sha256'),files=[];
+async function walk(dir){for(const e of(await readdir(dir,{withFileTypes:true})).sort((a,b)=>a.name.localeCompare(b.name))){const p=join(dir,e.name);if(e.isDirectory())await walk(p);else if(/\.(java|mjs|json)$/.test(e.name)){const b=await readFile(p);hash.update(p.slice(dev.length));hash.update(b);files.push({path:p,sha256:sha(b),bytes:b.length});}}}
+await walk(join(dev,'src'));await walk(join(dev,'extension'));const lock=await readFile(join(dev,'package-lock.json'));hash.update(lock);
+assert.equal(hash.digest('hex'),proof.candidateBuildId);assert.equal(files.length+1,393);assert.equal(sha(lock),baseline.lockSha256);
+const changed=files.filter(f=>baseline.sourceFiles.some(b=>b.path===f.path&&b.sha256!==f.sha256));
+const added=files.filter(f=>!baseline.sourceFiles.some(b=>b.path===f.path));
+assert.equal(changed.length,6);assert.equal(added.length,1);
+assert.deepEqual(changed.map(f=>f.path.slice(dev.length+1).replaceAll('\\','/')).sort(),['ClipPlaybackSettings','PerformanceMixState','TransportPreferences'].flatMap(n=>['extension/src/main/java/de/jextcy/bitwigmcp/'+n+'.java','extension/src/test/java/de/jextcy/bitwigmcp/'+n+'Test.java']).sort());
+assert.ok(added.some(f=>f.path.endsWith('RangedTakeoverStrategyTest.java')));
+const additionalNodeRegression={path:join(dev,'test/clip-play-range-silent-stop.test.mjs')};
+additionalNodeRegression.sha256=sha(await readFile(additionalNodeRegression.path));
+additionalNodeRegression.inBuildDigest=false;
+for(const f of baseline.protectedFiles)assert.equal(sha(await readFile(f.path)),f.sha256);
+assert.equal(sha(await readFile(proof.archive)),proof.archiveSha256);assert.equal(sha(await readFile(proof.installedPath)),proof.installedSha256);assert.equal(sha(await readFile(proof.previousArchive)),proof.previousArchiveSha256);
+let nativeCalls=0;const bridge={connected:false,compatible:false,state:null,async call(){nativeCalls++;throw Error('OFFLINE_ONLY_NO_NATIVE_ACCESS');}};
+const service=createService(bridge),app=createContractApp({port:0,audit:()=>{}}),sessions=mountMcpSessions(app,()=>createMcp(service));mountProtocolErrorHandler(app);
+const server=await new Promise(ok=>{const s=app.listen(0,'127.0.0.1',()=>ok(s));});
+const client=new Client({name:'ranged-takeover-candidate-offline-registry',version:'1'}),transport=new StreamableHTTPClientTransport(new URL('http://127.0.0.1:'+server.address().port+'/mcp'));
+let tools,resources;
+try{await client.connect(transport);tools=JSON.parse(JSON.stringify((await client.listTools()).tools));resources=(await client.listResources()).resources;assert.deepEqual(tools,old.toolContracts);assert.equal(resources.length,2);assert.equal(nativeCalls,0);await transport.terminateSession();}finally{await client.close();await sessions.close();await new Promise(ok=>server.close(ok));}
+const result={timestamp:new Date().toISOString(),status:'RANGED_TAKEOVER_CANDIDATE_SOURCE_AND_EXACT_SDK_HTTP_CONTRACTS_OFFLINE_VERIFIED',candidateBuildId:proof.candidateBuildId,sourceFilesPlusLock:files.length+1,sourceHashVerified:true,sourceFiles:files,changedSourceFiles:changed,addedSourceFiles:added,additionalNodeRegression,archiveSha256:proof.archiveSha256,toolCount:tools.length,toolContractsUnchanged:true,toolContractsSha256:sha(JSON.stringify(tools)),resources,newNativeCalls:nativeCalls,ownTemporaryServerClosed:true,ownSessionTerminated:true,installedBB38Unchanged:true,bb38FallbackUnchanged:true,protectedFilesVerified:baseline.protectedFiles.length,nativeCandidateLoadedVerified:false,fullGoalComplete:false,secondBrainSynced:false};
+await writeFile('docs/RANGED_TAKEOVER_CLUSTER_SOURCE_REGISTRY_READBACK_20261016.json',JSON.stringify(result,null,2)+'\n',{flag:'wx'});
+console.log(JSON.stringify({status:result.status,candidateBuildId:result.candidateBuildId,sourceFilesPlusLock:result.sourceFilesPlusLock,toolCount:tools.length,resources:resources.length,newNativeCalls:nativeCalls}));

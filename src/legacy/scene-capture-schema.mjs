@@ -1,0 +1,3 @@
+import {z} from 'zod';
+export const sceneCaptureSchema={confirm:z.literal(true),acknowledgeBitwigChoosesDestination:z.literal(true),acknowledgeCaptureNoRollback:z.literal(true),acknowledgeContentUnverified:z.literal(true),context:z.string().regex(/^[a-f0-9]{64}$/),expectedDestinationSceneIndex:z.number().int().min(0).max(15),dryRun:z.boolean().default(false)};
+export const sceneCaptureExamples=[['bitwig_capture_launcher_scene',{confirm:true,acknowledgeBitwigChoosesDestination:true,acknowledgeCaptureNoRollback:true,acknowledgeContentUnverified:true,context:'0'.repeat(64),expectedDestinationSceneIndex:3,dryRun:true}]];

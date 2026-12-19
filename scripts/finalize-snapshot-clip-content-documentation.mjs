@@ -1,0 +1,12 @@
+import {readFile,writeFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import assert from 'node:assert/strict';
+const json=async p=>JSON.parse((await readFile(p,'utf8')).replace(/^\uFEFF/,'')),sha=async p=>createHash('sha256').update(await readFile(p)).digest('hex');
+const receipt=await json('docs/SNAPSHOT_CLIP_CONTENT_SECOND_BRAIN_EXPORT.json');assert.equal(receipt.verified,true);assert.equal(receipt.oldNativeNoteUnchanged,true);assert.equal(await sha(receipt.target),receipt.sourceSha256);assert.equal(await sha(receipt.source),receipt.sourceSha256);
+const audit=await json('docs/FULL_GOAL_AUDIT.json'),scope=a=>({preamble:a.preamble,sections:a.sections.map(s=>({number:s.number,title:s.title,sourceLineStart:s.sourceLineStart,sourceLineEnd:s.sourceLineEnd,specification:s.specification,items:s.items.map(i=>({line:i.line,text:i.text}))}))}),before=structuredClone(scope(audit));
+const history=await json('docs/current-status-document-history/snapshot-clip-content-installed-2026-10-09T18-39-22-136Z/FULL_GOAL_AUDIT.json');assert.deepEqual(scope(audit),scope(history));
+for(const e of audit.currentEvidence){if(e.path==='docs/SNAPSHOT_CLIP_CONTENT_SECOND_BRAIN_EXPORT.json')e.sha256=await sha(e.path);else assert.equal(await sha(e.path),e.sha256,e.path);}
+audit.currentClipContentSecondBrainExport={verified:true,path:receipt.target,sha256:receipt.sourceSha256,oldNativeNoteUnchanged:true};assert.deepEqual(scope(audit),before);assert.equal(audit.sections.length,51);assert.equal(audit.sections.reduce((n,s)=>n+s.items.length,0),729);assert.equal(audit.fullGoalComplete,false);await writeFile('docs/FULL_GOAL_AUDIT.json',JSON.stringify(audit,null,2)+'\n');
+const marker='## Second Brain: Snapshot-Clip-Inhalt hashgeprüft',text='\n'+marker+'\n\n'+receipt.completedAt+': Neue Notiz `'+receipt.target+'` tatsächlich per normalem Explorer kopiert. Quell-/Ziel-SHA256 `'+receipt.sourceSha256+'` identisch; vorherige native Notenzellennotiz unverändert. Beleg docs/SNAPSHOT_CLIP_CONTENT_SECOND_BRAIN_EXPORT.json. Keine Sicherheitsregel geändert. Vollauftrag51/729 bleibt offen.\n';
+for(const p of ['HANDOVER.md','README.md','docs/CURRENT_STATUS.md','docs/FULL_GOAL_AUDIT.md']){const old=await readFile(p,'utf8');assert.equal(old.includes(marker),false);await writeFile(p,old+text);}
+console.log(JSON.stringify({status:'CLIP_CONTENT_SECOND_BRAIN_HASH_ALL_EVIDENCE_AND_ORIGINAL_SCOPE_PASS',sections:51,requirements:729,secondBrainVerified:true,fullGoalComplete:false}));

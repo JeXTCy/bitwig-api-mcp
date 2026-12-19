@@ -1,0 +1,24 @@
+import {readFile,writeFile} from 'node:fs/promises';
+import assert from 'node:assert/strict';
+let s=await readFile('scripts/native-g5-send-guard-parameter-mixer-write-wave-20261015.mjs','utf8');
+s=s.replaceAll('NATIVE_G5_SEND_GUARD_CURSOR_PARAMETER_READ_WAVE_20261015','NATIVE_B89_G4_SYNTH_EQ_READ_SURVEY_20261016').replaceAll('NATIVE_G5_SEND_GUARD_PARAMETER_MIXER_WRITE_WAVE_20261015','NATIVE_B89_G4_EQ_GAIN_WRITE_GROUP_20261016');
+const initial="assert.equal(prior.unknown,false);";
+s=s.replace(initial,"assert.equal(prior.eqRemotePageIndex,0);assert.equal(prior.eqParameters.length,8);for(const p of prior.eqParameters){assert.equal(p.ranged.success,true);assert.equal(p.ranged.verified,true);assert.equal(p.automation.data.hasAutomation,false);}assert.equal(prior.eqParameters[0].name,'1 Gain');"+initial);
+const group="[['G4','oscPitch','devices.0.remote.0.value','set'],['G1','volume','tracks.2.volume.value','set'],['G1','pan','tracks.2.pan.value','increment']]";
+assert.ok(s.includes(group));s=s.replace(group,"[['G4','eqBandOneGain','devices.1.remote.0.value','set']]");
+const final="[['oscPitch','devices.0.remote.0.value'],['volume','tracks.2.volume.value'],['pan','tracks.2.pan.value']]";
+assert.ok(s.includes(final));s=s.replace(final,"[['eqBandOneGain','devices.1.remote.0.value']]");
+const guardAnchor=" for(const p of ['transport.isPlaying','transport.isArrangerRecordEnabled','transport.isArrangerAutomationWriteEnabled','transport.isClipLauncherAutomationWriteEnabled'])assert.equal(await read(p),false);";
+assert.ok(s.includes(guardAnchor));
+s=s.replace(guardAnchor," assert.equal(await read('devices.1.exists'),true);assert.equal(await read('devices.1.name'),'EQ+');assert.equal(await read('devices.1.position'),1);assert.equal(await read('devices.1.remote.selectedPageIndex'),0);assert.equal(await read('devices.1.remote.0.exists'),true);assert.equal(await read('devices.1.remote.0.name'),'1 Gain');assert.equal(await read('devices.1.remote.0.hasAutomation'),false);\n"+guardAnchor);
+const conditionAnchor=" if(target.startsWith('tracks.2.volume'))";
+assert.ok(s.includes(conditionAnchor));
+s=s.replace(conditionAnchor," Object.assign(wanted,{'devices.1.exists':true,'devices.1.name':'EQ+','devices.1.position':1,'devices.1.remote.selectedPageIndex':0,'devices.1.remote.0.exists':true,'devices.1.remote.0.name':'1 Gain','devices.1.remote.0.hasAutomation':false});\n"+conditionAnchor);
+// Preserve the other seven EQ gains plus the existing synth remote pitch after each leg.
+const verifyAnchor="await guard();r.pendingIndependentWriteCheck=null;";
+assert.ok(s.includes(verifyAnchor));
+s=s.replace(verifyAnchor,"for(const neighbor of prior.eqParameters.slice(1)){const n=await getter('devices.1.remote.'+neighbor.index+'.value');if(Math.abs(n.data.normalized-neighbor.ranged.data.normalized)>1e-6){r.unknown=true;throw Error('UNREQUESTED_EQ_NEIGHBOR_MISMATCH_STOP');}}const synth=await getter('devices.0.remote.0.value');if(Math.abs(synth.data.normalized-0.5)>1e-6){r.unknown=true;throw Error('UNREQUESTED_SYNTH_NEIGHBOR_MISMATCH_STOP');}await guard();r.pendingIndependentWriteCheck=null;");
+s=s.replace('plan:{oscPitchNormalizedDelta:0.025,volumeNormalizedDelta:0.025,panNormalizedDelta:0.025,returnOnlyAfterIndependentChangeReadback:true}',"plan:{device:'EQ+',parameter:'1 Gain',page:'Gains',normalizedDelta:0.025,noNaturalUnitMappingInferred:true,otherSevenGainsAndSynthPreservedEachLeg:true,returnOnlyAfterIndependentChangeReadback:true}");
+s=s.replace("r.status='OWN_PARAMETER_VOLUME_PAN_CHANGES_AND_PLANNED_RETURNS_INDEPENDENTLY_VERIFIED'","r.status='EQ_PLUS_FIRST_REMOTE_GAIN_NORMALIZED_CHANGE_AND_PLANNED_RETURN_WITH_NEIGHBORS_VERIFIED'");
+await writeFile('scripts/native-b89-eq-gain-write-group-20261016.mjs',s,{flag:'wx'});
+console.log('NEW_EQ_GAIN_GROUP_PREPARED_NO_NATIVE_CALLS');

@@ -1,0 +1,23 @@
+import {readFile,writeFile} from 'node:fs/promises';
+const once=(t,a,b)=>{if(t.split(a).length!==2)throw Error('Eindeutiger Anker fehlt: '+a);return t.replace(a,b);};
+let t=await readFile('scripts/verify-increment-candidate.ps1','utf8');
+t=t.replaceAll('INCREMENT_CANDIDATE','PARAMETER_AUTOMATION_CANDIDATE').replaceAll('increment-candidate-build','parameter-automation-candidate-build');
+t=once(t,"'docs\\SET_PREFLIGHT_CANDIDATE_BUILD_VERIFICATION.json'","'docs\\INCREMENT_CANDIDATE_BUILD_VERIFICATION.json'");
+for(const [a,b]of [['filesPlusDependencyLock -ne 95','filesPlusDependencyLock -ne 97'],['tests 244','tests 250'],['pass 244','pass 250'],['"tools":67,"examples":74','"tools":69,"examples":77'],['"modules":79','"modules":81'],["$taskJava=@('ValueIncrementTest')","$taskJava=@('ParameterAutomationTest')"],["'de/jextcy/bitwigmcp/ValueIncrement.class'","'de/jextcy/bitwigmcp/ParameterAutomation.class','de/jextcy/bitwigmcp/ValueIncrement.class'"],["'docs\\increment-fixtures.json'","'docs\\parameter-automation-fixtures.json'"],['toolCount=67','toolCount=69'],['examples=74','examples=77'],['sourceFilesPlusLock=95','sourceFilesPlusLock=97'],['syntaxModules=79','syntaxModules=81'],['incrementJavaChecks=50','incrementJavaChecks=50;parameterAutomationJavaChecks=38'],['newJavaChecks=50','newJavaChecks=38']])t=once(t,a,b);
+t=t.replaceAll('nodeTests=244','nodeTests=250');
+t=once(t,"'ValueIncrementTest PASS checks=50'","'ParameterAutomationTest PASS checks=38','ValueIncrementTest PASS checks=50'");
+t=once(t,'foreach($taskReceipt in $taskReceipts){if($taskReceipt.result.verified -eq $true -and ($taskReceipt.result.getterPasses -ne 2 -or $taskReceipt.result.actual -ne $taskReceipt.result.requested -or $taskReceipt.result.physicalUnitGuaranteed -ne $false)){throw \'Increment-Fixture ohne begrenzten unabhängigen Readback\'}}',`foreach($taskReceipt in $taskReceipts){
+ $taskScope=if($taskReceipt.request.action -eq 'state'){$taskReceipt.result.data}else{$taskReceipt.result}
+ if($taskScope.verificationScope -eq 'public_parameter_hasAutomation_and_observed_owner_page_binding' -and ($taskScope.parameterIdentityVerified -ne $false -or $taskScope.automationPointsVerified -ne $false)){throw 'Automations-Fixture behauptet volle Identität/Inhalte'}
+ if($taskReceipt.request.action -eq 'clear' -and $taskReceipt.result.verified -eq $true -and ($taskReceipt.result.getterPasses -ne 2 -or $taskReceipt.result.actual -ne $false)){throw 'Automations-Fixture ohne zwei Readbacks'}
+}`);
+t=once(t,"secondFailedLog='logs/parameter-automation-candidate-build-second-failed.log';","secondFailedLog='logs/parameter-automation-candidate-build-second-failed.log';thirdFailedLog='logs/parameter-automation-candidate-build-third-failed.log';fourthFailedLog='logs/parameter-automation-candidate-build-fourth-failed.log';preReviewPassLog='logs/parameter-automation-candidate-build-pre-review-pass.log';");
+await writeFile('scripts/verify-parameter-automation-candidate.ps1',t);
+t=await readFile('scripts/verify-increment-parity.mjs','utf8');
+t=t.replaceAll('INCREMENT_CANDIDATE','PARAMETER_AUTOMATION_CANDIDATE').replaceAll('SET_PREFLIGHT_CANDIDATE','INCREMENT_CANDIDATE');
+t=once(t,"'test/error-contract-http.test.mjs']),unchangedFiles","'test/error-contract-http.test.mjs','scripts/docs.mjs']),unchangedFiles");
+t=once(t,"['extension/src/main/java/de/jextcy/bitwigmcp/ValueIncrement.java','extension/src/test/java/de/jextcy/bitwigmcp/ValueIncrementTest.java','test/increment.test.mjs','test/increment-http.test.mjs','scripts/docs.mjs']","['extension/src/main/java/de/jextcy/bitwigmcp/ParameterAutomation.java','extension/src/test/java/de/jextcy/bitwigmcp/ParameterAutomationTest.java','test/parameter-automation.test.mjs','test/parameter-automation-http.test.mjs']");
+for(const [a,b]of [['unchangedFiles.length===126','unchangedFiles.length===130'],['definitions.length===67&&oldDefs.length===66','definitions.length===69&&oldDefs.length===67'],['examples.length===74&&JSON.stringify(examples.slice(0,71))','examples.length===77&&JSON.stringify(examples.slice(0,74))'],['current.count===95','current.count===97'],["['SET_PREFLIGHT','SCENE_NAME'","['INCREMENT','SET_PREFLIGHT','SCENE_NAME'"],['priorSchemasPreserved:66','priorSchemasPreserved:67'],['previousExamplesPreserved:71','previousExamplesPreserved:74'],['sourceFilesPlusLock:95','sourceFilesPlusLock:97'],['priorCandidateArchivesVerified:9','priorCandidateArchivesVerified:10']])t=once(t,a,b);
+t=t.replaceAll('tools:67,examples:74','tools:69,examples:77');
+await writeFile('scripts/verify-parameter-automation-parity.mjs',t);
+console.log('Eigenständige Build- und Paritätsprüfer erzeugt; keine Installation.');

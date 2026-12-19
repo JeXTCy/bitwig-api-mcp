@@ -1,0 +1,28 @@
+import {readFile,writeFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+import {resolve,join} from 'node:path';
+import assert from 'node:assert/strict';
+const root=resolve(import.meta.dirname,'..'),sha=b=>createHash('sha256').update(b).digest('hex');
+const json=async p=>JSON.parse((await readFile(p,'utf8')).replace(/^\uFEFF/,''));
+const report=await json(join(root,'docs/PARAMETER_UNOBSERVABLE_VERIFICATION.json'));
+const docs=await json(join(root,'docs/PARAMETER_UNOBSERVABLE_DOCUMENTATION_VERIFICATION.json'));
+const vault=await json(join(root,'docs/PARAMETER_FEEDBACK_VAULT_READBACK.json'));
+const reset=await json(join(root,'docs/RESET_FINAL_VERIFICATION.json'));
+const audit=await json(join(root,'docs/FULL_GOAL_AUDIT.json'));
+const build=await json(join(root,'docs/RESET_CANDIDATE_BUILD_VERIFICATION.json'));
+assert.equal(report.buildId,reset.buildId);assert.equal(report.buildId,build.buildId);
+assert.equal(report.status,'PARAMETER_UNOBSERVABLE_LOCAL_PASS');assert.equal(reset.status,'RESET_FINAL_LOCAL_READBACK_PASS');
+assert.equal(report.javaChecks,52);assert.equal(report.sdkHttpReceiptRoundtrips,42);assert.equal(report.sdkHttpSchemaRejections,6);
+assert.equal(sha(await readFile(build.archive)),build.archiveSha256);
+for(const e of report.evidenceFiles)assert.equal(sha(await readFile(join(root,e.path))),e.sha256,e.path);
+for(const e of docs.artifacts)assert.equal(sha(await readFile(e.path)),e.sha256,e.path);
+assert.equal(docs.vaultWritten,true);assert.equal(sha(await readFile(vault.target)),vault.targetSha256);assert.equal(vault.targetSha256,vault.sourceSha256);
+assert.equal(vault.securityChanged,false);assert.equal(vault.frozenPackageApplied,false);
+assert.equal(audit.sections.length,51);assert.equal(audit.totalExtractedItems,729);assert.equal(audit.status,'FULL_GOAL_COMPLETION_NOT_PROVEN');
+const evidence=new Map(audit.sections.flatMap(s=>s.evidence).map(e=>[e.path,e]));
+for(const e of evidence.values()){assert.equal(e.exists,true,e.path);assert.equal(sha(await readFile(join(root,e.path),'utf8')),e.contentHash,e.path);}
+for(const name of ['check-parameter-unobservable-http','document-parameter-unobservable','verify-parameter-feedback-final'])execFileSync('node',['--check',join(root,'scripts/'+name+'.mjs')],{stdio:'pipe'});
+const primary=await json(join(root,'docs/PARAMETER_UNOBSERVABLE_API_EVIDENCE.json'));assert.equal(sha(await readFile(primary.source.path)),primary.source.sha256);
+const result={timestamp:new Date().toISOString(),status:'PARAMETER_FEEDBACK_FINAL_READBACK_PASS',buildId:report.buildId,javaChecks:52,httpReceiptRoundtrips:42,httpSchemaRejections:6,auditEvidenceFiles:evidence.size,archiveUnchanged:true,primaryApiHashVerified:true,vaultTarget:vault.target,vaultHashVerified:true,frozenPackageApplied:false,productionFilesChanged:0,liveBitwigVerified:false,fullGoalComplete:false,scope:'Independent file/hash and documentation readback for local API mock checks and actual SDK HTTP receipt tests; Obsidian note persisted, no runtime proof'};
+await writeFile(join(root,'docs/PARAMETER_FEEDBACK_FINAL_VERIFICATION.json'),JSON.stringify(result,null,2)+'\n');console.log(JSON.stringify(result));

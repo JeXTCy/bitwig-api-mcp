@@ -1,0 +1,8 @@
+import {readFile,writeFile}from'node:fs/promises';import{createHash}from'node:crypto';import assert from'node:assert/strict';
+const json=async p=>JSON.parse((await readFile(p,'utf8')).replace(/^\uFEFF/,'')),sha=b=>createHash('sha256').update(b).digest('hex');
+const stop=await json('docs/B89_INDEPENDENT_READ_UNKNOWN_STOP_20261016.json'),j=await json(stop.receiptSource);assert.equal(sha(await readFile(stop.receiptSource)),stop.receiptSourceSha256);
+const rows=(await readFile(stop.bridgeLog.path,'utf8')).trimEnd().split('\n').slice(1).map(JSON.parse).map(r=>r.receipt).filter(r=>r.at>=j.actions.at(-1).at);
+assert.ok(rows.length);const rejected=rows.find(r=>r.result.state==='LAUNCHER_CALLBACK_NOT_FRESH');assert.ok(rejected);assert.equal(rejected.result.executed,false);assert.equal(rejected.result.guardExecutionUnknown,false);
+assert.ok(rows.every(r=>r.result.executed!==null&&r.result.executionUnknown!==true&&r.result.guardExecutionUnknown!==true));
+const fixture={source:'recorded_native_B89_scene_read_rejection_before_any_navigation',nativeEvidenceCapturedAt:j.actions.at(-1).at,buildId:stop.buildId,extensionInstanceId:stop.extensionInstanceId,sourceReceiptSha256:stop.receiptSourceSha256,newNativeVerification:false,scope:rows[0].scopeBefore,receipts:rows.map(({request,result})=>({request,result}))};
+const path='release-candidates/note-preflight-evidence-20261010/test/fixtures/scene-playback-known-read-rejection.native.json';await writeFile(path,JSON.stringify(fixture,null,2)+'\n',{flag:'wx'});console.log(JSON.stringify({path,receipts:rows.length,ops:rows.map(r=>r.request.op),nativeCallsAdded:0}));

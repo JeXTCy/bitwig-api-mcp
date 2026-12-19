@@ -1,0 +1,13 @@
+import {readFile,writeFile,mkdir,cp,copyFile} from 'node:fs/promises';
+import {createHash,randomUUID} from 'node:crypto';import {resolve,join} from 'node:path';
+const root=resolve(import.meta.dirname,'..'),sha=b=>createHash('sha256').update(b).digest('hex');
+const base=JSON.parse((await readFile(join(root,'docs/TRANSACTION_CANDIDATE_BUILD_VERIFICATION.json'),'utf8')).replace(/^\uFEFF/,''));
+const manifestBytes=await readFile(join(root,'docs/SCENE_NAME_PACKAGE_MANIFEST.json')),manifest=JSON.parse(manifestBytes.toString().replace(/^\uFEFF/,''));
+if(sha(await readFile(base.archive))!==base.archiveSha256)throw Error('Basisarchiv verändert');
+for(const e of manifest.entries)if(sha(await readFile(e.source))!==e.expectedSourceSha256)throw Error('Paketquelle verändert');
+const directory=join(root,'release-candidates','cue-markers-'+randomUUID());await mkdir(directory);
+for(const n of ['src','test','extension','scripts','docs'])await cp(join(base.directory,n),join(directory,n),{recursive:true});
+for(const n of ['README.md','package.json','package-lock.json','.gitignore','build.ps1','install.ps1','start-test.ps1','test-bitwig-mcp.ps1'])await copyFile(join(base.directory,n),join(directory,n));
+for(const n of ['logs','build'])await mkdir(join(directory,n));await copyFile(join(base.directory,'build/gson-2.13.2.jar'),join(directory,'build/gson-2.13.2.jar'));
+const report={timestamp:new Date().toISOString(),status:'MARKER_CANDIDATE_PREPARED',directory,baseDirectory:base.directory,baseBuildId:base.buildId,baseArchiveSha256:base.archiveSha256,frozenManifestSha256:sha(manifestBytes),candidateInstalled:false,liveCandidateVerified:false};
+await writeFile(join(root,'docs/MARKER_CANDIDATE_PREPARATION.json'),JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report));

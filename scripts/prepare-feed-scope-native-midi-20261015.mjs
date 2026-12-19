@@ -1,0 +1,13 @@
+import {readFile,writeFile} from 'node:fs/promises';import assert from 'node:assert/strict';
+let source=await readFile('scripts/native-midi-edit-move-cycle-20261015.mjs','utf8');
+const replace=(old,next)=>{assert.equal(source.split(old).length,2,old.slice(0,90));source=source.replace(old,next);};
+replace("json('docs/ENUM_LOOKUP_DIAGNOSTIC_DEVELOPMENT_SNAPSHOT_20261015.json')","json('docs/FEED_SCOPE_REPAIRED_BUILD_READBACK_20261015.json')");
+replace("pre=await json('docs/CLIP_PLAY_RANGE_PREFLIGHT_20261015.json')","pre={previousInstance:s.previousExtensionInstanceId}");
+replace('docs/NATIVE_MIDI_EDIT_MOVE_CYCLE_20261015.json','docs/NATIVE_FEED_SCOPE_MIDI_EDIT_MOVE_20261015.json');
+replace('docs/NATIVE_CLIP_PLAY_RANGE_20261015.json','docs/NATIVE_FEED_SCOPE_CLIP_PLAY_RANGE_20261015.json');
+replace('NATIVE_CLIP_PLAY_RANGE_TESTED_LOOP_CYCLE_PASS','REPAIRED_BUILD_NATIVE_LOOP_4_8_4_AND_NOTE_CELL_REGRESSION_PASS');
+replace('assert.equal(h.state.projectName,r.expectedScope.project);','assert.equal(h.state.projectName,r.expectedScope.project);assert.equal(h.nativeSafety.quarantined,false);');
+replace('v?.executionUncertain===true||(write','v?.executionUncertain===true||v?.bindingContextReadEvidence?.executionUnknown===true||(write');
+replace('assert.deepEqual((await client.listTools()).tools,s.toolContracts);','assert.deepEqual(JSON.parse(JSON.stringify((await client.listTools()).tools)),s.toolContracts);');
+replace("r.status='NATIVE_MIDI_EDIT_MOVE_CYCLE_TESTED_CELLS_PASS';","r.status='REPAIRED_BUILD_NATIVE_MIDI_EDIT_MOVE_AND_PLANNED_RETURN_VERIFIED';");
+await writeFile('scripts/native-feed-scope-midi-20261015.mjs',source,{flag:'wx'});console.log('PREPARED_NEW_BUILD_MIDI_REGRESSION_NO_NATIVE_CALLS');

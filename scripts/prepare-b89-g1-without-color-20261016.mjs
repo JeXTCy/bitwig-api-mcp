@@ -1,0 +1,13 @@
+import {readFile,writeFile} from 'node:fs/promises';
+import assert from 'node:assert/strict';
+let s=await readFile('scripts/native-b89-g1-owned-track-lifecycle-20261015.mjs','utf8');
+const header=s.split('\n').find(l=>l.startsWith('const json='));
+const next="const json=async p=>JSON.parse((await readFile(p,'utf8')).replace(/^\\uFEFF/,'')),sha=b=>createHash('sha256').update(b).digest('hex'),p=await json('docs/B89_GROUP_SURVEY_SCOPE_PREPARATION_20261016.json'),music=await json('docs/NATIVE_B89_GROUP_SURVEY_BASELINE_20261016.json'),prior={buildId:p.buildId,extensionInstanceId:music.extensionInstanceId,project:{...p.file,postCopy:p.sourceBackup.path},sourceTrackId:p.sourceTrackId,secondaryTrackId:p.secondaryTrackId,latestJournal:'docs/NATIVE_B89_G4_EQ_GAIN_WRITE_GROUP_20261016.json'},previous=await json(prior.latestJournal);assert.equal(previous.unknown,false);assert.ok(previous.finishedAt);assert.equal(previous.pendingIndependentWriteCheck,null);assert.equal(previous.session.unresolvedRequests,0);assert.equal(previous.isModifiedAfter,true);for(const f of [prior.project.path,prior.project.postCopy])assert.equal(sha(await readFile(f)),prior.project.sha256);";
+s=s.replace(header,next).replaceAll('NATIVE_B89_G1_OWNED_TRACK_LIFECYCLE_20261015','NATIVE_B89_G1_WITHOUT_COLOR_LIFECYCLE_20261016').replaceAll('MCP TEST G1 Lifecycle 20261015','MCP TEST G1 Lifecycle 20261016').replaceAll('MCP TEST G1 Renamed 20261015','MCP TEST G1 Renamed 20261016');
+const color="await property('color',[32/255,64/255,128/255,1],{colorRepresentation:'publicRgb255'});";
+assert.ok(s.includes(color));s=s.replace(color,"r.cases.push({group:'G1',id:'color_deferred_known_host_target_mismatch',name:'bitwig_set_track_property',status:'BLOCKED_API',newNativeColorCalls:0,reason:'Previous isolated color target remains held; host mapping unknown. No retry or tolerance change.'});");
+s=s.replace("'publicRgb255 color',",'');
+s=s.replace('async function property(property,value,options={}){',"async function property(property,value,options={}){assert.notEqual(property,'color','Color deferred; no repeated host mismatch');");
+s=s.replace('G1_OWNED_NAMED_COLORED_MIXER_TRACK_CREATED_CHANGED_DELETED_AND_PRIOR_MUSIC_VERIFIED','G1_OWNED_NAMED_MIXER_TRACK_CREATED_CHANGED_DELETED_AND_PRIOR_MUSIC_VERIFIED_COLOR_DEFERRED');
+await writeFile('scripts/native-b89-g1-without-color-lifecycle-20261016.mjs',s,{flag:'wx'});
+console.log('NEW_G1_GROUP_PREPARED_COLOR_WRITES_FORBIDDEN_NO_NATIVE_CALLS');

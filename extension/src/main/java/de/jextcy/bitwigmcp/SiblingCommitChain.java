@@ -1,0 +1,37 @@
+package de.jextcy.bitwigmcp;
+import com.bitwig.extension.controller.api.*;
+import com.google.gson.*;
+import java.util.*;
+
+/** Init-bound siblings of the pinned source, including nested chains. Source deletion is excluded. */
+final class SiblingCommitChain {
+    static final String PATH="probeSiblingDevices",CHAIN="probeContainingChain";
+    static final int CAPACITY=128;
+    static final List<String> GUARDS=List.of(CHAIN+".exists",CHAIN+".name","deviceProbe.isNested");
+    record Bindings(PinnableCursorDevice probe,DeviceChain chain,DeviceBank bank,Map<String,Object> objects) {}
+    static void install(Graph g,PinnableCursorDevice probe){g.siblingCommitChain=null;Map<String,Object> refs=new LinkedHashMap<>();
+        try{
+            DeviceChain chain=probe.deviceChain();DeviceBank bank=probe.createSiblingsDeviceBank(CAPACITY);
+            if(chain==null||bank==null||bank.getCapacityOfBank()!=CAPACITY)throw new IllegalArgumentException("CAPACITY_MISMATCH");
+            reg(g,refs,CHAIN,chain);reg(g,refs,CHAIN+".exists",chain.exists());reg(g,refs,CHAIN+".name",chain.name());reg(g,refs,"deviceProbe.isNested",probe.isNested());
+            reg(g,refs,PATH,bank);reg(g,refs,PATH+".exists",bank.exists());reg(g,refs,PATH+".itemCount",bank.itemCount());reg(g,refs,PATH+".scrollPosition",bank.scrollPosition());
+            for(int i=0;i<CAPACITY;i++){Object slot=bank.getItemAt(i);if(!(slot instanceof Device d))throw new IllegalArgumentException("DEVICE_BINDING_MISMATCH");String p=PATH+"."+i;
+                reg(g,refs,p,d);reg(g,refs,p+".exists",d.exists());reg(g,refs,p+".name",d.name());reg(g,refs,p+".position",d.position());reg(g,refs,p+".deviceType",d.deviceType());reg(g,refs,p+".isEnabled",d.isEnabled());reg(g,refs,"deviceProbe.equals."+p,probe.createEqualsValue(d));}
+            for(var e:refs.entrySet())if(g.nodes.get(e.getKey())!=e.getValue())throw new IllegalArgumentException("PARTIAL_BINDING");g.siblingCommitChain=new Bindings(probe,chain,bank,Map.copyOf(refs));
+        }catch(Exception e){g.initializationWarnings.add("SIBLING_COMMIT_CHAIN_BINDING_UNAVAILABLE");}
+    }
+    static void reg(Graph g,Map<String,Object> refs,String p,Object value){if(value==null)throw new IllegalArgumentException("PARTIAL_BINDING");g.register(p,value,0);refs.put(p,value);}
+    static Bindings require(Graph g){Bindings b=g.siblingCommitChain;if(b==null)throw new IllegalArgumentException("SIBLING_COMMIT_CHAIN_UNAVAILABLE");if(g.nodes.get("deviceProbe")!=b.probe)throw new IllegalArgumentException("STALE_TARGET");for(var e:b.objects.entrySet())if(g.nodes.get(e.getKey())!=e.getValue())throw new IllegalArgumentException("STALE_TARGET");return b;}
+    static void edges(Graph g,CommandEvidence.Frame f){Bindings b=require(g);DrumPadMix.edge(g,f,CHAIN,"Device.deviceChain()",b.probe::deviceChain);DrumPadMix.edge(g,f,CHAIN+".exists","ObjectProxy.exists()",b.chain::exists);DrumPadMix.edge(g,f,CHAIN+".name","DeviceChain.name()",b.chain::name);DrumPadMix.edge(g,f,"deviceProbe.isNested","Device.isNested()",b.probe::isNested);}
+    static void appendContext(Graph g,List<Object> parts,String path){if(!(path.equals(PATH)||path.startsWith(PATH+".")||path.equals(CHAIN)||path.startsWith(CHAIN+".")))return;Bindings b=require(g);for(String key:b.objects.keySet())g.inspectBinding(key,g.nodes.get(key));CommandEvidence.Frame f=g.evidence!=null&&g.evidence.genericInspect?g.evidence:new CommandEvidence.Frame(new JsonObject());edges(g,f);parts.add(List.of("siblingSourceReceiver",DrumPadMix.bindingId(g,"deviceProbe",b.probe)));
+        List<String> keys=new ArrayList<>(List.of("deviceProbe.exists","deviceProbe.name","deviceProbe.position","deviceProbe.isPinned","deviceProbe.channel.exists","deviceProbe.channel.channelId",PATH+".exists",PATH+".itemCount",PATH+".scrollPosition"));keys.addAll(GUARDS);
+        for(String p:keys){if(p.equals(path))continue;Object ref=g.nodes.get(p);long rev=g.revisions.getOrDefault(p,0L);if(ref==null||rev<=0)throw new IllegalArgumentException("OBSERVATION_NOT_READY");if(g.evidence!=null&&g.evidence.genericInspect)f.observeInspectValue(p,ref,rev);Object value=DrumPadMix.read(f,p,ref);if(g.nodes.get(p)!=ref||g.revisions.get(p)!=rev)throw new IllegalArgumentException("STALE_TARGET");parts.add(Arrays.asList("siblingOwnerScope",p,value,rev,DrumPadMix.bindingId(g,p,ref)));}
+    }
+    static Map<String,Object> snapshot(Graph g,CommandEvidence.Frame f){Map<String,Object> cursor=CursorDeviceControls.snapshot(g,f);CursorDeviceControls.ready(cursor,true);Map<String,Object> chain=BrowserDeviceCommit.chain(g,f,PATH,CAPACITY);source(chain,cursor);if(!cursor.get("context").equals(CursorDeviceControls.snapshot(g,f).get("context")))throw new IllegalArgumentException("STALE_TARGET");String encoded=g.json.toJson(List.of(cursor.get("context"),chain.get("context")));Map<String,Object> out=new LinkedHashMap<>();out.put("cursor",cursor);out.put("chain",chain);out.put("sourcePosition",cursor.get("cursorDevice.position"));out.put("sourceIsNested",chain.get("deviceProbe.isNested"));out.put("context",BrowserDeviceCommit.digest(encoded));out.put("guardFrameContext",encoded);out.put("contextEncoding","sha256_of_exact_cursor_and_sibling_frames");out.put("parentPersistentIdKnown",false);out.put("fullPluginStateVerified",false);return out;}
+    static void source(Map<String,Object> chain,Map<String,Object> cursor){int source=(int)cursor.get("cursorDevice.position"),count=(int)chain.get("count");if(!Boolean.TRUE.equals(chain.get("deviceProbe.exists"))||source<0||source>=count||(int)chain.get("deviceProbe.position")!=source||!Objects.equals(chain.get("deviceProbe.name"),cursor.get("cursorDevice.name")))throw new IllegalArgumentException("DEVICE_IDENTITY_MISMATCH");for(int i=0;i<CAPACITY;i++)if(!Objects.equals(chain.get("deviceProbe.equals."+PATH+"."+i),i==source))throw new IllegalArgumentException("DEVICE_IDENTITY_MISMATCH");}
+    static final class Operation {
+        final CommandEvidence.Frame getters=new CommandEvidence.Frame(new JsonObject());Map<String,Object> before,actual;String failure;boolean verified;
+        Operation(Graph g){try{before=actual=snapshot(g,getters);actual=snapshot(g,getters);if(!before.get("context").equals(actual.get("context")))throw new IllegalArgumentException("STALE_TARGET");verified=true;}catch(Exception e){String code=e.getMessage()==null?"":e.getMessage().split(":",2)[0];failure=getters.executed()==null?"GUARD_READ_UNKNOWN":code.matches("[A-Z_]+")?code:"BITWIG_API_ERROR";}}
+        Map<String,Object> result(){Map<String,Object> out=new LinkedHashMap<>();out.put("success",verified);out.put("verified",verified);out.put("executed",false);out.put("executionUnknown",false);out.put("guardExecutionUnknown",getters.executed()==null);out.put("state",verified?"OBSERVED_STATE_READ":failure);out.put("before",before);out.put("actual",actual);out.put("getterPasses",verified?2:0);out.put("audioVerified",false);out.put("undoVerified",false);out.put("persistentDeviceIdentitiesVerified",false);out.put("fullPluginStateVerified",false);out.put("parentPersistentIdKnown",false);out.put("verificationScope","complete_source_probe_sibling_chain_and_unique_source_equals_two_same_thread_frames");out.put("guardCallEvidence",((Map<?,?>)CommandEvidence.withReceipt(getters,Map.of())).get("nativeCallEvidence"));if(!verified)out.put("error",Map.of("code",failure,"message","Geschwisterkette ist nicht bestätigt.","solution","Quelle explizit neu binden und vollständiges beobachtetes Bankfenster prüfen; kein Schreiben ausgeführt."));return out;}
+    }
+}

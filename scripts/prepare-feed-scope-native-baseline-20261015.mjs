@@ -1,0 +1,15 @@
+import {readFile,writeFile} from 'node:fs/promises';import assert from 'node:assert/strict';
+let source=await readFile('scripts/native-test-batch-final-baseline-20261015.mjs','utf8');
+const replace=(old,next)=>{assert.equal(source.split(old).length,2,old.slice(0,90));source=source.replace(old,next);};
+replace("json('docs/TEST_BATCH_RUNTIME_INVENTORY_20261015.json')","json('docs/FEED_SCOPE_REPAIRED_BUILD_READBACK_20261015.json')");
+replace("json('docs/NATIVE_MIDI_EDIT_MOVE_CYCLE_20261015.json')","json('docs/NATIVE_FEED_SCOPE_MIDI_EDIT_MOVE_20261015.json')");
+replace('assert.equal(prior.session.unresolvedRequests,0);',`assert.equal(prior.session.unresolvedRequests,0);inventory.extensionInstanceId=prior.extensionInstanceId;const last=await json('docs/NATIVE_FEED_SCOPE_G5_G6_READS_20261015.json');assert.equal(last.status,'GROUPED_G5_G6_INDEPENDENT_READ_RESULTS_COLLECTED');assert.equal(last.unknown,false);assert.equal(last.session.unresolvedRequests,0);`);
+replace('docs/NATIVE_TEST_BATCH_BASELINE_20261015.json','docs/NATIVE_FEED_SCOPE_BASELINE_20261015.json');
+replace('docs/NATIVE_TEST_BATCH_G4_INDEPENDENT_READS_20261015.json','docs/NATIVE_FEED_SCOPE_G4_20261015.json');
+replace('OWN_POLYSYNTH_EQ_BOUND_DIRECT_PARAMETER_CACHES_READ','REPAIRED_BUILD_EXISTING_POLYSYNTH_EQ_BOUND_PARAMETER_CACHE_READ_SUBSET_VERIFIED');
+replace('docs/NATIVE_TEST_BATCH_G0_G1_20261015.json','docs/NATIVE_FEED_SCOPE_G0_G1_20261015.json');
+replace('GROUPED_G0_G1_SURVEY_COMPLETED','REPAIRED_BUILD_GROUPED_G0_G1_TARGETED_NATIVE_REGRESSION_COMPLETED');
+replace('assert.equal(h.state.projectName,r.expectedScope.project);','assert.equal(h.state.projectName,r.expectedScope.project);assert.equal(h.nativeSafety.quarantined,false);');
+replace('v?.executionUncertain===true||(write','v?.executionUncertain===true||v?.bindingContextReadEvidence?.executionUnknown===true||(write');
+replace("r.status='GROUPED_SURVEY_OWN_MIX_CLIP_NOTE_STOPPED_MUTED_DISARMED_BASELINE_VERIFIED';","r.status='REPAIRED_BUILD_OWN_MIX_CLIP_NOTE_STOPPED_MUTED_DISARMED_BASELINE_VERIFIED';");
+await writeFile('scripts/native-feed-scope-baseline-20261015.mjs',source,{flag:'wx'});console.log('PREPARED_NEW_BUILD_FINAL_OWN_FIXTURE_BASELINE');

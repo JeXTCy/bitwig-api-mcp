@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {readFile, writeFile, mkdir, cp} from 'node:fs/promises';
+import {execFileSync} from 'node:child_process';
+import {randomUUID, createHash} from 'node:crypto';
+import {resolve, join} from 'node:path';
+const root=resolve(import.meta.dirname,'..'), json=async p=>JSON.parse(await readFile(p,'utf8')), sha=b=>createHash('sha256').update(b).digest('hex');
+const base=await json(join(root,'docs/CACHE_INSTANCE_STAGED_RELEASE.json')), current=await json(join(root,'docs/CURRENT_RELEASE.json'));
+const protectedFiles=['docs/CURRENT_RELEASE.json','docs/BROWSER_BUDGET_STAGED_RELEASE.json','docs/DEBUG_STATE_STAGED_RELEASE.json','docs/CACHE_INSTANCE_STAGED_RELEASE.json'];
+for(const file of protectedFiles) execFileSync(process.execPath,['scripts/check-current-release.mjs',file],{cwd:root,stdio:'pipe'});
+assert.equal(sha(await readFile(current.extensionDestination)),current.archiveSha256);
+const directory=join(root,'release-candidates','native-event-origin-'+randomUUID()); await mkdir(directory);
+for(const dir of ['src','test','extension','scripts','docs']) await cp(join(base.releaseDirectory,dir),join(directory,dir),{recursive:true,errorOnExist:true});
+for(const file of ['README.md','package.json','package-lock.json','.gitignore','build.ps1','install.ps1','start-test.ps1','test-bitwig-mcp.ps1']) await cp(join(base.releaseDirectory,file),join(directory,file),{errorOnExist:true});
+await mkdir(join(directory,'build')); await mkdir(join(directory,'logs')); await cp(join(base.releaseDirectory,'build/gson-2.13.2.jar'),join(directory,'build/gson-2.13.2.jar'));
+const protectedEvidence=[]; for(const path of protectedFiles) protectedEvidence.push({path,sha256:sha(await readFile(join(root,path)))});
+const record={timestamp:new Date().toISOString(),status:'NATIVE_EVENT_ORIGIN_CANDIDATE_PREPARED',directory,baseDirectory:base.releaseDirectory,baseBuildId:base.buildId,protectedEvidence,installedBeforeSha256:current.archiveSha256,candidateInstalled:false,nativeBitwigVerified:false,fullGoalComplete:false};
+await writeFile(join(root,'docs/NATIVE_EVENT_ORIGIN_PREPARATION.json'),JSON.stringify(record,null,2)+'\n',{flag:'wx'}); console.log(JSON.stringify(record));

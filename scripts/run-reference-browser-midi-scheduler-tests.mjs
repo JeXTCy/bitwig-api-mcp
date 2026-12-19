@@ -1,0 +1,15 @@
+import {spawn} from 'node:child_process';
+import {readFile,writeFile,mkdir} from 'node:fs/promises';
+import {join,resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+const root=resolve(import.meta.dirname,'..'),reference=join(root,'research/beat-twin'),docs=join(root,'docs');
+const tests=['packages/core/test/midi.test.ts','packages/audio-tone/test/scheduler.test.ts','packages/audio-tone/test/live-scheduler.test.ts'];
+const suffix=process.argv[2]??'';if(!/^(?:-[a-z0-9-]+)?$/.test(suffix))throw Error('INVALID_REFERENCE_RUN_SUFFIX');
+const log=join(docs,'BEAT_TWIN_BROWSER_MIDI_SCHEDULER_REFERENCE_TESTS_20261012'+suffix+'.log'),imports=join(docs,'BEAT_TWIN_BROWSER_MIDI_SCHEDULER_SOURCE_IMPORTS_20261012'+suffix+'.jsonl');await writeFile(log,'',{flag:'wx'});await writeFile(imports,'',{flag:'wx'});
+const env=Object.fromEntries(['Path','PATH','SystemRoot','WINDIR','TEMP','TMP'].filter(k=>process.env[k]).map(k=>[k,process.env[k]]));env.BT_REFERENCE_SOURCE_EVIDENCE=imports;
+const args=['--import',pathToFileURL(join(root,'scripts/reference-gateway-source-loader.mjs')).href,'--experimental-strip-types','--test','--test-isolation=none','--test-reporter=tap',...tests];
+let output='';const child=spawn(process.execPath,args,{cwd:reference,env,stdio:['ignore','pipe','pipe'],windowsHide:true});for(const stream of [child.stdout,child.stderr])stream.on('data',chunk=>{output+=chunk.toString();});
+const code=await new Promise((ok,no)=>{child.once('error',no);child.once('close',ok);});
+output=output.replace(/\b(?:btp_|btc_)[a-zA-Z0-9_-]+/g,'[synthetic-token-redacted]');await writeFile(log,output);
+const names=[...output.matchAll(/^ok \d+ - (.+)$/gm)].map(m=>m[1]),summary={status:code===0?'REFERENCE_BROWSER_MIDI_SCHEDULER_SOURCE_TEST_PASS':'REFERENCE_BROWSER_MIDI_SCHEDULER_SOURCE_TEST_FAILED',exitCode:code,tests:tests.length,passed:Number(output.match(/# pass (\d+)/)?.[1]??0),failed:Number(output.match(/# fail (\d+)/)?.[1]??0),uniqueTopLevelPassedNames:new Set(names).size,topLevelPassedNames:names,sourceTests:tests,log,sourceImportsEvidence:imports,sourceLoader:true,standardPackageBuildPerformed:false,referenceCheckoutModified:false,nativeBitwigContactAllowed:false,paidProviderContactAllowed:false,environmentSecretsInherited:false,networkScope:'own_process_loopback_listeners_only'};
+await writeFile(join(docs,'BEAT_TWIN_BROWSER_MIDI_SCHEDULER_REFERENCE_TESTS_20261012'+suffix+'.json'),JSON.stringify(summary,null,2)+'\n');console.log(JSON.stringify({...summary,topLevelPassedNames:undefined}));if(code!==0)process.exitCode=1;

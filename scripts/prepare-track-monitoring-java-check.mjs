@@ -1,0 +1,2 @@
+import {readFile,writeFile} from 'node:fs/promises';
+const source=await readFile(new URL('./check-modulation-sampling-java.ps1',import.meta.url),'utf8');await writeFile(new URL('./check-track-monitoring-java.ps1',import.meta.url),source.replaceAll('modulation-sampling','track-monitoring').replaceAll('ParameterModulationSamplesTest','TrackMonitoringStateTest').replaceAll('Modulations-Java','Track-Monitoring-Java'));console.log('TRACK_MONITORING_JAVA_CHECK_PREPARED');

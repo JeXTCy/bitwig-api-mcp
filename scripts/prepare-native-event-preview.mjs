@@ -1,0 +1,26 @@
+import {readFile,writeFile,mkdir,copyFile,stat} from 'node:fs/promises';
+import {createHash,randomUUID} from 'node:crypto';
+const source='extension/src/main/java/de/jextcy/bitwigmcp/Extension.java',base=await readFile(source,'utf8');
+let text=base;
+function replace(before,after){if(text.split(before).length!==2)throw Error('Native-Ereignisanker fehlt oder ist mehrdeutig.');text=text.replace(before,after);}
+replace('final SceneSelections sceneSelections=new SceneSelections();','final SceneSelections sceneSelections=new SceneSelections();\n    final NativeEvents nativeEvents=new NativeEvents(graph);');
+replace('String buildId="UNKNOWN";','String buildId="UNKNOWN";\n    Object eventConnection;');
+replace('selections.register(graph,host,tracks,(Channel)graph.nodes.get("master"));','selections.register(graph,host,tracks,(Channel)graph.nodes.get("master"));\n        nativeEvents.installSelected(host);');
+replace('parameters=observeParameters(graph,path,device);boundDirect.put(path,parameters);','parameters=observeParameters(graph,path,device,(id,p,ids)->nativeEvents.direct(path,id,p,ids));boundDirect.put(path,parameters);');
+replace('static Map<String,Map<String,Object>> observeParameters(Graph graph,String path,Device device){','static Map<String,Map<String,Object>> observeParameters(Graph graph,String path,Device device){return observeParameters(graph,path,device,(id,p,ids)->{});}\n    interface DirectEventCallback {void observed(String id,Map<String,Object> parameter,Collection<String> ids);}\n    static Map<String,Map<String,Object>> observeParameters(Graph graph,String path,Device device,DirectEventCallback callback){');
+replace('p.put("observedAt",System.currentTimeMillis());});','p.put("observedAt",System.currentTimeMillis());callback.observed(id,p,seenIds[0]==null?List.of():Arrays.asList(seenIds[0]));});');
+replace('"data",graph.value(path,"normalized")),false);emitted++;','"data",ScopedEvents.value(graph,path)),true);emitted++;');
+replace('"data",Map.of("updates",updates,"readAt",now)),false);lastSelectionEvents=now;','"data",nativeEvents.selection(updates)),true);lastSelectionEvents=now;');
+replace('if(now-lastState>=1000) {','try {\n                List<Map<String,Object>> directEvents=nativeEvents.drain(32);Map<String,Object> gap=nativeEvents.gapMessage();if(gap!=null)network.emit(gap,true);for(Map<String,Object> event:directEvents)network.emit(event,true);\n                if(now-lastEvents<50)network.emit(Map.of("event","device.selection_changed","data",nativeEvents.selectedDevice()),true);\n            }catch(IllegalArgumentException ignored){}\n            if(now-lastState>=1000) {');
+replace('if(network.client==null&&pending!=null)pending=null;','if(network.client==null&&pending!=null)pending=null;\n            if(network.client!=eventConnection){eventConnection=network.client;nativeEvents.reset();if(eventConnection!=null){nativeEvents.reseed();graph.changed.addAll(nativeEvents.valueBindings());selections.changed.addAll(selections.observations.keySet());}}');
+replace('if(now-lastEvents>=100){int emitted=0;','if(graph.eventObservationGap){graph.eventObservationGap=false;nativeEvents.reset();nativeEvents.reseed();graph.changed.clear();graph.changed.addAll(nativeEvents.valueBindings());selections.changed.addAll(selections.observations.keySet());}\n            if(now-lastEvents>=100){int emitted=0;');
+const dir='build/native-event-preview-'+randomUUID();await mkdir(dir,{recursive:true});
+for(const file of ['ScopedEvents.java','NativeEvents.java','ScopedEventsTest.java','NativeEventsTest.java'])await copyFile('drafts/realtime-events/'+file,dir+'/'+file);
+await writeFile(dir+'/Extension.java',text);
+const graphBase=await readFile('extension/src/main/java/de/jextcy/bitwigmcp/Graph.java','utf8');
+const graphAnchor='if(changed.size()<2048)changed.add(path);';if(graphBase.split(graphAnchor).length!==2)throw Error('Einmaliger Graph-Queue-Anker fehlt.');
+const graphPreview=graphBase.replace('boolean trackNoteBindingInvalidated;','boolean trackNoteBindingInvalidated;\n    boolean eventObservationGap;').replace(graphAnchor,'if(changed.contains(path)||changed.size()<2048)changed.add(path);else eventObservationGap=true;');
+await writeFile(dir+'/Graph.java',graphPreview);
+const sha=s=>createHash('sha256').update(s).digest('hex');
+const report={timestamp:new Date().toISOString(),status:'NATIVE_EVENT_PREVIEW_PREPARED_NOT_COMPILED',directory:dir,originalExtensionSha256:sha(base),previewExtensionSha256:sha(text),originalGraphSha256:sha(graphBase),previewGraphSha256:sha(graphPreview),productionSourceChanged:false,productionArchiveChanged:false,liveBitwigVerified:false,remaining:['Final combined published-source integration','Actual build/install and all14 native transition acceptance','Audio/load/long-run and full project event coverage']};
+await writeFile('docs/NATIVE_EVENT_PREVIEW_PREPARATION.json',JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report));

@@ -1,0 +1,15 @@
+// Real temporary review/files and installed archive hashes; explicit OS/consent
+// fixtures. No current host contact, real OS query, approval or native evidence.
+import {mkdtemp,realpath,writeFile} from 'node:fs/promises';import {tmpdir} from 'node:os';import {resolve} from 'node:path';
+import {createBoundHostEnvironmentVerifier} from '../src/opencode-host-environment.mjs';
+import {mockedAuthorization} from './opencode-host-binding-fixture.mjs';
+import {readRuntimeBinding,digest} from '../drafts/launcher-four-note-post-runtime-20261021/execution/files.mjs';
+import {nativeBuildId,projectName} from '../drafts/launcher-four-note-post-runtime-20261021/runtime/policy.mjs';
+
+export async function environmentFixture(){
+ const directory=await mkdtemp(resolve(await realpath(tmpdir()),'opencode-host-environment-offline-')),parent=await readRuntimeBinding('b469c4272010e71ea1c9b110d5b2ece86ef81a81bc0ae8738277046a71a11077'),source=resolve(directory,'source.txt'),protectedFile=resolve(directory,'protected.txt'),project=resolve(directory,'EXPLICIT MOCK PROJECT.txt'),files=Object.fromEntries(['binding','review','nodeManifest','approval'].map(k=>[k,resolve(directory,k+'.json')]));
+ for(const path of [source,protectedFile,project])await writeFile(path,'EXPLICIT OFFLINE FIXTURE\n',{flag:'wx'});const hash=digest(Buffer.from('EXPLICIT OFFLINE FIXTURE\n')),a=mockedAuthorization(),review={...a.review,candidateArchive:parent.review.candidateArchive,fallback:parent.review.fallback,installedArchive:parent.review.installedArchive,protectedFiles:[{path:protectedFile,sha256:hash}],baseline:{file:project,sha256:hash}},reviewBytes=Buffer.from(JSON.stringify(review)),nodeBytes=Buffer.from(JSON.stringify({offlineFixture:true})),binding={files:[{path:source,sha256:hash}],reviewPlanSha256:digest(reviewBytes),nodeManifestSha256:digest(nodeBytes)},bindingBytes=Buffer.from(JSON.stringify(binding)),bindings={harnessManifestSha256:digest(bindingBytes),reviewPlanSha256:digest(reviewBytes),nodeManifestSha256:digest(nodeBytes)},context={review,binding,bindings,approval:{...a.approval,...bindings}};
+ await writeFile(files.binding,bindingBytes,{flag:'wx'});await writeFile(files.review,reviewBytes,{flag:'wx'});await writeFile(files.nodeManifest,nodeBytes,{flag:'wx'});await writeFile(files.approval,JSON.stringify(context.approval),{flag:'wx'});
+ const startedAt=new Date(Date.now()-1000).toISOString(),host={pid:88888,processStartedAt:startedAt,bitwigPid:99999,bitwigStartedAt:startedAt,candidateBuildId:nativeBuildId,...bindings},target={file:project,sha256:hash,expectedProjectName:projectName},snapshot={observedAt:new Date().toISOString(),processes:[{name:'node.exe',pid:88888,startedAt},{name:'BitwigStudioApp.exe',pid:99999,startedAt,windowTitle:'Bitwig Studio - '+projectName}],listeners:[{LocalPort:8875,OwningProcess:88888},{LocalPort:8876,OwningProcess:99999}]};let snapshots=0;
+ const verify=createBoundHostEnvironmentVerifier({context,host,target,files,readSnapshot:async()=>{snapshots++;snapshot.observedAt=new Date().toISOString();return snapshot;}});return{verify,source,protectedFile,project,files,context,host,target,snapshot,snapshots:()=>snapshots};
+}

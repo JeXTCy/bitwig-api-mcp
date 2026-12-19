@@ -1,0 +1,21 @@
+import {readFile,writeFile} from 'node:fs/promises';
+import assert from 'node:assert/strict';
+let source=await readFile('scripts/native-test-batch-g0-g1-20261015.mjs','utf8');
+const replace=(old,next)=>{assert.equal(source.split(old).length,2,'Expected exactly one preparation anchor: '+old.slice(0,90));source=source.replace(old,next);};
+replace("json('docs/TEST_BATCH_RUNTIME_INVENTORY_20261015.json')","json('docs/FEED_SCOPE_REPAIRED_BUILD_READBACK_20261015.json')");
+replace("json('docs/NATIVE_MIDI_EDIT_MOVE_CYCLE_20261015.json')","json('docs/NATIVE_FEED_SCOPE_REOPENED_20261015.json')");
+replace('assert.equal(prior.pendingIndependentWriteCheck,null);','assert.equal(prior.exactFileAndTestedCellsReopenVerified,true);inventory.extensionInstanceId=prior.extensionInstanceId;inventory.tools=inventory.toolContracts;');
+replace("docs/NATIVE_TEST_BATCH_G0_G1_20261015.json","docs/NATIVE_FEED_SCOPE_G0_G1_20261015.json");
+replace('assert.equal(h.state.projectName,r.expectedScope.project);','assert.equal(h.state.projectName,r.expectedScope.project);assert.equal(h.nativeSafety.quarantined,false);');
+replace('v?.executionUncertain===true||(write','v?.executionUncertain===true||v?.bindingContextReadEvidence?.executionUnknown===true||(write');
+replace('assert.deepEqual((await client.listTools()).tools,inventory.tools);','assert.deepEqual(JSON.parse(JSON.stringify((await client.listTools()).tools)),inventory.tools);');
+replace("await sample('G1','bounded_track_tree','bitwig_list_track_tree',{maxDepth:4,maxNodes:64});",'/* Unchanged costly full track-tree path already surveyed on 1ef; not repeated for this targeted fix regression. */');
+replace(" const cases=[[",` await writeGuard();r.armBefore=await read('cursorTrack.arm');if(r.armBefore===true){
+ const a=await call('bitwig_set_track_property',{track:{id:r.trackId},property:'arm',value:false,confirm:true},true);
+ assert.equal(a.success,true,a.error?.code);assert.equal(a.verified,true,a.error?.code);assert.equal(await read('cursorTrack.arm'),false);assert.equal(await read('cursorTrack.arm'),false);
+ r.pendingIndependentWriteCheck=null;r.cases.push({group:'G1',id:'own_test_auto_arm_disarm',status:a.executed===true?'PASS_PARTIAL':'NOOP_NOT_A_WRITE',actionIndex:r.actions.length-3,independentTwoReadsVerified:true});await save();}else assert.equal(r.armBefore,false);
+ const cases=[[`);
+replace("const original=await read('cursorTrack.'+property);","assert.equal(await read('cursorTrack.arm'),false);const original=await read('cursorTrack.'+property);");
+replace("r.status='GROUPED_G0_G1_SURVEY_COMPLETED';","r.status='REPAIRED_BUILD_GROUPED_G0_G1_TARGETED_NATIVE_REGRESSION_COMPLETED';");
+await writeFile('scripts/native-feed-scope-g0-g1-20261015.mjs',source,{flag:'wx'});
+console.log('PREPARED_G0_G1_NEW_BUILD_AND_NEW_INSTANCE_NO_NATIVE_CALLS');

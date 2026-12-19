@@ -1,0 +1,2 @@
+import {readFile,writeFile} from 'node:fs/promises';import assert from 'node:assert/strict';
+const path=new URL('./prepare-track-monitoring-verifiers.mjs',import.meta.url),s=await readFile(path,'utf8'),from='s=s.replace(old,"';assert.equal(s.split(from).length,2);await writeFile(path,s.replace(from,'s=s.replace(old,()=>"'));console.log('TRACK_MONITORING_VERIFIER_LITERAL_DOLLAR_REPLACEMENT_FIXED');

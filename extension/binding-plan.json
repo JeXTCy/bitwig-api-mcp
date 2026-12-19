@@ -1,0 +1,32 @@
+{
+  "description": "Optional, explicit init-time factories. Edit locally and rebuild; never supplied by MCP requests.",
+  "bindings": [
+    {
+      "path": "masterDevices",
+      "parent": "master",
+      "method": "createDeviceBank",
+      "args": [
+        16
+      ],
+      "depth": 3
+    },
+    {
+      "path": "cursorSiblings",
+      "parent": "cursorDevice",
+      "method": "createSiblingsDeviceBank",
+      "args": [
+        16
+      ],
+      "depth": 3
+    },
+    {
+      "path": "markers",
+      "parent": "arranger",
+      "method": "createCueMarkerBank",
+      "args": [
+        16
+      ],
+      "depth": 3
+    }
+  ]
+}

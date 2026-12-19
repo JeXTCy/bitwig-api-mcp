@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';import {readFile,writeFile} from 'node:fs/promises';
+let s=await readFile('scripts/source-only-g4-g5-owned-group-20261018.mjs','utf8');function rep(a,b){assert.ok(s.includes(a),a.slice(0,100));s=s.replace(a,b);}
+rep("const suffix='_SOURCE_ONLY';","const suffix='_EXISTING_SOURCE_READ';");
+rep(" if(q.op==='targetTrack')"," assert.ok(!['targetTrack','bindNoteCursor','set'].includes(q.op),'READ_ONLY_GROUP_FORBIDS_NAVIGATION_AND_SETTERS');\n if(q.op==='capabilities'){return;}\n if(q.op==='projectIdentity'||q.op==='launcherActivity')return;\n if(q.op==='sessionSnapshot'){assert.ok(['tracks.','tracks.2.','master.','transport.','arranger.','arrangerClip.'].includes(q.path));assert.equal(q.limit,256);return;}\n if(q.op==='trackMonitoring'){assert.equal(q.action,'state');return;}\n if(q.op==='sendBankState'||q.op==='meters'){assert.equal(q.path,'tracks.2');assert.equal(q.expectedChannelId,sourceTrackId);return;}\n if(q.op==='targetTrack')");
+rep("overrides=new Map(source.sourceDelta.changed.map(f=>[f.path,f.sha256]));for(const f of base.sourceFiles)","overrides=new Map(source.sourceDelta.changed.map(f=>[f.path,f.sha256]));const pending=await json('docs/LAUNCHER_DEFAULTS_DIAGNOSTIC_PATCH_VERIFIED_20261018.json');assert.equal(pending.extensionInstalled,false);for(const f of pending.changes)overrides.set(f.path,f.sha256);for(const f of base.sourceFiles)");
+rep("maximumClipBindings:1,maximumOwnDisarms:1","maximumClipBindings:0,maximumOwnDisarms:0");
+rep("classifyNativeReceipt(v,{write:kind==='disarm'})","classifyNativeReceipt(name==='bitwig_get_capabilities'?v.runtime:v,{write:kind==='disarm'})");
+const start=s.indexOf("  await guards();await call('bitwig_bind_note_clip'"),end=s.indexOf("  await proofs('final_preservation')",start);assert.ok(start>0&&end>start);
+s=s.slice(0,start)+`  assert.equal(await read('cursorTrack.channelId'),sourceTrackId);assert.equal(await read('launcherSelection.track.channelId'),sourceTrackId);sourceBound=true;sourceNotes=await sample('selection');r.sourceOriginalNotes=sourceNotes;const previous=await json('docs/G2_G4_G5_OWNED_GROUP_SOURCE_ONLY_20261018.json');sameNotes(sourceNotes,previous.sourceOriginalNotes);r.continuationOfVerifiedScope='docs/SOURCE_ONLY_G4_G5_VERIFIED_20261018.json';await proofs('existing_source_baseline');
+  await testCase('G0','bitwig_get_capabilities',{area:'Track',offset:0,limit:10,bindings:{prefix:'tracks.2',offset:0,limit:8}});
+  await testCase('G1','bitwig_list_tracks',{});
+  await testCase('G1','bitwig_get_track',{track:{id:sourceTrackId}});
+  await testCase('G1','bitwig_get_mixer_state',{});
+  await proofs('track_mixer_reads');
+  await testCase('G6','bitwig_get_arranger_state',{});
+  await testCase('G5','bitwig_get_track_monitoring',{});
+  await testCase('G5','bitwig_get_send_bank',{request:{path:'tracks.2',expectedChannelId:sourceTrackId}});
+  await proofs('arranger_monitor_send_reads');
+  await testCase('G2','bitwig_get_launcher_activity',{});
+  await proofs('launcher_reader_known_result');
+  await testCase('G1','bitwig_get_track_meters',{track:{id:sourceTrackId}});
+`+s.slice(end);
+s=s.replaceAll('SOURCE_ONLY_G4_G5','EXISTING_SOURCE_READ').replaceAll('g2-g4-g5-owned-group','existing-source-read-group');
+await writeFile('scripts/existing-source-read-group-20261018.mjs',s,{flag:'wx'});console.log('Prepared existing-scope group: 9 public read cases, zero navigation/setters; old loaded Java and pending diagnostics explicitly separate.');

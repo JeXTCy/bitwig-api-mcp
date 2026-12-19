@@ -1,0 +1,10 @@
+import {readFile,writeFile} from 'node:fs/promises';
+let s=await readFile('scripts/audit-native-value-registry.mjs','utf8');
+s=s.replace('95354bf1b799b47ca73999f1552d7daab9ecf541a44d2d13505920a25f3addb6','f40927a561689c66d7684f66e8eac0007e72c258a2632e1ebf783d715b6dc369')
+.replace("'docs/NATIVE_VALUE_REGISTRY_AUDIT.json'","'docs/SEND_VALUE_NATIVE_REGISTRY_AUDIT.json'")
+.replace("const before=await health(),instance=before.state?.extensionInstanceId;", "const final=await json('docs/SEND_VALUE_INSTALLED_FINAL_READBACK.json'),preserve=await json('docs/SEND_VALUE_NATIVE_PRESERVATION.json');assert.equal(final.baselineVerified,true);assert.equal(sha(await readFile(preserve.projectFile)),preserve.afterSha256);const before=await health(),instance=before.state?.extensionInstanceId;assert.equal(instance,final.extensionInstanceId);")
+.replace("const call=async(name,args)=>{scope(await health());return (await owned.client.callTool({name,arguments:args})).structuredContent;};", "const call=async(name,args)=>{for(let n=0;n<21;n++){const h=await health();scope(h);if(h.pendingCommands===0&&h.state.pendingCommands===0)return(await owned.client.callTool({name,arguments:args},undefined,{timeout:30000})).structuredContent;await new Promise(r=>setTimeout(r,100));}throw Error('PENDING_DID_NOT_CLEAR');};")
+.replace('report.projectRootId=rootId;', 'report.projectRootId=rootId;assert.equal(rootId,final.projectRootId);assert.equal((await call(\'bitwig_api_read\',{path:\'project.isModified\'})).value,false);')
+.replace("if(r.coverage.nextOffset===null)", "await writeFile(output,JSON.stringify(report,null,2)+'\\n');if(page%8===0)console.log(JSON.stringify({pass:pass+1,page,offset,total}));assert.equal(await identity(),rootId);if(r.coverage.nextOffset===null)")
+.replace('report.everyRegisteredPathReadTwice=true;', "assert.equal(sha(await readFile(preserve.projectFile)),preserve.afterSha256);report.projectFileUnchanged=true;report.everyRegisteredPathReadTwice=true;");
+await writeFile('scripts/audit-send-value-native-registry.mjs',s,{flag:'wx'});

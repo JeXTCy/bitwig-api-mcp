@@ -1,0 +1,14 @@
+import {readFile,writeFile,mkdir,copyFile,stat} from 'node:fs/promises';
+import {constants} from 'node:fs';import {resolve} from 'node:path';import {createHash} from 'node:crypto';import assert from 'node:assert/strict';
+const sha=b=>createHash('sha256').update(b).digest('hex'),json=async p=>JSON.parse(await readFile(p,'utf8'));
+const c=await json('docs/STATUS_WIRE_CLUSTER_CURRENT_CHECKPOINT_20261016.json');
+assert.equal(c.currentScopeHeld,false);assert.equal(c.testScopeClosedByAuthorization,true);assert.equal(c.hostRunning,false);
+for(const f of [c.ownTestFile,c.sourceBackup])assert.equal(sha(await readFile(f.path)),f.sha256);
+assert.equal(sha(await readFile(c.installed)),c.archiveSha256);
+const name='MCP TEST Remaining Read Survey 20261016',dir=resolve('logs/native-priority-TEST-20261014/'+name),file=dir+'/'+name+'.bwproject';
+const markerSource=resolve('logs/native-priority-TEST-20261014/MCP TEST Context Regression 20261016/.bitwig-project');assert.equal((await stat(markerSource)).size,0);
+await mkdir(dir);await copyFile(c.sourceBackup.path,file,constants.COPYFILE_EXCL);await copyFile(markerSource,dir+'/.bitwig-project',constants.COPYFILE_EXCL);
+assert.equal(sha(await readFile(file)),c.sourceBackup.sha256);
+const p={timestamp:new Date().toISOString(),status:'NEW_DISTINCT_OWN_FILE_FROM_VERIFIED_PREUNKNOWN_BACKUP_PREPARED_NOT_OPENED',buildId:c.candidateBuildId,archiveSha256:c.archiveSha256,installedPath:c.installed,expectedProject:name,expectedRootId:c.expectedScope.projectRootId,file:{path:file,sha256:c.sourceBackup.sha256,bytes:(await stat(file)).size},sourceBackup:c.sourceBackup,sourceTrackId:'4435a693-a1b4-4811-b5c8-62a69b7cadbf',secondaryTrackId:'6a911f30-5229-4dff-9793-3a26addc3a97',oldHeldInstanceId:c.testedInstanceId,oldPostFailureInstanceId:'c3c3344d-d30d-4abc-a9c5-744cf4947742',new1InstanceBeforeOpen:c.loadedInstanceId,oldHeldFile:c.ownTestFile.path,oldScopeClosedReceipt:c.heldScopeResolution,isolation:{newDistinctProjectFile:true,sourceIsIndependentlyVerifiedSavedBackup:true,persistedRootAndTrackIdsPreservedByFileCopy:true,oldHeldFileWillNotReopen:true,newNativeInstanceRequired:true,noUnknownWritesReplayed:true},nativeCalls:0,semanticWrites:0,fullBuilds:0,extensionSwaps:0,bitwigRestarts:0,new1MustStayOpen:true,fullGoalComplete:false,secondBrainSynced:false};
+await writeFile('docs/REMAINING_READ_SURVEY_READY_SCOPE_20261016.json',JSON.stringify(p,null,2)+'\n',{flag:'wx'});
+console.log(JSON.stringify({status:p.status,file,sha256:p.file.sha256,project:name}));

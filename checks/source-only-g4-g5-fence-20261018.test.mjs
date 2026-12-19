@@ -1,0 +1,9 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {createOwnedGroupFence,sourceTrackId,secondaryTrackId} from '../scripts/source-only-g4-g5-owned-group-20261018.mjs';
+test('source-only fence admits the recorded successful source preparation and exactly one own disarm',async()=>{
+ const{readNativeReceiptLog}=await import('../scripts/native-receipt-sink.mjs');const r=await readNativeReceiptLog('docs/G2_G4_G5_OWNED_GROUP_BRIDGE_CORRECTED_20261018.ndjson');const start=r.receipts.findIndex(n=>n.request.op==='targetTrack'&&n.request.trackId===sourceTrackId),end=r.receipts.findIndex((n,i)=>i>start&&n.request.op==='bindNoteCursor');assert.ok(start>=0&&end>start);const f=createOwnedGroupFence();for(const n of r.receipts.slice(start,end+1)){f.before(n.request);f.after(n.result);}assert.equal(f.state.bindings,1);assert.equal(f.state.targets,1);f.before({op:'set',path:'tracks.2.arm',value:false,expectedCurrent:true,preconditions:[{path:'tracks.2.arm',value:true}]});assert.throws(()=>f.before({op:'targetTrack',trackId:sourceTrackId}));assert.throws(()=>f.before({op:'set',path:'tracks.2.arm',value:false,expectedCurrent:true,preconditions:[{path:'tracks.2.arm',value:true}]}));
+});
+test('cross-track binding, musical writes and parameter reset writes remain excluded',()=>{
+ for(const q of[{op:'targetTrack',trackId:secondaryTrackId},{op:'set',path:'tracks.3.arm',value:false},{op:'editNotes'},{op:'parameterReset',action:'reset',path:'devices.0.remote.0'},{op:'cursorDeviceControls',action:'pin'},{op:'invoke',method:'play'}])assert.throws(()=>createOwnedGroupFence().before(q));
+});
+test('read family plus unknown latch',()=>{const f=createOwnedGroupFence();for(const q of[{op:'parameterReset',action:'state',path:'devices.0.remote.0'},{op:'cursorDeviceControls',action:'state'},{op:'boundParameters',path:'cursorDevice'}])f.before(q);f.after({executed:null});assert.throws(()=>f.before({op:'read',path:'application.projectName'}));});

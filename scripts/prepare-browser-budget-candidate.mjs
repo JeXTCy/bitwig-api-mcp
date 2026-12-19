@@ -1,0 +1,14 @@
+import {readFile,writeFile,mkdir,cp,copyFile} from 'node:fs/promises';
+import {execFileSync} from 'node:child_process';
+import {randomUUID,createHash} from 'node:crypto';
+import {join,resolve} from 'node:path';
+const root=resolve(import.meta.dirname,'..'),sha=b=>createHash('sha256').update(b).digest('hex');
+execFileSync(process.execPath,[join(root,'scripts/check-current-release.mjs')],{stdio:'pipe'});
+const manifestBytes=await readFile(join(root,'docs/CURRENT_RELEASE.json')),base=JSON.parse(manifestBytes);
+const directory=join(root,'release-candidates','browser-budget-'+randomUUID());await mkdir(directory);
+for(const n of ['src','test','extension','scripts','docs'])await cp(join(base.releaseDirectory,n),join(directory,n),{recursive:true});
+for(const n of ['README.md','package.json','package-lock.json','.gitignore','build.ps1','install.ps1','start-test.ps1','test-bitwig-mcp.ps1'])await copyFile(join(base.releaseDirectory,n),join(directory,n));
+await mkdir(join(directory,'build'));await mkdir(join(directory,'logs'));await copyFile(join(base.releaseDirectory,'build/gson-2.13.2.jar'),join(directory,'build/gson-2.13.2.jar'));
+await copyFile(join(root,'drafts/protocol-audit/logger.mjs'),join(directory,'src/error-contract-logger.mjs'));
+const report={timestamp:new Date().toISOString(),status:'BROWSER_BUDGET_CANDIDATE_PREPARED',directory,baseDirectory:base.releaseDirectory,baseBuildId:base.buildId,baseArchiveSha256:base.archiveSha256,baseManifestSha256:sha(manifestBytes),candidateInstalled:false,liveCandidateVerified:false};
+await writeFile(join(root,'docs/BROWSER_BUDGET_CANDIDATE_PREPARATION.json'),JSON.stringify(report,null,2)+'\n',{flag:'wx'});console.log(JSON.stringify(report));

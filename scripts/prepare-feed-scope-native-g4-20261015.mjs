@@ -1,0 +1,11 @@
+import {readFile,writeFile} from 'node:fs/promises';import assert from 'node:assert/strict';
+let source=await readFile('scripts/native-test-batch-g4-independent-reads-20261015.mjs','utf8');
+const replace=(old,next)=>{assert.equal(source.split(old).length,2,old.slice(0,90));source=source.replace(old,next);};
+replace('docs/NATIVE_TEST_BATCH_G0_G1_20261015.json','docs/NATIVE_FEED_SCOPE_G0_G1_20261015.json');
+replace('docs/NATIVE_TEST_BATCH_G4_INDEPENDENT_READS_20261015.json','docs/NATIVE_FEED_SCOPE_G4_20261015.json');
+replace('docs/NATIVE_TEST_BATCH_G4_READS_20261015.json','docs/NATIVE_FEED_SCOPE_SSE_20261015.json');
+replace('assert.equal(earlier.unknown,false);',"assert.equal(earlier.status,'REPAIRED_PRODUCTION_SSE_INVENTORY_AND_UNSUBSCRIBE_IDLE_NATIVE_SUBSET_PASS');assert.equal(earlier.extensionInstanceId,prior.extensionInstanceId);assert.equal(earlier.unknown,false);");
+replace('assert.equal(h.state.projectName,r.expectedScope.project);','assert.equal(h.state.projectName,r.expectedScope.project);assert.equal(h.nativeSafety.quarantined,false);');
+replace('v?.executionUncertain===true;','v?.executionUncertain===true||v?.bindingContextReadEvidence?.executionUnknown===true;');
+replace("r.status='OWN_POLYSYNTH_EQ_BOUND_DIRECT_PARAMETER_CACHES_READ';","r.status='REPAIRED_BUILD_EXISTING_POLYSYNTH_EQ_BOUND_PARAMETER_CACHE_READ_SUBSET_VERIFIED';");
+await writeFile('scripts/native-feed-scope-g4-20261015.mjs',source,{flag:'wx'});console.log('PREPARED_EXISTING_BOUND_DEVICE_READS_ENUM_BANK_RISK_PATH_EXCLUDED');

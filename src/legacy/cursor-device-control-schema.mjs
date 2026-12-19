@@ -1,0 +1,10 @@
+import {z} from 'zod';
+const base={context:z.string().min(1).max(32768),confirm:z.literal(true),dryRun:z.boolean().default(false)};
+const boolean={...base,expectedCurrent:z.boolean(),value:z.boolean()};
+export const cursorDeviceStateSchema={};
+export const cursorDeviceEnabledSchema={...boolean,allowUnverifiedAudibleImpact:z.literal(true)};
+export const cursorDeviceViewSchema={...boolean,property:z.enum(['window','expanded']),acknowledgeViewChange:z.literal(true)};
+export const cursorDeviceNavigateSchema={...base,direction:z.enum(['next','previous','first','last']),expectedPosition:z.number().int().min(0).max(2147483647),expectedName:z.string().min(1).max(1024),acknowledgeCursorRetarget:z.literal(true)};
+export const cursorDeviceBrowseSchema={...base,prepareDeviceCommit:z.literal(true).optional(),extendedDeviceChain:z.literal(true).optional(),nestedDeviceChain:z.literal(true).optional(),placement:z.enum(['before','after','replace']),acknowledgeBrowserTarget:z.literal(true),allowUnverifiedAudibleImpact:z.literal(true)};
+const example={context:'FROM_FRESH_CURSOR_DEVICE_STATE',confirm:true,dryRun:true};
+export const cursorDeviceControlExamples=[['bitwig_get_cursor_device_state',{}],['bitwig_set_cursor_device_enabled',{...example,expectedCurrent:true,value:false,allowUnverifiedAudibleImpact:true}],['bitwig_set_cursor_device_view',{...example,property:'expanded',expectedCurrent:false,value:true,acknowledgeViewChange:true}],['bitwig_navigate_device_cursor',{...example,direction:'next',expectedPosition:1,expectedName:'FROM_DEVICE_INVENTORY',acknowledgeCursorRetarget:true}],['bitwig_open_cursor_device_browser',{...example,placement:'before',acknowledgeBrowserTarget:true,allowUnverifiedAudibleImpact:true}]];

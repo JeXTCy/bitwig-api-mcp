@@ -1,0 +1,11 @@
+import {readFile,writeFile} from 'node:fs/promises';
+import {join,resolve} from 'node:path';
+import {createHash} from 'node:crypto';
+import {pathToFileURL} from 'node:url';
+import assert from 'node:assert/strict';
+const root=resolve(import.meta.dirname,'..'),dev=join(root,'release-candidates/note-preflight-evidence-20261010'),sha=b=>createHash('sha256').update(b).digest('hex');
+const original=JSON.parse(await readFile(join(root,'docs/MASTER_RECORDING_NEXT_API_20261012.json'),'utf8')),inventory=JSON.parse(await readFile(join(dev,'docs/api-inventory.json'),'utf8')),prior=JSON.parse(await readFile(join(root,'docs/API_INVENTORY_DETERMINISM_RELEASE_PREPARED_20261012.json'),'utf8'));
+let members=0;for(const f of original.installedApiFiles){const b=await readFile(f.path);assert.equal(sha(b),f.sha256);for(const m of f.members){assert.equal(m.since,20);assert.equal(m.deprecated,false);assert.ok(inventory.methods.some(r=>r.method===m.method&&r.signature===m.documentedSignature&&r.since===20));members++;}}
+assert.equal(members,6);const before=JSON.parse(await readFile(join(prior.releaseDirectory,'docs/api-inventory.json'),'utf8'));const noTimestamp=v=>{const c=structuredClone(v);delete c.generatedAt;return c;};assert.deepEqual(noTimestamp(inventory),noTimestamp(before));
+const {inventoryCounts}=await import(pathToFileURL(join(dev,'scripts/api-inventory-contract.mjs')));const counts=inventoryCounts(inventory);assert.equal(counts.uniqueReflectedMethodSignatures,1565);
+const jar='C:/Program Files/Bitwig Studio/bin/bitwig.jar',jarBytes=await readFile(jar),report={status:'MASTER_RECORDING_INSTALLED_PUBLIC_API20_AND_CANONICAL_INVENTORY_PRESERVATION_PASS',timestamp:new Date().toISOString(),buildId:JSON.parse(await readFile(join(dev,'build-info.json'),'utf8')).buildId,installedApiFiles:original.installedApiFiles,installedJar:{path:jar,sha256:sha(jarBytes),bytes:jarBytes.length},installedApiMembers:6,inventoryCounts:counts,allPredecessorInventoryFieldsExceptGeneratedAtPreserved:true,durationOnlyRelevantWhileActive:true,recordingFileAccessorPresent:false,betaApiIntroduced:false,nativeVerified:false};await writeFile(join(root,'docs/MASTER_RECORDING_INSTALLED_API_20261012.json'),JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify({status:report.status,installedApiMembers:6,uniqueReflectedMethodSignatures:1565}));

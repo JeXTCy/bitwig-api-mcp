@@ -1,0 +1,78 @@
+import {readFile,writeFile,mkdir} from 'node:fs/promises';import {createHash} from 'node:crypto';import {resolve,join} from 'node:path';
+const root=resolve(import.meta.dirname,'..'),sha=b=>createHash('sha256').update(b).digest('hex'),json=async p=>JSON.parse((await readFile(join(root,p),'utf8')).replace(/^\uFEFF/,'')),assert=(v,m)=>{if(!v)throw Error(m);};
+const b=await json('docs/INCREMENT_CANDIDATE_BUILD_VERIFICATION.json'),p=await json('docs/INCREMENT_CANDIDATE_PARITY_VERIFICATION.json'),manifest=await json('docs/SCENE_NAME_PACKAGE_MANIFEST.json');assert(b.status==='INCREMENT_CANDIDATE_BUILD_PASS'&&p.status==='INCREMENT_CANDIDATE_PARITY_PASS'&&p.buildId===b.buildId,'Begrenzter Buildnachweis fehlt');
+for(const [file,hash]of [[b.archive,b.archiveSha256],[b.testLog,b.testLogSha256],[b.javaFixtureFile,b.javaFixtureSha256]])assert(sha(await readFile(file))===hash,'Beleg geändert');for(const e of manifest.entries)assert(sha(await readFile(e.source))===e.expectedSourceSha256,'Eingefrorene Paketquelle geändert');
+const api=await readFile(join(root,'docs/INCREMENT_API_SIGNATURES.txt'),'utf8');for(const signature of ['void inc(double)','void incRaw(double)','void inc(int)'])assert(api.includes(signature),'Öffentlicher API-Beleg fehlt');
+const final=await json('docs/INCREMENT_CANDIDATE_FINAL_STATE_VERIFICATION.json'),baseline=await json('docs/INCREMENT_CURRENT_BASELINE_READBACK.json');assert(final.status==='INCREMENT_CANDIDATE_STAGED_FINAL_PASS'&&final.candidateBuildId===b.buildId&&baseline.status==='CURRENT_BASELINE_READBACK_PASS','Aktuelle Schluss-/Baselinelesung fehlt');
+const now=new Date().toISOString();
+const text=`# Bitwig API MCP – relative öffentliche Value-Änderungen
+
+## Projekt / Datum / Ziel
+
+${now}. Eigenständiges Projekt C:/Users/JeXTCy-Razer/source/bitwig-api-mcp; vollständiger adoptierter Anhang51Abschnitte/729Punkte bleibt ACTIVE und unvollständig. Neuer gemeinsamer Kandidat ${b.directory}, Build ${b.buildId}; Basis ${b.baseBuildId}. Abschnitt12 verlangt Increment/Decrement, Abschnitt7 relative Tempoänderungen, weitere numerische Value-Funktionen können den gleichen öffentlichen Pfad verwenden. Kein vollständiger Abschnittsabschluss.
+
+## Ausgangszustand / öffentliche API
+
+Neuester9689-Kandidat implementiert Setter-Vorprüfung, verifizierten Commit und Scene-Namensreadback; weder er noch ältere gemeinsame Kandidaten sind installiert. Tatsächliche Runtime bleibt91e6. Generische inc-Aufrufe waren grundsätzlich vorhanden, jedoch ohne vertrauenswürdige Methode-Ziel-Beziehung: API-Rückkehr allein bestätigt keinen relativen Zielwert. Ein neues explizites numerisches Tool ergänzt diesen verifizierbaren Pfad.
+
+Installierte Bitwig6.1/API25-Javadoc und javap des realen öffentlichen JAR: SettableRangedValue.inc(double) normalisiert, incRaw(double) intern/raw, SettableIntegerValue.inc(int), SettableDoubleValue.inc(double). docs/INCREMENT_API_SIGNATURES.txt enthält die tatsächlich erneut gelesenen Signaturen. SourceSelector besitzt nur hasAudioInputSelected/hasNoteInputSelected und veraltete Getter, keine globale Zielinventur. Keine erfundene Routing-Liste; andere Routing-/Send-/Devicepfade bleiben separat untersuchbar. Controllerports weiter0/0, keine Hardware-/MIDI-/Treiber- oder Audio-Konfigurationsänderung.
+
+## Arbeit / Architektur / geänderte Dateien
+
+Neues HTTP-MCP-Tool bitwig_increment_value mit path, delta, mode=normalized|raw, mandatory expectedCurrent und confirm=true; optional dryRun/tolerance/transactionId/preconditions. JSON-Zahlen müssen endlich sein. Native Operation ruft genau den passenden öffentlichen inc-/incRaw-Overload auf, keinen absoluten Ersatzsetter. Parameter-Handles werden über das vorhandene öffentliche Parameter.value aufgelöst. Integerdelta ganzzahlig/Int32, berechnetes Integerziel ebenfallsInt32; normalisierte Ranged-Ziele0..1. Außerhalb der belegten Bereiche vor Dispatch ablehnen, keine erfundene Clamp-Regel. Double/Raw-Ranged endlich; Raw-Semantik und gerätespezifische Grenzen nicht garantiert.
+
+createService.increment liest den aktuellen Value separat und übernimmt dessen Kontext. Die ausdrücklich angegebene CAS-Erwartung wird erhalten, nicht durch den gerade gelesenen Istwert ersetzt. Java prüft tatsächlichen öffentlichen Receiver, Wert/Readiness, aktuellen Kontext, Precondition-Liste, Vorwert und Toleranz. Berechneter Zielwert verwendet die gemeinsame SetValuePreflight. Root-/Targetscope und Vorwert einschließlich Observerrevision werden direkt vor Dispatch nochmals geprüft. Kein implizites Annehmen manueller Zwischenänderungen. Delta0 dispatcht nicht und braucht weiterhin zwei spätere passende Readbacks; DryRun prüft dieselben Vorbedingungen und dispatcht/wartet nicht.
+
+LaterReadback schützt tatsächlichen Projektroot samt Revision, registrierte Zielbindung und vorhandenen Kontext. Zwei verschiedene spätere Controller-Ticks, passende Getter und bei nicht null Delta neue Zielrevision sind erforderlich. Beim Scopeverlust bleibt Fehler terminal, auch nach Rückkehr zum alten Root. Receipt bestätigt numeric_increment_observed_value_and_bound_project_scope; physicalUnitGuaranteed=false und semanticDomainGuaranteed=false. Ein raw-Tempo-Beispiel ist keine allgemeine Aussage, dass jeder Raw-Wert eine dB-/Hz-/BPM-Skala besitzt. Ganz kleine Deltas unter der Value-Auflösung können denselben numerischen Sollwert ergeben; es wird nur der berechnete öffentliche Value bestätigt, keine höhere physikalische Auflösung.
+
+Vorhandenes SceneSelections.preparePage wird für relative Scrolländerungen der beiden bisher unterstützten Scene-Viewport-Pfade erhalten, damit die Auswahlbeobachtung dieselbe Paging-Vorbereitung wie beim absoluten Setter erhält. Kein neuer init-/Factory-/Observerpfad. Andere Entity- und Note-Identitätsguards der bisherigen Graph-/Preflight-Pfade bleiben erhalten.
+
+CommandEvidence erfasst nun auch increment. requested wird für diesen Pfad nach endlicher Zielberechnung auf den absoluten Sollwert gesetzt; previous bleibt der tatsächlich gelesene Vorwert. Vor API-Eintritt executed=false; Exception innerhalb des betretenen Calls ohne bestätigte Rückkehr executed=null/EXECUTION_UNKNOWN; Rückkehr mit späterem Getterfehler executed=true/READBACK_FAILED. Erfolg stets erst nach Readback. Keine automatische Wiederholung. Controllerthread hält diese Frame-Daten, Pending bewahrt denselben Frame; keine API-Aufrufe aus Netzwerkthreads.
+
+Verifizierte Increment-Receipts nehmen am vorhandenen Transaktionsjournal teil: Commit liest erneut strikt verifiziert, Rollback verwendet bekannten absoluten Vorwert mit Compare-and-set und vorhandenen Setter-Readbacks. DryRun erzeugt keinen Journal-Write. Bei geschlossener Transaktion kein Increment-Dispatch; der vorherige lesende Read darf stattfinden. Keine globale Undo-/Atomaritätsgarantie.
+
+Angepasst: src/server.mjs, Extension.java, CommandEvidence.java, build.ps1, scripts/docs.mjs, zwei bestehende HTTP-Tests mit exakt neuer Tool-/Beispielanzahl67/74. Neu: ValueIncrement.java, ValueIncrementTest.java, test/increment.test.mjs und increment-http.test.mjs. Basisdateien126 unverändert;11 neue/angepasste Paritätseinträge einschließlich Tool-Dokumentgenerator. Alle bisherigen66 Schemas und71 Beispielbodies identisch; ergänzt1Tool/3Beispiele. Abhängigkeiten und Lock unverändert. Parent-Source54 und9 ältere Kandidatenarchive unverändert. Kein Commit/Push.
+
+## Werkzeuge / Befehle / Tests
+
+Vorhandener Node26.7/MCP-SDK1.32/Hono2.1.3/Zod, JDK21, Bitwig6.1/API25 und Gson2.13.2. Keine neue Abhängigkeit/Systeminstallation. Tatsächlich ausgeführter Vollbuild:
+
+\`\`\`powershell
+& '${b.directory}\\build.ps1'
+& 'C:\\Users\\JeXTCy-Razer\\source\\bitwig-api-mcp\\scripts\\verify-increment-candidate.ps1'
+node 'C:\\Users\\JeXTCy-Razer\\source\\bitwig-api-mcp\\scripts\\verify-increment-parity.mjs'
+\`\`\`
+
+244NodeTests/16JavaTestklassenPASS,50neue Java-Checks. Produktions-Extension.execute/Operation/Pending-Callbacks mit öffentlichen Interface-Mocks: positive/negative Deltas an dreiNumerictypen, Raw-Ranged, Null-Delta, DryRun, Typ-/Range-/Overflow-/Readonly-/fehlendeCAS-/falscheCAS-/Context-/Confirm-/Readiness-Abweisung, neueRevision, falscherGetterwert, Rootwechsel/LatchedScope, Wert-Proxy-Rebinding, Vorwertänderung beim letzten Getter vorDispatch, Exception nach tatsächlichem Mockeffekt und späterer Getterfehler. Null-, Dry- und Abweisungsfälle ohne API-Dispatch; alle tatsächlichen Mockincrements genau einmal. Bisherige93Preflight-/39SceneName-/27LaterReadback-/25CommandEvidenceChecks erhalten.
+
+Acht tatsächlich durch Java erzeugte Receipts: Increment, Decrement, Raw, Null-Delta, DryRun, Scopeverlust, unbekannte Rückkehr und Getterfehler nach bestätigter Rückkehr. Offizieller SDK plus echte Loopback-HTTP-Server stateful/stateless,16FixtureCalls mit Service-Mock und separat erzeugtem synthetischen Vorwert-Read. Native Outcome/Scopes/Fehlerfelder erhalten, SDK-isError passend. Keine Java-TCP-/Bitwig-Abnahme daraus behaupten. Drei zusätzliche Service-/Schema-Tests prüfen explizite numerische CAS, frischen Kontext, Journal/Commit/Rollback und Dry-/Closed-Transaktion; andere66Tools/71Beispiele weiterhin unverändert und alle74Aufrufe schema-valid durch offlineHTTPAdapter geprüft.
+
+## Fehlversuche
+
+ErsterBuild: Java48ChecksPASS, Node243von244; einzig alte Beispielanzahl71 im Fehlervertrags-HTTP-Test, neueDokumentation74. Erwartete neue Anzahl angepasst; sämtliche bestehenden Beispiel-Assertions undBodies erhalten. Danach zusätzliche Vor-Dispatch-/Getter-Fehlertests ergänzt. ZweiterBuild scheiterte an der neuen Fixture: sie rief Pending im ursprünglichen Dispatchtick10 auf, wo LaterReadback absichtlich keinen Getter prüft, und erwartete trotzdem eine Fehlerantwort statt null. Test auf tatsächlichen späteren Tick11 korrigiert, Produktions-Tickregel beibehalten. Beide Diagnose-Logs erhalten: logs/increment-candidate-build-first-failed.log und -second-failed.log. Dritter vollständigerBuild tatsächlichExit0/244PASS; kein bedingungsloserTesthook als Erfolgsschein.
+
+## Verifiziert
+
+Archiv ${b.archiveBytes}Byte SHA256 ${b.archiveSha256}; neueProduktionsklasse/Extension-Service korrekt eingebettet, keine Bitwig-Implementierungs-/Testklassen. SourceHash95 einschließlichDependencyLock stimmt mit Build-/Archiv-ID, Syntax79Module. BuildlogSHA256 ${b.testLogSha256}; Java-FixtureSHA256 ${b.javaFixtureSha256}. Pfad ${b.archive}. Alle Dateien unabhängig erneut gelesen. Bestehende vier manuellen Paketquellen und bisherigenZiele unverändert; Kandidat nicht als neuerPaketinhalt eingesetzt.
+
+${b.timestamp}: tatsächlich connected HTTP=Native91e6/New1/gestoppt/Pending0. EigenerPID36876/Exec90423 später live gepollt und CIM-Startzeit/Nodepfad/-Command/LoopbackListener erneut bestätigt; vor späterem Lifecycle stets neu prüfen. Keine Bitwig-Beendigung, keine Prozesse gestartet/gestoppt und keine Sicherheitsänderung in diesemTurn.
+
+Aktuelle unabhängige SDK-Schlusslesung ${final.timestamp}:11 verifizierte Value-Reads, Root110d6fe6-ebed-4a4e-955b-ad5584964a2b/New1/stopped/8Scenes/Viewport0, tatsächliche Trackbank jetzt8Einträge statt der früher gelesenen4. Tempo-Normalized jetzt0.18575851393188855 statt0.1393188854489164. Gesonderte aktuelleRaw-/Displayprüfung ${baseline.timestamp}:Raw140, Display140.00BPM, rawRange weiterhinundefined_by_api, gleicherRoot anbeidenEnden. Kein allgemeinerRaw-Min/Max- oderEinheitenbeweis daraus. Ursache der ÄnderungenUNKNOWN; dieserTurn führte0Bitwig-Mutationstools aus. Keine alte4Track-/Tempo-Baseline zurückstellen, keine unbekannten neuenTracks löschen. Für spätereLive-Abnahme neueunmittelbareBaseline undeigeneUUIDs aufnehmen. Belege INCREMENT_CANDIDATE_FINAL_STATE_VERIFICATION.json, INCREMENT_OWN_HTTP_PROCESS_READBACK.json und INCREMENT_CURRENT_BASELINE_READBACK.json. Die alten datiertenReads sind erhalten und widersprechen dieser neuerenLesung nicht.
+
+## Nicht verifiziert / Grenzen / offene Probleme
+
+e0a0Kandidat weder installiert noch geladen/live getestet; alterEndpoint besitzt dieses neueTool nicht. Keine tatsächlichen Increment-, Raw-, Integer-, Double-, Journal- oder Viewporteffekte am echten Bitwig durch den neuenKandidaten bewiesen. RawUnit/gerätespezifischeClamp/Automationsinhalte nicht bestätigt; generischeDevicepositionen/Clipidentität unverändert kontextgebunden. Komplettauftrag51Abschnitte inklusive EQ-/Compressor-/Clip-/Routing-/Hardware-/übrigerAPI-Abnahme bleibt offen. Alte91e6DryRun-Abnahme8/11INCOMPLETE und historischeScene-Auswahlabweichung[]→[7] bleiben getrennte ungelöste Live-Punkte, keine alteRecovery wiederholen.
+
+## Second Brain / Übergabe
+
+Diese Übergabe ergänzt das eingefrorene ältere HANDOVER.md und docs/SET_PREFLIGHT_CANDIDATE_HANDOVER.md, SPEC.md/CURRENT_STATUS/FULL_GOAL_AUDIT werden aktualisiert. GeschützterVault zuvorEBADF/Agenten-ACL nurLesen/Ausführen; keine Rechteänderung oder erneuterUmgehungswriter. Ausschließlich lokaleHashgeprüfte Wissenskopie docs/second-brain-export-increment/Bitwig API MCP Relative Values.md. Obsidianübernahme nicht verifiziert. Bereits angefragterVier-Dateien-Kopierauftrag3c36 bleibt unverändert, keine neue parallele Kopierfrage.
+
+## TODO / nächster sinnvoller Schritt
+
+AusstehendeBenutzerkopie der vier eingefrorenenDateien rücklesen; genauesInstalled-/HTTP-/Native-/Rootmatching sichern. NeuergemeinsamerKandidat erst mit eigenem eindeutigemInstallationsschritt übernehmen, niemals unbemerkt statt3c36 kopieren. Danach an ausdrücklich eigenen temporärenKick/Bass-Testtracks inNew1 increment/decrement/Raw/No-op/Fehler/Journale unabhängig abnehmen, Vor-/Soll-/Istwerte undOriginalzustand sichern/restaurieren. Anschließend übrige öffentlicheAPI-/init-/Spezialpfade weiterentwickeln und tatsächlicheAbnahme fortführen; GesamtzielACTIVE.
+`;
+await writeFile(join(root,'docs/INCREMENT_CANDIDATE_HANDOVER.md'),text);await writeFile(join(b.directory,'docs/INCREMENT_CANDIDATE_HANDOVER.md'),text);await writeFile(join(b.directory,'docs/INCREMENT_API_SIGNATURES.txt'),api);
+const staged=join(root,'docs/second-brain-export-increment');await mkdir(staged,{recursive:true});const target=join(staged,'Bitwig API MCP Relative Values.md');await writeFile(target,text);assert(sha(await readFile(target))===sha(text),'Lokale Wissenskopie abweichend');
+const marker='<!-- increment-candidate:start -->',end='<!-- increment-candidate:end -->',note=`${marker}\nNeuester gemeinsamerKandidat ${b.buildId}:244NodeTests/16JavaKlassen/50neueIncrementChecks;67Tools/74Beispiele, bestehende66Schemen/71Bodies unverändert. bitwig_increment_value nutzt öffentlicheinc/incRaw mitTyp/Bounds/CAS/Root-/Bindingguard undzwei späterenReadbacks;physicalUnitGuaranteed=false.95SourceHash/79Syntaxmodule/Archiv/ParitätPASS.16HTTPFixtureCalls mitService-Mock, keineBitwigAbnahme. Nichtinstalliert/liveverifiziert; altes3c36Kopierpaket unverändert. Details docs/INCREMENT_CANDIDATE_HANDOVER.md; SecondBrain nurlokalvorbereitet, vollerAuftragACTIVE.\n${end}`;
+for(const path of ['SPEC.md','docs/CURRENT_STATUS.md']){let t=await readFile(join(root,path),'utf8');if(t.includes(marker)){const a=t.indexOf(marker),z=t.indexOf(end,a);assert(z>=0,'OffenerMarker');t=t.slice(0,a)+note+t.slice(z+end.length);}else t+='\n\n'+note+'\n';await writeFile(join(root,path),t);}
+const report={timestamp:now,status:'INCREMENT_CANDIDATE_DOCUMENTATION_STAGED_PASS',buildId:b.buildId,projectHandover:'docs/INCREMENT_CANDIDATE_HANDOVER.md',stagedSecondBrain:target,stagedSha256:sha(text),publicSignatureSha256:sha(api),vaultWriteVerified:false,frozenPackageChanged:false,candidateInstalled:false,liveCandidateVerified:false,goalComplete:false};await writeFile(join(root,'docs/INCREMENT_CANDIDATE_DOCUMENTATION_VERIFICATION.json'),JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report));

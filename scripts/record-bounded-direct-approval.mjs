@@ -1,0 +1,5 @@
+import assert from'node:assert/strict';import{readFile,writeFile}from'node:fs/promises';import{resolve}from'node:path';import{createHash}from'node:crypto';
+const dir=resolve('drafts/bounded-observation-queue-review-20261020'),bytes=await readFile(resolve(dir,'TRANSITION_REVIEW_PLAN.json')),sha=createHash('sha256').update(bytes).digest('hex');
+assert.equal(sha,'29bb5dc9d248023a8b85b2df188f30f5c0ef379e20e6b98bc2958010276fb366');const plan=JSON.parse(bytes);
+await writeFile(resolve(dir,'DIRECT_HUMAN_APPROVAL.json'),JSON.stringify({timestamp:new Date().toISOString(),source:'DIRECT_HUMAN_MESSAGE_CURRENT_CHAT',approved:true,humanAnswer:'Ja, 8fe31198 installieren und neu testen',planSha256:sha,buildId:plan.candidateBuildId,archiveSha256:plan.candidateArchiveSha256,scope:'Separately preserve held own TEST, regularly close Bitwig, install exact 8fe31198, fresh own TEST and G0; old held scopes unchanged'},null,2)+'\n',{flag:'wx'});
+console.log('EXACT_BOUNDED_CANDIDATE_DIRECT_APPROVAL_RECORDED');

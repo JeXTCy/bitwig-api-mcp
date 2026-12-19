@@ -1,0 +1,11 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import{decodeDomainResult,completedSemanticToolProof}from'../scripts/opencode-semantic-tool-proof.mjs';
+const good={success:true,verified:true,executed:true,state:'TARGET_STATE_VERIFIED'};
+const part=r=>({type:'tool',tool:'bitwig-mcp_bitwig_create_track',state:{status:'completed',output:JSON.stringify(r)}});
+test('real completed text-block MCP tool result decodes',()=>assert.equal(completedSemanticToolProof(part([{type:'text',text:JSON.stringify(good)}]),'bitwig_create_track').confirmed,true));
+test('outer failure is retained even with a successful nested before receipt',()=>{const bad={success:false,verified:false,executed:true,before:good};assert.deepEqual(decodeDomainResult(bad),bad);assert.equal(completedSemanticToolProof(part(bad),'bitwig_create_track').confirmed,false);});
+test('isError wrapper cannot hide a successful structured subreceipt',()=>assert.equal(decodeDomainResult({isError:true,structuredContent:good}),null));
+test('structured receipt precedes a conflicting success text',()=>assert.equal(completedSemanticToolProof(part({structuredContent:{success:false,verified:false},content:[{type:'text',text:JSON.stringify(good)}]}),'bitwig_create_track').confirmed,false));
+test('free text, reasoning, wrong tool and incomplete part are not tool proof',()=>{for(const p of [{type:'text',text:JSON.stringify(good)},{type:'reasoning',text:JSON.stringify(good)},{...part(good),tool:'other'},{...part(good),state:{status:'running'}}])assert.equal(completedSemanticToolProof(p,'bitwig_create_track').confirmed,false);});
+test('a nested-only successful object is never promoted',()=>assert.equal(decodeDomainResult({before:good}),null));
+test('unknown outer result cannot qualify',()=>assert.equal(completedSemanticToolProof(part({...good,executed:null,executionUnknown:true}),'bitwig_create_track').confirmed,false));

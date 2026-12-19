@@ -1,0 +1,14 @@
+import assert from'node:assert/strict';import{readFile,writeFile}from'node:fs/promises';import{resolve}from'node:path';import{spawn}from'node:child_process';import{createHash}from'node:crypto';
+import{Client}from'@modelcontextprotocol/sdk/client/index.js';import{InMemoryTransport}from'@modelcontextprotocol/sdk/inMemory.js';import{AjvJsonSchemaValidator}from'@modelcontextprotocol/sdk/validation/ajv';
+import{createMcp}from'../drafts/bounded-observation-queue-review-20261020/server.mjs';
+const root=resolve(import.meta.dirname,'..'),dir=resolve(root,'drafts/bounded-observation-queue-review-20261020'),hash=b=>createHash('sha256').update(b).digest('hex'),json=async p=>JSON.parse(await readFile(p,'utf8'));
+const manifest=await json(resolve(dir,'REVIEW_CANDIDATE.json')),runtime=await json(resolve(root,'release-candidates/note-preflight-evidence-20261010/docs/device-bank-window-runtime.json'));
+assert.equal(hash(await readFile(manifest.archive)),manifest.archiveSha256);for(const f of manifest.sourceComponents)assert.equal(hash(await readFile(f.path)),f.sha256);
+const cp=[manifest.archive,resolve(dir,'classes2'),runtime.classpath].join(';'),rows=[];
+for(const name of ['BoundedObservationQueueReviewTest','TrackBankWindowTest','NativeEventsTest','GapDispatchPumpTest','ControllerLifecycleIsolationTest','LaterReadbackTest','CommandEvidenceTest']){
+ const p=spawn(runtime.java,['-cp',cp,'de.jextcy.bitwigmcp.'+name],{windowsHide:true,stdio:['ignore','pipe','pipe']});let stdout='',stderr='';p.stdout.on('data',x=>stdout+=x);p.stderr.on('data',x=>stderr+=x);const exit=await new Promise((yes,no)=>{p.once('error',no);p.once('close',yes);});rows.push({name,exit,stdout:stdout.trim()});assert.equal(exit,0,stderr);assert.ok(stdout.includes('PASS'));
+}
+const server=createMcp({bridge:{connected:false,state:null}}),client=new Client({name:'offline-current-candidate-catalog',version:'1'}),[a,b]=InMemoryTransport.createLinkedPair();
+await server.connect(a);await client.connect(b);let tools;
+try{tools=(await client.listTools()).tools;assert.equal(tools.length,191);assert.deepEqual(JSON.parse(JSON.stringify(tools)),await json(resolve(root,'drafts/opencode-gap-dispatch-20261020/native-harness/contracts.json')));const v=new AjvJsonSchemaValidator();for(const t of tools)v.getValidator(t.inputSchema);}finally{await client.close();await server.close();}
+await writeFile(resolve(dir,'ARCHIVE_TESTED.json'),JSON.stringify({timestamp:new Date().toISOString(),status:'ARCHIVE_FIRST_SEVEN_JAVA_MAINS_AND_ACTUAL_SDK_191_CATALOG_VERIFIED_OFFLINE',buildId:manifest.buildId,archiveSha256:manifest.archiveSha256,rows,catalogCount:191,catalogUnchangedFromB7ff:true,inputSchemasCompiled:191,nativeCalls:0,installed:false,nativeBitwigVerified:false},null,2)+'\n',{flag:'wx'});console.log(JSON.stringify({status:'ARCHIVE_AND_ACTUAL_SDK_CATALOG_PASSED',javaMains:7,catalogCount:191,installed:false}));

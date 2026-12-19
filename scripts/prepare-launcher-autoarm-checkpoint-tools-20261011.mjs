@@ -1,0 +1,3 @@
+import {readFile,writeFile} from 'node:fs/promises';
+const names=['checkpoint-note-window-export-20261011.ps1','prepare-note-window-export-release-20261011.mjs','checkpoint-note-window-export-offline-source-20261011.ps1','restore-note-window-export-offline-source-20261011.ps1','verify-note-window-export-offline-runtime-20261011.mjs'];
+for(const name of names){const to=name.replaceAll('note-window-export','launcher-autoarm'),source=(await readFile('scripts/'+name,'utf8')).replaceAll('NOTE_WINDOW_EXPORT','LAUNCHER_AUTOARM').replaceAll('note-window-export','launcher-autoarm').replaceAll('697','700');await writeFile('scripts/'+to,source,{flag:'wx'});}console.log('AUTOARM_CHECKPOINT_UTILITIES_PREPARED_NO_INSTALLATION');

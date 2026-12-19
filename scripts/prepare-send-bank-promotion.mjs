@@ -1,0 +1,31 @@
+import {readFile,writeFile,mkdir,readdir} from 'node:fs/promises';
+import {createHash,randomUUID} from 'node:crypto';
+import {join,resolve} from 'node:path';
+import assert from 'node:assert/strict';
+const root=resolve(import.meta.dirname,'..'),sha=b=>createHash('sha256').update(b).digest('hex');
+const json=async p=>JSON.parse((await readFile(p,'utf8')).replace(/^\uFEFF/,''));
+const oldBytes=await readFile(join(root,'docs/CURRENT_RELEASE.json')),old=JSON.parse(oldBytes);
+const candidate=await json(join(root,'docs/SEND_BANK_CANDIDATE_VERIFICATION.json'));
+const prep=await json(join(root,'docs/SEND_BANK_CANDIDATE_PREPARATION.json'));
+assert.equal(sha(oldBytes),prep.baseManifestSha256);
+assert.equal(old.buildId,candidate.baseBuildId);
+assert.equal(candidate.status,'SEND_BANK_CANDIDATE_LOCAL_BUILD_PARITY_PASS');
+assert.equal(sha(await readFile(candidate.archive)),candidate.archiveSha256);
+assert.equal(sha(await readFile(candidate.testLog)),candidate.testLogSha256);
+assert.equal(sha(await readFile(old.extensionDestination)),old.archiveSha256);
+const backup=join(root,'docs/current-release-promotion-backups',randomUUID());await mkdir(backup,{recursive:true});
+const paths=['README.md','SPEC.md','scripts/prepare-current-release.mjs','scripts/document-current-release.mjs','scripts/verify-current-release-final.mjs','scripts/verify-current-release-http.mjs','scripts/verify-current-release-transport-requirements.mjs','scripts/audit-full-goal.mjs'];
+for(const name of await readdir(join(root,'docs')))if(/^CURRENT_RELEASE.*\.(json|md)$/.test(name)||/^FULL_GOAL_AUDIT\.(json|md)$/.test(name))paths.push('docs/'+name);
+for(const name of await readdir(join(root,'logs')))if(/^current-release.*\.log$/.test(name))paths.push('logs/'+name);
+paths.push('docs/second-brain-export-current-release/Bitwig API MCP Current Release.md');
+const vault='C:/Users/JeXTCy-Razer/Documents/Obsidian Knowledge Hub/06_Musik/Bitwig API MCP Current Release.md';
+const entries=[];
+for(const p of paths){const b=await readFile(join(root,p)),dest=join(backup,p);await mkdir(resolve(dest,'..'),{recursive:true});await writeFile(dest,b,{flag:'wx'});assert.equal(sha(await readFile(dest)),sha(b));entries.push({path:p,backup:dest,sha256:sha(b)});}
+const vb=await readFile(vault),vp=join(backup,'vault-current-release-before.md');await writeFile(vp,vb,{flag:'wx'});assert.equal(sha(await readFile(vp)),sha(vb));
+const requiredDocuments=[];
+for(const e of old.requiredDocuments){const p=join(candidate.directory,e.path.slice(old.releaseDirectory.length+1)),b=await readFile(p);requiredDocuments.push({path:p,sha256:sha(b),bytes:b.length});}
+const manifest={...old,preparedAt:new Date().toISOString(),buildId:candidate.buildId,releaseDirectory:candidate.directory,archive:candidate.archive,archiveSha256:candidate.archiveSha256,archiveBytes:candidate.archiveBytes,serverEntrypoint:join(candidate.directory,'src/server.mjs'),serverEntrypointSha256:sha(await readFile(join(candidate.directory,'src/server.mjs'))),sourceFilesPlusLock:candidate.sourceFilesPlusLock,tools:candidate.tools,examples:candidate.examples,nodeTests:candidate.nodeTests,javaTestClasses:candidate.javaTestClasses.length,javaTestClassNames:candidate.javaTestClasses,syntaxModules:candidate.syntaxModules,requiredDocuments,expectedInstalledBeforeSha256:old.archiveSha256,previousBuildId:old.buildId,localBuildEvidence:'docs/SEND_BANK_CANDIDATE_VERIFICATION.json',promotionBackup:backup};
+const staged=join(backup,'CURRENT_RELEASE-next.json');await writeFile(staged,JSON.stringify(manifest,null,2)+'\n',{flag:'wx'});
+const report={timestamp:new Date().toISOString(),status:'SEND_BANK_PROMOTION_PREPARED_NOT_SELECTED',previousBuildId:old.buildId,buildId:manifest.buildId,backupDirectory:backup,entries,vault:{target:vault,backup:vp,sha256:sha(vb)},manifestBeforeSha256:sha(oldBytes),stagedManifest:staged,stagedManifestSha256:sha(await readFile(staged)),sourceArchiveVerified:true,selected:false,processesStopped:0,securityChanged:false,fullGoalComplete:false};
+await writeFile(join(root,'docs/SEND_BANK_PROMOTION_PREPARATION.json'),JSON.stringify(report,null,2)+'\n',{flag:'wx'});
+console.log(JSON.stringify({status:report.status,stagedManifest:staged,backupFiles:entries.length,buildId:manifest.buildId}));

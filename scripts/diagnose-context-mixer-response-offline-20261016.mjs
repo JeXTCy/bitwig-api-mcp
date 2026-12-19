@@ -1,0 +1,21 @@
+import {readFile,writeFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import assert from 'node:assert/strict';
+import {readNativeReceiptLog} from './native-receipt-sink.mjs';
+import {registeredState} from '../release-candidates/note-preflight-evidence-20261010/src/registered-state.mjs';
+const sha=b=>createHash('sha256').update(b).digest('hex');
+const journalPath='docs/NATIVE_CONTEXT_MIXER_CLIP_ARRANGER_READ_GROUP_20261016.json';
+const journal=JSON.parse(await readFile(journalPath,'utf8')),last=journal.actions.at(-1);
+assert.equal(last.name,'bitwig_get_mixer_state');assert.equal(journal.writesStarted,0);assert.equal(journal.unknown,true);
+const path='docs/CONTEXT_REGRESSION_BRIDGE_20261016.ndjson',bytes=await readFile(path),log=await readNativeReceiptLog(path);
+const receipts=log.receipts.filter(x=>Date.parse(x.at)>=Date.parse(last.at));assert.ok(receipts.length);
+const pages=receipts.filter(x=>x.request.op==='sessionSnapshot');assert.ok(pages.length);
+const final=receipts.at(-1);assert.equal(final.request.op,'projectIdentity');assert.equal(final.result.success,true);
+for(const x of receipts){assert.equal(x.resultReceived===false,false);assert.notEqual(x.result.executed,null);assert.notEqual(x.result.executionUnknown,true);assert.notEqual(x.result.getterExecutionUnknown,true);assert.equal(x.scopeBefore.extensionInstanceId,journal.extensionInstanceId);assert.equal(x.scopeAfter.extensionInstanceId,journal.extensionInstanceId);}
+let index=0;const replay=[...pages,final],service={bridge:{connected:true,compatible:true,state:{buildId:journal.buildId,extensionInstanceId:journal.extensionInstanceId}},async call(request){const captured=replay[index++];assert.ok(captured);assert.equal(request.op,captured.request.op);for(const key of ['path','offset','limit'])assert.equal(request[key],captured.request[key]);return structuredClone(captured.result);}};
+const result=await registeredState(service,{window:'tracks.',master:'master.'});assert.equal(index,replay.length);assert.equal(result.success,true);assert.equal(result.executionUnknown,false);
+const structuredBytes=Buffer.byteLength(JSON.stringify(result)),wireLowerBoundBytes=Buffer.byteLength(JSON.stringify({jsonrpc:'2.0',id:20,result:{content:[{type:'text',text:JSON.stringify(result)}],structuredContent:result,isError:false}}));
+assert.ok(wireLowerBoundBytes>8*1024*1024);
+const report={timestamp:new Date().toISOString(),status:'ACTUAL_NATIVE_RECEIPTS_REPLAY_RESPONSE_SIZE_FAILURE_REPRODUCED_OFFLINE',nativeCallsAdded:0,sourceJournal:journalPath,sourceJournalSha256:sha(await readFile(journalPath)),bridgeLog:path,bridgeLogSha256:sha(bytes),bridgeBytes:bytes.length,terminalTool:last.name,buildId:journal.buildId,extensionInstanceId:journal.extensionInstanceId,requestIdFromTransportError:'ec6a42f0-9cdb-42c3-93fa-dd66c8cc4215',nativeReceiptsInTerminalRequest:receipts.length,operations:Object.fromEntries([...new Set(receipts.map(x=>x.request.op))].map(op=>[op,receipts.filter(x=>x.request.op===op).length])),nativePages:pages.length,lastNativeReceipt:final,allCapturedReceiptsKnown:true,replaySucceeded:true,structuredBytes,wireLowerBoundBytes,protocolLimitBytes:8*1024*1024,duplicateRepresentations:['sections data','sections entries sample','sections pages result','top-level pages result','mixer window alias','MCP text content plus structuredContent'],driverHeld:true,hostQuarantineReported:false,automaticRetry:false,sessionDeletePerformed:false,saveOrCloseAfterStop:false,fullGoalComplete:false};
+await writeFile('docs/CONTEXT_MIXER_RESPONSE_SIZE_OFFLINE_DIAGNOSIS_20261016.json',JSON.stringify(report,null,2)+'\n',{flag:'wx'});
+console.log(JSON.stringify({status:report.status,receipts:receipts.length,pages:pages.length,structuredBytes,wireLowerBoundBytes,nativeCallsAdded:0}));

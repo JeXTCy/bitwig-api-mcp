@@ -1,0 +1,36 @@
+import {readFile,writeFile,access} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+import {resolve,join} from 'node:path';
+const root=resolve(import.meta.dirname,'..');
+const sha=b=>createHash('sha256').update(b).digest('hex');
+const json=async p=>JSON.parse((await readFile(p,'utf8')).replace(/^\uFEFF/,''));
+const assert=(v,m)=>{if(!v)throw Error(m);};
+const build=await json(join(root,'docs/RESET_CANDIDATE_BUILD_VERIFICATION.json'));
+const parity=await json(join(root,'docs/RESET_CANDIDATE_PARITY_VERIFICATION.json'));
+const docs=await json(join(root,'docs/RESET_DOCUMENTATION_VERIFICATION.json'));
+const audit=await json(join(root,'docs/FULL_GOAL_AUDIT.json'));
+assert(build.status==='RESET_CANDIDATE_BUILD_PASS'&&parity.status==='RESET_CANDIDATE_PARITY_PASS','Build-/Paritätsprüfung fehlt');
+execFileSync('node',['scripts/verify-source.mjs'],{cwd:build.directory,stdio:'pipe'});
+const source=await json(join(build.directory,'docs/SOURCE_VERIFICATION.json'));
+assert(source.sourceHash===build.buildId&&source.status==='SOURCE_HASH_PASS','Quellreadback falsch');
+for(const name of ['prepare-reset-candidate','adapt-reset-candidate','create-reset-verifiers','verify-reset-parity','document-reset-candidate','update-reset-audit','verify-reset-final','audit-full-goal'])
+  execFileSync('node',['--check',join(root,'scripts/'+name+'.mjs')],{stdio:'pipe'});
+assert(build.buildId===parity.buildId&&build.buildId===docs.buildId&&audit.parameterResetCandidate.buildId===build.buildId,'Beleg-Builds stimmen nicht');
+assert(audit.sections.length===51&&audit.totalExtractedItems===729&&audit.status==='FULL_GOAL_COMPLETION_NOT_PROVEN','Anhangumfang verändert');
+assert(build.nodeTests===329&&build.javaTestClasses.length===25&&build.newJavaChecks===58&&build.httpReceiptRoundtrips===24,'Testumfang verändert');
+assert(sha(await readFile(build.archive))===build.archiveSha256&&sha(await readFile(build.testLog))===build.testLogSha256,'Archiv/Log verändert');
+for(const e of [...parity.changed,...parity.unchanged])assert(sha(await readFile(join(build.directory,e.path)))===e.sha256,'Dateiparität driftet: '+e.path);
+for(const p of parity.added)await access(join(build.directory,p));
+for(const e of docs.artifacts)assert(sha(await readFile(e.path))===e.sha256,'Handover verändert: '+e.path);
+const required=['README.md','docs/ARCHITECTURE.md','docs/MCP_TOOLS.md','docs/BITWIG_API_CAPABILITY_MATRIX.md','docs/INSTALL_WINDOWS.md','docs/TROUBLESHOOTING.md','docs/READBACK_VERIFICATION.md','docs/KNOWN_BITWIG_API_LIMITATIONS.md'];
+const requiredDocuments=[];
+for(const p of required){const b=await readFile(join(build.directory,p));assert(b.length>0,'Pflichtdokument leer: '+p);requiredDocuments.push({path:p,sha256:sha(b),bytes:b.length});}
+const install=await readFile(join(build.directory,'docs/INSTALL_WINDOWS.md'),'utf8');
+assert(install.includes(build.archiveSha256)&&install.includes(build.buildId),'Aktuelle Installationsidentität fehlt');
+const reset=await readFile(join(build.directory,'extension/src/main/java/de/jextcy/bitwigmcp/ParameterReset.java'),'utf8');
+assert(reset.includes('.reset()')&&!reset.includes('getOrigin('),'Reset-/Default-Grenze verändert');
+assert(parity.tools===71&&parity.priorSchemasUnchanged===70&&parity.previousExamplesPreserved===81&&parity.previousArchivesVerified===18&&parity.frozenPackageSourcesAndTargetsUnchanged,'Regression-/Paketgrenze verändert');
+const report={timestamp:new Date().toISOString(),status:'RESET_FINAL_LOCAL_READBACK_PASS',buildId:build.buildId,archiveSha256:build.archiveSha256,nodeTests:329,javaClasses:25,newJavaChecks:58,httpReceiptRoundtrips:24,sourceFilesPlusLock:115,syntaxModules:96,tools:71,examples:86,priorToolContracts:70,priorExamples:81,previousArchivesVerified:18,requiredDocuments,scope:'Local compiler/archive/source/parity/documents and actual SDK HTTP with public Java/bridge mocks; no Bitwig runtime',runtime:audit.currentRuntimeInventory,fullGoalSections:51,fullGoalItems:729,fullGoalComplete:false,defaultIdentityVerified:false,vaultWritten:false,candidateInstalled:false,liveCandidateVerified:false};
+await writeFile(join(root,'docs/RESET_FINAL_VERIFICATION.json'),JSON.stringify(report,null,2)+'\n');
+console.log(JSON.stringify({status:report.status,buildId:report.buildId,fullGoalComplete:false}));

@@ -1,0 +1,359 @@
+const testGroups=[
+ ['HANDLER','test/full192-local-file-tools.test.mjs',[
+  'bitwig_find_preset_files','bitwig_find_audio_files','bitwig_inspect_audio_file',
+  'bitwig_analyze_audio_file','bitwig_find_plugin_files','bitwig_inspect_plugin_file',
+  'bitwig_inspect_midi_file','bitwig_import_midi_notes','bitwig_export_note_window'
+ ]],
+ ['HANDLER','test/device-file-http.test.mjs',['bitwig_find_device_files']],
+ ['DISPATCH','test/browser-family-handlers.test.mjs',[
+  'bitwig_device_presets','bitwig_browser_control','bitwig_select_browser_filter_wildcard',
+  'bitwig_scroll_browser_filter_window','bitwig_get_browser_result_window',
+  'bitwig_select_browser_result','bitwig_navigate_browser_results',
+  'bitwig_scroll_browser_result_window','bitwig_cancel_browser',
+  'bitwig_get_browser_device_commit_state',
+  'bitwig_open_cursor_device_browser'
+ ]],
+ ['HANDLER','test/browser-family-handlers.test.mjs',[
+  'bitwig_launcher_clip_browser','bitwig_track_device_browser',
+  'bitwig_browser_open','bitwig_browser_search'
+ ]],
+ ['HANDLER','test/browser.test.mjs',['bitwig_browser_load']],
+ ['DISPATCH','test/track-scene-clip-tool-handlers.test.mjs',[
+  'bitwig_list_tracks','bitwig_get_clip_playhead','bitwig_get_clip_playback_settings',
+  'bitwig_set_clip_playback_setting',
+  'bitwig_get_launcher_activity','bitwig_get_launcher_defaults','bitwig_set_launcher_default'
+ ]],
+ ['HANDLER','test/track-scene-clip-tool-handlers.test.mjs',['bitwig_capture_launcher_scene']],
+ ['HANDLER','test/selection.test.mjs',['bitwig_get_track_selection']],
+ ['HANDLER','test/track-tree.test.mjs',['bitwig_list_track_tree']],
+ ['HANDLER','test/track-structure.test.mjs',['bitwig_create_track','bitwig_delete_track']],
+ ['HANDLER','test/track-scene-clip-tool-handlers.test.mjs',['bitwig_move_track','bitwig_get_track','bitwig_select_track']],
+ ['HANDLER','test/track-scene-clip-extra-handler-regressions.test.mjs',[
+  'bitwig_get_track_bank_window','bitwig_scroll_track_bank_window','bitwig_get_remote_control_pages',
+  'bitwig_select_remote_control_page','bitwig_get_mixer_state','bitwig_set_track_property',
+  'bitwig_clip_play_range','bitwig_duplicate_clip_content','bitwig_copy_clip','bitwig_move_clip',
+  'bitwig_create_scene','bitwig_control_scene'
+ ]],
+ ['HANDLER','test/track-copy.test.mjs',['bitwig_duplicate_track']],
+ ['HANDLER','test/scene-structure.test.mjs',['bitwig_duplicate_scene','bitwig_move_scene_to_end']],
+ ['HANDLER','test/track-group.test.mjs',['bitwig_group_tracks']],
+ ['HANDLER','test/http.test.mjs',[
+  'bitwig_create_note_clip','bitwig_launch_clip','bitwig_bind_note_clip',
+  'bitwig_control_clip','bitwig_list_clips','bitwig_list_scenes'
+ ]],
+ ['DISPATCH','test/http.test.mjs',[
+  'bitwig_get_notes','bitwig_set_notes','bitwig_edit_notes','bitwig_delete_notes'
+ ]],
+ ['DISPATCH','test/full192-note-tool-handlers.test.mjs',[
+  'bitwig_select_note','bitwig_transform_notes','bitwig_set_absolute_midi_note',
+   
+  'bitwig_set_note_input_key_translation','bitwig_set_note_input_velocity_translation',
+  'bitwig_configure_note_input_mpe','bitwig_map_note_input_aftertouch'
+ ]],
+ ['DISPATCH','test/full192-session-tool-dispatch.test.mjs',[
+  'bitwig_get_session_snapshot','bitwig_list_actions','bitwig_get_workspace_state',
+  'bitwig_set_workspace_view',
+  'bitwig_transport_automation','bitwig_restart_transport','bitwig_continue_transport',
+  'bitwig_launch_cue_marker','bitwig_delete_cue_marker'
+ ]],
+ ['DISPATCH','test/full192-api-tool-dispatch.test.mjs',[
+  'bitwig_api_list_handles','bitwig_api_read',
+  'bitwig_api_query','bitwig_api_invoke','bitwig_api_set_value','bitwig_midi'
+ ]],
+ ['HANDLER','test/full192-api-tool-dispatch.test.mjs',['bitwig_api_inspect']],
+ ['DISPATCH','test/full192-device-mixer-tool-handlers.test.mjs',[
+  'bitwig_get_ranged_value','bitwig_get_parameter_automation',
+  'bitwig_list_bound_parameters',
+  'bitwig_get_drum_pad_bank','bitwig_set_drum_pad_value','bitwig_select_drum_pad',
+  'bitwig_scroll_drum_pad_bank','bitwig_get_drum_pad_mix_state',
+  'bitwig_unmute_all_drum_pads','bitwig_unsolo_all_drum_pads',
+  'bitwig_get_groove_profile','bitwig_apply_groove_profile',
+  'bitwig_get_project_mix_state','bitwig_unsolo_project','bitwig_unmute_project',
+  'bitwig_unarm_project','bitwig_get_cursor_device_state',
+  'bitwig_set_cursor_device_enabled','bitwig_set_cursor_device_view',
+  'bitwig_navigate_device_cursor','bitwig_get_device_sibling_chain',
+  'bitwig_set_send_value','bitwig_get_device_container_state',
+  'bitwig_device_container_window','bitwig_enter_device_chain',
+  'bitwig_navigate_parent_device',
+  'bitwig_delete_parameter_automation'
+ ]],
+ ['HANDLER','test/full192-device-mixer-tool-handlers.test.mjs',[
+  'bitwig_list_devices','bitwig_list_device_parameters',
+  'bitwig_get_parameter','bitwig_bind_device','bitwig_increment_value',
+  'bitwig_set_bound_parameter'
+ ]],
+  ['HANDLER','test/full192-note-tool-handlers.test.mjs',['bitwig_play_timed_note']],
+  ['HANDLER','test/full192-note-tool-handlers.test.mjs',['bitwig_note_input_panic']],
+  ['HANDLER','test/full192-session-tool-dispatch.test.mjs',['bitwig_nudge_transport']],
+  ['HANDLER','test/browser-family-handlers.test.mjs',['bitwig_commit_browser_device']],
+ ['HANDLER','test/scene-playback.test.mjs',[
+  'bitwig_get_scene_playback','bitwig_launch_scene','bitwig_stop_launcher'
+ ]],
+ ['HANDLER','test/scene-selection.test.mjs',['bitwig_get_scene_selection','bitwig_select_scene']],
+ ['HANDLER','test/scene-stop.test.mjs',['bitwig_stop_scene']],
+ ['HANDLER','test/full192-offline-mix-transport-tool-handlers.test.mjs',[
+  'bitwig_get_performance_mix','bitwig_configure_performance_mix','bitwig_get_track_crossfade',
+  'bitwig_set_track_crossfade','bitwig_get_metronome_settings','bitwig_configure_metronome',
+  'bitwig_get_recording_settings','bitwig_configure_recording','bitwig_get_arranger_loop',
+  'bitwig_set_arranger_loop','bitwig_get_master_recording_state','bitwig_set_master_recording_active',
+  'bitwig_get_track_monitoring','bitwig_configure_track_monitoring','bitwig_get_punch_recording_region',
+  'bitwig_configure_punch_recording_region','bitwig_get_send_bank','bitwig_configure_send',
+  'bitwig_sample_parameter_modulation','bitwig_select_active_device_chain','bitwig_get_track_meters',
+  'bitwig_get_capabilities','bitwig_get_arranger_state'
+ ]],
+ ['HANDLER','test/full192-musical-tool-offline.test.mjs',[
+  'bitwig_generate_chord_progression','bitwig_generate_arpeggio','bitwig_generate_euclidean_notes',
+  'bitwig_humanize_notes','bitwig_legato_notes','bitwig_accent_notes','bitwig_quantize_note_durations',
+  'bitwig_apply_note_velocity_curve','bitwig_constrain_notes_to_rooted_scale','bitwig_invert_note_pitches',
+  'bitwig_humanize_note_starts','bitwig_quantize_note_starts','bitwig_apply_note_swing',
+  'bitwig_get_time_signature','bitwig_set_time_signature'
+ ]],
+ ['HANDLER','test/full192-workflow-tool-handlers.test.mjs',[
+  'bitwig_batch','bitwig_transport',
+   'bitwig_invoke_action','bitwig_create_cue_marker','bitwig_cue_markers'
+ ]],
+ ['HANDLER','test/batch-status-http.test.mjs',['bitwig_batch_status']],
+ ['HANDLER','test/full192-production-positive.test.mjs',['bitwig_build_production']],
+ ['HANDLER','test/full192-import-launcher-positive.test.mjs',['bitwig_import_launcher_file']],
+  ['HANDLER','test/full192-transaction-positive.test.mjs',['bitwig_transaction']],
+ ['HANDLER','test/full192-device-operation-tool-handlers.test.mjs',[
+  'bitwig_insert_device','bitwig_get_device','bitwig_set_parameter',
+  'bitwig_increment_bound_parameter','bitwig_parameter_reset'
+ ]],
+ ['HANDLER','test/devices.test.mjs',['bitwig_duplicate_device','bitwig_delete_device']],
+ ['HANDLER','test/move.test.mjs',['bitwig_move_device']],
+ ['HANDLER','test/traversal.test.mjs',['bitwig_list_device_tree','bitwig_select_device_route']],
+ ['HANDLER','test/full192-session-tool-dispatch.test.mjs',[
+  'bitwig_search_tools','bitwig_tap_tempo'
+ ]]
+];
+
+export const toolTestMap=new Map(testGroups.flatMap(([kind,file,names])=>names.map(name=>[name,kind+':'+file])));
+toolTestMap.set('bitwig_search_tools',toolTestMap.get('bitwig_search_tools')+';HANDLER:test/registered-tool-search-http.test.mjs');
+toolTestMap.set('bitwig_get_time_signature',toolTestMap.get('bitwig_get_time_signature')+';HANDLER:test/time-signature-http.test.mjs;HANDLER:test/time-signature-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_get_arranger_state',toolTestMap.get('bitwig_get_arranger_state')+';HANDLER:test/arranger-state-http.test.mjs');
+for(const name of ['bitwig_find_audio_files','bitwig_inspect_audio_file','bitwig_analyze_audio_file']){
+ toolTestMap.set(name,toolTestMap.get(name)+';HANDLER:test/audio-config.test.mjs');
+}
+toolTestMap.set('bitwig_get_notes','DISPATCH:test/http.test.mjs;HANDLER:test/native-scope-admission-adapter.test.mjs;HANDLER:test/note-velocity-curve-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_move_track',toolTestMap.get('bitwig_move_track')+';HANDLER:test/track-move-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_edit_notes',toolTestMap.get('bitwig_edit_notes')+';HANDLER:test/full192-note-edit-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_set_bound_parameter',toolTestMap.get('bitwig_set_bound_parameter')+';HANDLER:test/parameter-write-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_configure_send',toolTestMap.get('bitwig_configure_send')+';HANDLER:test/full192-configure-send-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_set_clip_playback_setting',toolTestMap.get('bitwig_set_clip_playback_setting')+';HANDLER:test/clip-playback-setting-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_get_clip_playback_settings',toolTestMap.get('bitwig_get_clip_playback_settings')+';HANDLER:test/clip-playback-setting-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_set_track_property',toolTestMap.get('bitwig_set_track_property')+';HANDLER:test/track-property-positive-sdk.test.mjs;HANDLER:test/track-property-solo-positive-sdk.test.mjs;HANDLER:test/track-property-volume-positive-sdk.test.mjs;HANDLER:test/track-property-pan-positive-sdk.test.mjs;HANDLER:test/track-property-arm-positive-sdk.test.mjs;HANDLER:test/track-property-monitor-positive-sdk.test.mjs;HANDLER:test/track-property-is-activated-positive-sdk.test.mjs;HANDLER:test/track-property-name-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_apply_note_velocity_curve',toolTestMap.get('bitwig_apply_note_velocity_curve')+';HANDLER:test/note-velocity-curve-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_constrain_notes_to_rooted_scale',toolTestMap.get('bitwig_constrain_notes_to_rooted_scale')+';HANDLER:test/note-rooted-scale-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_get_notes',toolTestMap.get('bitwig_get_notes')+';HANDLER:test/note-rooted-scale-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_invert_note_pitches',toolTestMap.get('bitwig_invert_note_pitches')+';HANDLER:test/note-pitch-invert-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_get_notes',toolTestMap.get('bitwig_get_notes')+';HANDLER:test/note-pitch-invert-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_transform_notes',toolTestMap.get('bitwig_transform_notes')+';HANDLER:test/note-transform-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_get_notes',toolTestMap.get('bitwig_get_notes')+';HANDLER:test/note-transform-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_humanize_notes',toolTestMap.get('bitwig_humanize_notes')+';HANDLER:test/note-humanize-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_legato_notes',toolTestMap.get('bitwig_legato_notes')+';HANDLER:test/legato-notes-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_quantize_note_durations',toolTestMap.get('bitwig_quantize_note_durations')+';HANDLER:test/note-duration-quantize-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_get_notes',toolTestMap.get('bitwig_get_notes')+';HANDLER:test/note-humanize-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_get_notes',toolTestMap.get('bitwig_get_notes')+';HANDLER:test/legato-notes-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_get_notes',toolTestMap.get('bitwig_get_notes')+';HANDLER:test/note-duration-quantize-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_set_track_property',toolTestMap.get('bitwig_set_track_property')+';HANDLER:test/track-property-monitor-mode-positive-sdk.test.mjs;HANDLER:test/track-property-color-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_set_track_property',toolTestMap.get('bitwig_set_track_property')+';HANDLER:test/track-property-group-expanded-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_transport_automation',toolTestMap.get('bitwig_transport_automation')+';HANDLER:test/transport-automation-positive-sdk.test.mjs;API25:extension/src/test/java/de/jextcy/bitwigmcp/TransportAutomationPositiveSafetyTest.java');
+toolTestMap.set('bitwig_move_device',toolTestMap.get('bitwig_move_device')+';HANDLER:test/device-move-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_list_devices',toolTestMap.get('bitwig_list_devices')+';HANDLER:test/device-move-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_control_scene',toolTestMap.get('bitwig_control_scene')+';HANDLER:test/scene-rename-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_list_scenes',toolTestMap.get('bitwig_list_scenes')+';HANDLER:test/scene-rename-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_increment_value',toolTestMap.get('bitwig_increment_value')+';HANDLER:test/increment-value-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_api_read',toolTestMap.get('bitwig_api_read')+';HANDLER:test/increment-value-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_api_list_handles',toolTestMap.get('bitwig_api_list_handles')+';HANDLER:test/api-query-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_api_query',toolTestMap.get('bitwig_api_query')+';HANDLER:test/api-query-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_control_clip',toolTestMap.get('bitwig_control_clip')+';HANDLER:test/clip-stop-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_list_clips',toolTestMap.get('bitwig_list_clips')+';HANDLER:test/clip-stop-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_generate_euclidean_notes',toolTestMap.get('bitwig_generate_euclidean_notes')+';HANDLER:test/euclidean-notes-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_select_scene',toolTestMap.get('bitwig_select_scene')+';HANDLER:test/scene-selection-sdk-readback-positive.test.mjs');
+toolTestMap.set('bitwig_get_scene_selection',toolTestMap.get('bitwig_get_scene_selection')+';HANDLER:test/scene-selection-sdk-readback-positive.test.mjs');
+toolTestMap.set('bitwig_increment_bound_parameter',toolTestMap.get('bitwig_increment_bound_parameter')+';HANDLER:test/increment-bound-parameter-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_get_ranged_value',toolTestMap.get('bitwig_get_ranged_value')+';HANDLER:test/increment-bound-parameter-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_delete_parameter_automation',toolTestMap.get('bitwig_delete_parameter_automation')+';HANDLER:test/delete-parameter-automation-positive-sdk.test.mjs;API25:extension/src/test/java/de/jextcy/bitwigmcp/ParameterAutomationSafetyTest.java');
+toolTestMap.set('bitwig_get_parameter_automation',toolTestMap.get('bitwig_get_parameter_automation')+';HANDLER:test/delete-parameter-automation-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_browser_open',toolTestMap.get('bitwig_browser_open')+';HANDLER:test/browser-open-search-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_browser_search',toolTestMap.get('bitwig_browser_search')+';HANDLER:test/browser-open-search-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_set_parameter',toolTestMap.get('bitwig_set_parameter')+';HANDLER:test/device-parameter-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_get_parameter',toolTestMap.get('bitwig_get_parameter')+';HANDLER:test/device-parameter-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_set_send_value',toolTestMap.get('bitwig_set_send_value')+';HANDLER:test/full192-send-level-positive-sdk.test.mjs;API25:extension/src/test/java/de/jextcy/bitwigmcp/SendValueStateSafetyTest.java');
+toolTestMap.set('bitwig_control_scene',toolTestMap.get('bitwig_control_scene')+';HANDLER:test/scene-delete-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_parameter_reset',toolTestMap.get('bitwig_parameter_reset')+';HANDLER:test/parameter-reset-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_get_metronome_settings',toolTestMap.get('bitwig_get_metronome_settings')+';API25:extension/src/test/java/de/jextcy/bitwigmcp/TransportPreferencesPositiveSafetyTest.java');
+toolTestMap.set('bitwig_configure_metronome',toolTestMap.get('bitwig_configure_metronome')+';HANDLER:test/transport-preferences-positive-sdk.test.mjs;API25:extension/src/test/java/de/jextcy/bitwigmcp/TransportPreferencesPositiveSafetyTest.java');
+toolTestMap.set('bitwig_configure_recording',toolTestMap.get('bitwig_configure_recording')+';HANDLER:test/recording-preferences-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_get_recording_settings',toolTestMap.get('bitwig_get_recording_settings')+';HANDLER:test/recording-preferences-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_set_arranger_loop',toolTestMap.get('bitwig_set_arranger_loop')+';HANDLER:test/arranger-loop-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_set_time_signature',toolTestMap.get('bitwig_set_time_signature')+';HANDLER:test/time-signature-positive-sdk.test.mjs; API25:extension/src/test/java/de/jextcy/bitwigmcp/TimeSignatureStatePositiveSafetyTest.java');
+toolTestMap.set('bitwig_set_track_crossfade',toolTestMap.get('bitwig_set_track_crossfade')+';HANDLER:test/track-crossfade-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_configure_track_monitoring',toolTestMap.get('bitwig_configure_track_monitoring')+';HANDLER:test/track-monitoring-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_configure_punch_recording_region',toolTestMap.get('bitwig_configure_punch_recording_region')+';HANDLER:test/punch-recording-region-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_get_punch_recording_region',toolTestMap.get('bitwig_get_punch_recording_region')+';HANDLER:test/punch-recording-region-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_configure_performance_mix',toolTestMap.get('bitwig_configure_performance_mix')+';HANDLER:test/performance-mix-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_get_performance_mix',toolTestMap.get('bitwig_get_performance_mix')+';HANDLER:test/performance-mix-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_duplicate_scene',toolTestMap.get('bitwig_duplicate_scene')+';HANDLER:test/scene-duplicate-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_move_scene_to_end',toolTestMap.get('bitwig_move_scene_to_end')+';HANDLER:test/scene-move-to-end-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_delete_notes',toolTestMap.get('bitwig_delete_notes')+';HANDLER:test/full192-note-tool-handlers.test.mjs;HANDLER:test/note-delete-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_duplicate_device',toolTestMap.get('bitwig_duplicate_device')+';HANDLER:test/device-duplicate-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_delete_device',toolTestMap.get('bitwig_delete_device')+';HANDLER:test/device-delete-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_insert_device',toolTestMap.get('bitwig_insert_device')+';HANDLER:test/device-insert-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_create_note_clip',toolTestMap.get('bitwig_create_note_clip')+';HANDLER:test/create-note-clip-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_create_note_clip',toolTestMap.get('bitwig_create_note_clip')+';API25:extension/src/test/java/de/jextcy/bitwigmcp/CreateNoteClipApi25ProxyTest.java');
+toolTestMap.set('bitwig_duplicate_clip_content',toolTestMap.get('bitwig_duplicate_clip_content')+';HANDLER:test/clip-content-duplicate-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_control_clip',toolTestMap.get('bitwig_control_clip')+';HANDLER:test/clip-color-positive-sdk.test.mjs;HANDLER:test/clip-rename-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_set_cursor_device_enabled',toolTestMap.get('bitwig_set_cursor_device_enabled')+';HANDLER:test/cursor-device-enabled-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_set_cursor_device_view',toolTestMap.get('bitwig_set_cursor_device_view')+';HANDLER:test/cursor-device-view-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_create_cue_marker',toolTestMap.get('bitwig_create_cue_marker')+';HANDLER:test/cue-markers-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_delete_cue_marker',toolTestMap.get('bitwig_delete_cue_marker')+';HANDLER:test/cue-markers-positive-sdk.test.mjs;API25:extension/src/test/java/de/jextcy/bitwigmcp/CueStructurePositiveSafetyTest.java');
+toolTestMap.set('bitwig_cue_markers',toolTestMap.get('bitwig_cue_markers')+';HANDLER:test/cue-markers-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_get_workspace_state',toolTestMap.get('bitwig_get_workspace_state')+';API25:extension/src/test/java/de/jextcy/bitwigmcp/WorkspaceUiPositiveSafetyTest.java');
+toolTestMap.set('bitwig_set_workspace_view',toolTestMap.get('bitwig_set_workspace_view')+';HANDLER:test/workspace-view-positive-sdk.test.mjs;API25:extension/src/test/java/de/jextcy/bitwigmcp/WorkspaceUiPositiveSafetyTest.java');
+toolTestMap.set('bitwig_set_launcher_default',toolTestMap.get('bitwig_set_launcher_default')+';HANDLER:test/launcher-default-positive-sdk.test.mjs;API25:extension/src/test/java/de/jextcy/bitwigmcp/LauncherDefaultsApi25ProxyTest.java');
+toolTestMap.set('bitwig_get_launcher_defaults',toolTestMap.get('bitwig_get_launcher_defaults')+';HANDLER:test/launcher-default-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_set_master_recording_active',toolTestMap.get('bitwig_set_master_recording_active')+';HANDLER:test/master-recording-active-positive-sdk.test.mjs;API25:extension/src/test/java/de/jextcy/bitwigmcp/MasterRecordingSafetyTest.java');
+toolTestMap.set('bitwig_get_clip_playhead',toolTestMap.get('bitwig_get_clip_playhead')+';API25:extension/src/test/java/de/jextcy/bitwigmcp/ClipPlayheadApi25ProxyTest.java');
+toolTestMap.set('bitwig_get_launcher_activity',toolTestMap.get('bitwig_get_launcher_activity')+';API25:extension/src/test/java/de/jextcy/bitwigmcp/LauncherActivityApi25ProxyTest.java');
+toolTestMap.set('bitwig_get_master_recording_state',toolTestMap.get('bitwig_get_master_recording_state')+';HANDLER:test/master-recording-active-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_copy_clip',toolTestMap.get('bitwig_copy_clip')+';HANDLER:test/launcher-copy-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_move_clip',toolTestMap.get('bitwig_move_clip')+';HANDLER:test/launcher-copy-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_import_launcher_file',toolTestMap.get('bitwig_import_launcher_file')+'; API25:extension/src/test/java/de/jextcy/bitwigmcp/LauncherFileImportSafetyTest.java; API25:extension/src/test/java/de/jextcy/bitwigmcp/LauncherFileImportPositiveSafetyTest.java');
+toolTestMap.set('bitwig_select_remote_control_page',toolTestMap.get('bitwig_select_remote_control_page')+';HANDLER:test/remote-page-select-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_get_remote_control_pages',toolTestMap.get('bitwig_get_remote_control_pages')+';HANDLER:test/remote-page-select-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_accent_notes',toolTestMap.get('bitwig_accent_notes')+';HANDLER:test/accent-notes-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_humanize_note_starts',toolTestMap.get('bitwig_humanize_note_starts')+';HANDLER:test/note-start-humanize-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_quantize_note_starts',toolTestMap.get('bitwig_quantize_note_starts')+';HANDLER:test/note-start-quantize-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_apply_note_swing',toolTestMap.get('bitwig_apply_note_swing')+';HANDLER:test/note-swing-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_get_notes',toolTestMap.get('bitwig_get_notes')+';HANDLER:test/accent-notes-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_get_notes',toolTestMap.get('bitwig_get_notes')+';HANDLER:test/note-start-humanize-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_get_notes',toolTestMap.get('bitwig_get_notes')+';HANDLER:test/note-start-quantize-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_get_notes',toolTestMap.get('bitwig_get_notes')+';HANDLER:test/note-swing-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_generate_chord_progression',toolTestMap.get('bitwig_generate_chord_progression')+';HANDLER:test/chord-progression-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_generate_arpeggio',toolTestMap.get('bitwig_generate_arpeggio')+';HANDLER:test/arpeggio-notes-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_get_notes',toolTestMap.get('bitwig_get_notes')+';HANDLER:test/chord-progression-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_get_notes',toolTestMap.get('bitwig_get_notes')+';HANDLER:test/arpeggio-notes-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_create_scene',toolTestMap.get('bitwig_create_scene')+';HANDLER:test/scene-create-positive-sdk.test.mjs;API25:extension/src/test/java/de/jextcy/bitwigmcp/CreateSceneApi25ProxyTest.java');
+toolTestMap.set('bitwig_list_scenes',toolTestMap.get('bitwig_list_scenes')+';HANDLER:test/scene-create-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_create_track',toolTestMap.get('bitwig_create_track')+';HANDLER:test/track-create-getter-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_get_track',toolTestMap.get('bitwig_get_track')+';HANDLER:test/track-create-getter-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_select_track',toolTestMap.get('bitwig_select_track')+';HANDLER:test/track-selection-readback-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_get_track_selection',toolTestMap.get('bitwig_get_track_selection')+';HANDLER:test/track-selection-readback-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_launch_clip',toolTestMap.get('bitwig_launch_clip')+';HANDLER:test/clip-launch-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_list_clips',toolTestMap.get('bitwig_list_clips')+';HANDLER:test/clip-launch-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_get_scene_playback',toolTestMap.get('bitwig_get_scene_playback')+';HANDLER:test/scene-stop.test.mjs');
+toolTestMap.set('bitwig_list_scenes',toolTestMap.get('bitwig_list_scenes')+';HANDLER:test/track-scene-clip-tool-handlers.test.mjs');
+toolTestMap.set('bitwig_bind_device',toolTestMap.get('bitwig_bind_device')+';HANDLER:test/device-bind-cursor-state-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_get_cursor_device_state',toolTestMap.get('bitwig_get_cursor_device_state')+';HANDLER:test/device-bind-cursor-state-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_navigate_device_cursor',toolTestMap.get('bitwig_navigate_device_cursor')+';HANDLER:test/device-cursor-navigation-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_get_cursor_device_state',toolTestMap.get('bitwig_get_cursor_device_state')+';HANDLER:test/device-cursor-navigation-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_tap_tempo',toolTestMap.get('bitwig_tap_tempo')+';HANDLER:test/transport-tap-tempo-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_set_note_input_key_translation',toolTestMap.get('bitwig_set_note_input_key_translation')+';HANDLER:test/note-input-configuration-execution-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_set_note_input_velocity_translation',toolTestMap.get('bitwig_set_note_input_velocity_translation')+';HANDLER:test/note-input-configuration-execution-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_configure_note_input_mpe',toolTestMap.get('bitwig_configure_note_input_mpe')+';HANDLER:test/note-input-configuration-execution-positive-sdk.test.mjs;API25:extension/src/test/java/de/jextcy/bitwigmcp/NoteInputConfigurationPositiveSafetyTest.java');
+toolTestMap.set('bitwig_map_note_input_aftertouch',toolTestMap.get('bitwig_map_note_input_aftertouch')+';HANDLER:test/note-input-configuration-execution-positive-sdk.test.mjs;API25:extension/src/test/java/de/jextcy/bitwigmcp/NoteInputConfigurationPositiveSafetyTest.java');
+toolTestMap.set('bitwig_get_session_snapshot',toolTestMap.get('bitwig_get_session_snapshot')+';API25:extension/src/test/java/de/jextcy/bitwigmcp/SessionSnapshotApi25ProxyTest.java');
+toolTestMap.set('bitwig_set_drum_pad_value',toolTestMap.get('bitwig_set_drum_pad_value')+';HANDLER:test/drum-pad-value-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_get_drum_pad_bank',toolTestMap.get('bitwig_get_drum_pad_bank')+';HANDLER:test/drum-pad-value-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_get_drum_pad_mix_state',toolTestMap.get('bitwig_get_drum_pad_mix_state')+';HANDLER:test/drum-pad-mix-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_unmute_all_drum_pads',toolTestMap.get('bitwig_unmute_all_drum_pads')+';HANDLER:test/drum-pad-mix-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_unsolo_all_drum_pads',toolTestMap.get('bitwig_unsolo_all_drum_pads')+';HANDLER:test/drum-pad-mix-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_unsolo_project',toolTestMap.get('bitwig_unsolo_project')+';HANDLER:test/project-mix-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_unmute_project',toolTestMap.get('bitwig_unmute_project')+';HANDLER:test/project-mix-positive-sdk.test.mjs;API25:extension/src/test/java/de/jextcy/bitwigmcp/ProjectMixSafetyTest.java');
+toolTestMap.set('bitwig_unarm_project',toolTestMap.get('bitwig_unarm_project')+';HANDLER:test/project-mix-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_get_project_mix_state',toolTestMap.get('bitwig_get_project_mix_state')+';HANDLER:test/project-mix-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_select_browser_result',toolTestMap.get('bitwig_select_browser_result')+';HANDLER:test/browser-result-selection-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_get_browser_result_window',toolTestMap.get('bitwig_get_browser_result_window')+';HANDLER:test/browser-result-selection-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_transport',toolTestMap.get('bitwig_transport')+';HANDLER:test/transport-nudge-independent-getter-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_continue_transport',toolTestMap.get('bitwig_continue_transport')+';HANDLER:test/transport-continue-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_transport',toolTestMap.get('bitwig_transport')+';HANDLER:test/transport-continue-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_restart_transport',toolTestMap.get('bitwig_restart_transport')+';HANDLER:test/transport-restart-positive-sdk.test.mjs;API25:extension/src/test/java/de/jextcy/bitwigmcp/TransportControlTest.java');
+toolTestMap.set('bitwig_transport',toolTestMap.get('bitwig_transport')+';HANDLER:test/transport-restart-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_launch_cue_marker',toolTestMap.get('bitwig_launch_cue_marker')+';HANDLER:test/cue-marker-launch-positive-sdk.test.mjs;API25:extension/src/test/java/de/jextcy/bitwigmcp/CueLaunchPositiveSafetyTest.java');
+toolTestMap.set('bitwig_transport',toolTestMap.get('bitwig_transport')+';HANDLER:test/cue-marker-launch-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_transport',toolTestMap.get('bitwig_transport')+';HANDLER:test/transport-play-stop-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_browser_load',toolTestMap.get('bitwig_browser_load')+';HANDLER:test/browser-load-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_list_devices',toolTestMap.get('bitwig_list_devices')+';HANDLER:test/browser-load-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_commit_browser_device',toolTestMap.get('bitwig_commit_browser_device')+';HANDLER:test/browser-device-commit-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_get_browser_device_commit_state',toolTestMap.get('bitwig_get_browser_device_commit_state')+';HANDLER:test/browser-device-commit-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_list_devices',toolTestMap.get('bitwig_list_devices')+';HANDLER:test/browser-device-commit-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_get_notes',toolTestMap.get('bitwig_get_notes')+';HANDLER:test/full192-local-file-tools.test.mjs');
+toolTestMap.set('bitwig_get_notes',toolTestMap.get('bitwig_get_notes')+';HANDLER:test/http.test.mjs');
+toolTestMap.set('bitwig_get_notes',toolTestMap.get('bitwig_get_notes')+';HANDLER:test/absolute-midi-note-fail-closed-sdk.test.mjs');
+toolTestMap.set('bitwig_set_absolute_midi_note',toolTestMap.get('bitwig_set_absolute_midi_note')+';HANDLER:test/absolute-midi-note-fail-closed-sdk.test.mjs');
+toolTestMap.set('bitwig_nudge_transport',toolTestMap.get('bitwig_nudge_transport')+';HANDLER:test/transport-nudge-independent-getter-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_get_groove_profile',toolTestMap.get('bitwig_get_groove_profile')+';HANDLER:test/groove-profile-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_apply_groove_profile',toolTestMap.get('bitwig_apply_groove_profile')+';HANDLER:test/groove-profile-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_play_timed_note',toolTestMap.get('bitwig_play_timed_note')+'; API25:extension/src/test/java/de/jextcy/bitwigmcp/MidiNoteLifecycleSafetyTest.java');
+toolTestMap.set('bitwig_note_input_panic',toolTestMap.get('bitwig_note_input_panic')+'; API25:extension/src/test/java/de/jextcy/bitwigmcp/MidiNoteLifecycleSafetyTest.java');
+toolTestMap.set('bitwig_apply_groove_profile',toolTestMap.get('bitwig_apply_groove_profile')+'; API25:extension/src/test/java/de/jextcy/bitwigmcp/GrooveProfileSafetyTest.java');
+toolTestMap.set('bitwig_enter_device_chain',toolTestMap.get('bitwig_enter_device_chain')+'; API25:extension/src/test/java/de/jextcy/bitwigmcp/TraversalTest.java');
+toolTestMap.set('bitwig_navigate_parent_device',toolTestMap.get('bitwig_navigate_parent_device')+'; API25:extension/src/test/java/de/jextcy/bitwigmcp/DeviceParentNavigationPositiveSafetyTest.java');
+toolTestMap.set('bitwig_get_groove_profile',toolTestMap.get('bitwig_get_groove_profile')+'; API25:extension/src/test/java/de/jextcy/bitwigmcp/GrooveProfileSafetyTest.java');
+toolTestMap.set('bitwig_get_device_container_state',toolTestMap.get('bitwig_get_device_container_state')+'; API25:extension/src/test/java/de/jextcy/bitwigmcp/DeviceParentNavigationPositiveSafetyTest.java');
+toolTestMap.set('bitwig_device_container_window',toolTestMap.get('bitwig_device_container_window')+'; API25:extension/src/test/java/de/jextcy/bitwigmcp/DeviceParentNavigationPositiveSafetyTest.java');
+toolTestMap.set('bitwig_get_device_sibling_chain',toolTestMap.get('bitwig_get_device_sibling_chain')+'; API25:extension/src/test/java/de/jextcy/bitwigmcp/SiblingCommitChainPositiveSafetyTest.java');
+toolTestMap.set('bitwig_api_inspect',toolTestMap.get('bitwig_api_inspect')+'; API25:checks/full192-inspect-receipt-production-20261102/InspectApplicationReceiptProductionTest.java');
+toolTestMap.set('bitwig_api_invoke',toolTestMap.get('bitwig_api_invoke')+';HANDLER:test/api-invoke-positive-sdk.test.mjs;API25:extension/src/test/java/de/jextcy/bitwigmcp/ApplicationPanelLayoutInvokePositiveSafetyTest.java');
+toolTestMap.set('bitwig_midi',toolTestMap.get('bitwig_midi')+';DISPATCH:test/midi-send-positive-sdk.test.mjs;API25:extension/src/test/java/de/jextcy/bitwigmcp/MidiBindingsPositiveSafetyTest.java');
+toolTestMap.set('bitwig_cancel_browser',toolTestMap.get('bitwig_cancel_browser')+';DISPATCH:test/browser-cancel-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_select_note',toolTestMap.get('bitwig_select_note')+';DISPATCH:test/note-select-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_get_track_bank_window',toolTestMap.get('bitwig_get_track_bank_window')+';DISPATCH:test/track-bank-window-scroll-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_scroll_track_bank_window',toolTestMap.get('bitwig_scroll_track_bank_window')+';DISPATCH:test/track-bank-window-scroll-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_set_notes',toolTestMap.get('bitwig_set_notes')+';DISPATCH:test/note-set-positive-sdk.test.mjs;API25:extension/src/test/java/de/jextcy/bitwigmcp/WriteNotesApi25ProxyTest.java');
+toolTestMap.set('bitwig_device_presets',toolTestMap.get('bitwig_device_presets')+';API25:extension/src/test/java/de/jextcy/bitwigmcp/DevicePresetsApi25ProxyTest.java');
+toolTestMap.set('bitwig_open_cursor_device_browser',toolTestMap.get('bitwig_open_cursor_device_browser')+';DISPATCH:test/open-cursor-device-browser-positive-sdk.test.mjs;API25:extension/src/test/java/de/jextcy/bitwigmcp/CursorDeviceControlsApi25ProxyTest.java');
+toolTestMap.set('bitwig_edit_notes',toolTestMap.get('bitwig_edit_notes')+';API25:extension/src/test/java/de/jextcy/bitwigmcp/NoteEditApi25ProxyTest.java');
+toolTestMap.set('bitwig_delete_notes',toolTestMap.get('bitwig_delete_notes')+';API25:extension/src/test/java/de/jextcy/bitwigmcp/NoteDeleteApi25ProxyTest.java');
+toolTestMap.set('bitwig_set_note_input_key_translation',toolTestMap.get('bitwig_set_note_input_key_translation')+';API25:extension/src/test/java/de/jextcy/bitwigmcp/NoteInputTranslationApi25ProxyTest.java');
+toolTestMap.set('bitwig_set_note_input_velocity_translation',toolTestMap.get('bitwig_set_note_input_velocity_translation')+';API25:extension/src/test/java/de/jextcy/bitwigmcp/NoteInputTranslationApi25ProxyTest.java');
+toolTestMap.set('bitwig_configure_send',toolTestMap.get('bitwig_configure_send')+';API25:extension/src/test/java/de/jextcy/bitwigmcp/ConfigureSendApi25ProxyTest.java');
+toolTestMap.set('bitwig_create_track',toolTestMap.get('bitwig_create_track')+';API25:extension/src/test/java/de/jextcy/bitwigmcp/CreateTrackApi25ProxyTest.java');
+toolTestMap.set('bitwig_set_send_value',toolTestMap.get('bitwig_set_send_value')+';API25:extension/src/test/java/de/jextcy/bitwigmcp/SendValueApi25ProxyTest.java');
+toolTestMap.set('bitwig_set_track_property',toolTestMap.get('bitwig_set_track_property')+';API25:extension/src/test/java/de/jextcy/bitwigmcp/TrackPropertyApi25ProxyTest.java');
+toolTestMap.set('bitwig_set_parameter',toolTestMap.get('bitwig_set_parameter')+';API25:extension/src/test/java/de/jextcy/bitwigmcp/SetDirectParameterApi25ProxyTest.java');
+toolTestMap.set('bitwig_set_bound_parameter',toolTestMap.get('bitwig_set_bound_parameter')+';API25:extension/src/test/java/de/jextcy/bitwigmcp/SetDirectParameterApi25ProxyTest.java');
+toolTestMap.set('bitwig_cancel_browser',toolTestMap.get('bitwig_cancel_browser')+';API25:extension/src/test/java/de/jextcy/bitwigmcp/CancelBrowserApi25ProxyTest.java');
+toolTestMap.set('bitwig_set_arranger_loop',toolTestMap.get('bitwig_set_arranger_loop')+';API25:extension/src/test/java/de/jextcy/bitwigmcp/SetArrangerLoopApi25ProxyTest.java');
+toolTestMap.set('bitwig_list_actions',toolTestMap.get('bitwig_list_actions')+';API25:extension/src/test/java/de/jextcy/bitwigmcp/ActionsApi25ProxyTest.java');
+toolTestMap.set('bitwig_set_clip_playback_setting',toolTestMap.get('bitwig_set_clip_playback_setting')+';API25:extension/src/test/java/de/jextcy/bitwigmcp/ClipPlaybackSettingApi25ProxyTest.java');
+toolTestMap.set('bitwig_get_send_bank',toolTestMap.get('bitwig_get_send_bank')+';API25:extension/src/test/java/de/jextcy/bitwigmcp/SendBankStateApi25ProxyTest.java');
+toolTestMap.set('bitwig_select_note',toolTestMap.get('bitwig_select_note')+';API25:extension/src/test/java/de/jextcy/bitwigmcp/SelectNoteApi25ProxyTest.java');
+toolTestMap.set('bitwig_get_clip_playback_settings',toolTestMap.get('bitwig_get_clip_playback_settings')+';API25:extension/src/test/java/de/jextcy/bitwigmcp/GetClipPlaybackSettingsApi25ProxyTest.java');
+toolTestMap.set('bitwig_get_arranger_loop',toolTestMap.get('bitwig_get_arranger_loop')+';API25:extension/src/test/java/de/jextcy/bitwigmcp/SetArrangerLoopApi25ProxyTest.java');
+toolTestMap.set('bitwig_get_recording_settings',toolTestMap.get('bitwig_get_recording_settings')+';API25:extension/src/test/java/de/jextcy/bitwigmcp/TransportPreferencesRecordingApi25ProxyTest.java');
+toolTestMap.set('bitwig_get_track_crossfade',toolTestMap.get('bitwig_get_track_crossfade')+';API25:extension/src/test/java/de/jextcy/bitwigmcp/PerformanceMixStateApi25ProxyTest.java');
+toolTestMap.set('bitwig_configure_recording',toolTestMap.get('bitwig_configure_recording')+';API25:extension/src/test/java/de/jextcy/bitwigmcp/TransportPreferencesRecordingApi25ProxyTest.java');
+toolTestMap.set('bitwig_get_track_monitoring',toolTestMap.get('bitwig_get_track_monitoring')+';API25:extension/src/test/java/de/jextcy/bitwigmcp/TrackMonitoringApi25ProxyTest.java');
+toolTestMap.set('bitwig_configure_track_monitoring',toolTestMap.get('bitwig_configure_track_monitoring')+';API25:extension/src/test/java/de/jextcy/bitwigmcp/TrackMonitoringApi25ProxyTest.java');
+toolTestMap.set('bitwig_get_performance_mix',toolTestMap.get('bitwig_get_performance_mix')+';API25:extension/src/test/java/de/jextcy/bitwigmcp/PerformanceMixStateApi25ProxyTest.java');
+toolTestMap.set('bitwig_configure_performance_mix',toolTestMap.get('bitwig_configure_performance_mix')+';API25:extension/src/test/java/de/jextcy/bitwigmcp/PerformanceMixStateApi25ProxyTest.java');
+toolTestMap.set('bitwig_set_track_crossfade',toolTestMap.get('bitwig_set_track_crossfade')+';API25:extension/src/test/java/de/jextcy/bitwigmcp/PerformanceMixStateApi25ProxyTest.java');
+toolTestMap.set('bitwig_get_punch_recording_region',toolTestMap.get('bitwig_get_punch_recording_region')+';API25:extension/src/test/java/de/jextcy/bitwigmcp/PunchRecordingRegionSafetyTest.java');
+toolTestMap.set('bitwig_configure_punch_recording_region',toolTestMap.get('bitwig_configure_punch_recording_region')+';API25:extension/src/test/java/de/jextcy/bitwigmcp/PunchRecordingRegionSafetyTest.java');
+toolTestMap.set('bitwig_get_master_recording_state',toolTestMap.get('bitwig_get_master_recording_state')+';API25:extension/src/test/java/de/jextcy/bitwigmcp/MasterRecordingSafetyTest.java');
+toolTestMap.set('bitwig_list_tracks',toolTestMap.get('bitwig_list_tracks')+';HANDLER:test/track-scene-clip-tool-handlers.test.mjs');
+toolTestMap.set('bitwig_navigate_browser_results',toolTestMap.get('bitwig_navigate_browser_results')+';DISPATCH:test/browser-results-navigate-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_scroll_drum_pad_bank',toolTestMap.get('bitwig_scroll_drum_pad_bank')+';DISPATCH:test/drum-pad-scroll-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_clip_play_range',toolTestMap.get('bitwig_clip_play_range')+';DISPATCH:test/clip-play-range-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_select_drum_pad',toolTestMap.get('bitwig_select_drum_pad')+';DISPATCH:test/drum-pad-select-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_delete_track',toolTestMap.get('bitwig_delete_track')+';DISPATCH:test/track-delete-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_select_browser_filter_wildcard',toolTestMap.get('bitwig_select_browser_filter_wildcard')+';HANDLER:test/browser-filter-wildcard-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_browser_control',toolTestMap.get('bitwig_browser_control')+';HANDLER:test/browser-filter-wildcard-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_control_scene',toolTestMap.get('bitwig_control_scene')+';HANDLER:test/scene-color-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_list_scenes',toolTestMap.get('bitwig_list_scenes')+';HANDLER:test/scene-color-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_transport',toolTestMap.get('bitwig_transport')+';HANDLER:test/transport-tempo-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_scroll_browser_result_window',toolTestMap.get('bitwig_scroll_browser_result_window')+';HANDLER:test/browser-results-scroll-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_get_browser_result_window',toolTestMap.get('bitwig_get_browser_result_window')+';HANDLER:test/browser-results-scroll-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_scroll_browser_filter_window',toolTestMap.get('bitwig_scroll_browser_filter_window')+';HANDLER:test/browser-filter-window-scroll-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_browser_control',toolTestMap.get('bitwig_browser_control')+';HANDLER:test/browser-filter-window-scroll-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_control_clip',toolTestMap.get('bitwig_control_clip')+';HANDLER:test/clip-delete-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_list_clips',toolTestMap.get('bitwig_list_clips')+';HANDLER:test/clip-delete-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_list_clips',toolTestMap.get('bitwig_list_clips')+';HANDLER:test/scene-capture-slot-inventory-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_capture_launcher_scene',toolTestMap.get('bitwig_capture_launcher_scene')+';HANDLER:test/scene-capture-slot-inventory-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_transport',toolTestMap.get('bitwig_transport')+';HANDLER:test/transport-position-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_transport',toolTestMap.get('bitwig_transport')+';HANDLER:test/transport-position-priming-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_api_set_value',toolTestMap.get('bitwig_api_set_value')+';HANDLER:test/transport-position-priming-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_select_active_device_chain',toolTestMap.get('bitwig_select_active_device_chain')+';HANDLER:test/chain-selector-positive-sdk.test.mjs;API25:extension/src/test/java/de/jextcy/bitwigmcp/DeviceParentNavigationPositiveSafetyTest.java');

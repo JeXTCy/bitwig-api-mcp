@@ -1,0 +1,29 @@
+import {readFile,writeFile} from 'node:fs/promises';import {join,resolve} from 'node:path';
+const root=resolve(import.meta.dirname,'..'),prep=JSON.parse(await readFile(join(root,'docs/TRANSACTION_CANDIDATE_PREPARATION.json'),'utf8')),dir=prep.directory;
+const edit=async(path,a,b)=>{let t=await readFile(join(dir,path),'utf8');if(t.split(a).length!==2)throw Error('Anker nicht eindeutig: '+a);await writeFile(join(dir,path),t.replace(a,b));};
+await edit('src/server.mjs',"import {presetSchema}","import {TransactionJournal} from './transaction-journal.mjs';\nimport {presetSchema}");
+await edit('src/server.mjs','SerialExecutor, Transactions }','SerialExecutor }');
+await edit('src/server.mjs',"  const call = command => bridge.call(command);\n  const tx = new Transactions(call);",`  let tx;
+  const call = async command => bridge.call(tx?await tx.guardCommand(command):command);
+  const transactionScope=async()=>{
+    const instance=bridge.state?.extensionInstanceId,buildId=bridge.state?.buildId;
+    if(!bridge.connected||bridge.compatible!==true||typeof instance!=='string'||typeof buildId!=='string')throw new DomainError('TRANSACTION_SCOPE_UNKNOWN','Verbundenen Build und konkrete Extension-Instanz prüfen.');
+    const root=ok(await call({op:'read',path:'project.getRootTrackGroup.channelId',mode:'normalized'})),project=ok(await call({op:'read',path:'application.projectName',mode:'normalized'})),end=ok(await call({op:'read',path:'project.getRootTrackGroup.channelId',mode:'normalized'}));
+    if(root.verified!==true||project.verified!==true||end.verified!==true||root.value!==end.value||root.observedRevision!==end.observedRevision||!bridge.connected||bridge.compatible!==true||bridge.state?.extensionInstanceId!==instance||bridge.state?.buildId!==buildId)throw new DomainError('STALE_TRANSACTION_SCOPE','Scope während unabhängiger Reads geändert.');
+    return {rootId:root.value,rootRevision:root.observedRevision,projectName:project.value,extensionInstanceId:instance,buildId};
+  };
+  tx = new TransactionJournal(call,transactionScope);`);
+await edit('src/server.mjs',"(s, a) => { if (a.action === 'begin') return { success: true, verified: false, ...s.tx.begin(randomUUID()) }; if (!a.id)","async (s, a) => { if (a.action === 'begin') return s.tx.begin(randomUUID()); if (!a.id)");
+await edit('src/server.mjs','Transaktionsjournal für API/Track-Value-Änderungen. begin → Changes mit transactionId → commit mit erneuter Prüfung. rollback stellt Vorwerte in umgekehrter Reihenfolge mit Compare-and-set und Readback wieder her. Kein globales Undo.','Beobachtetes Transaktionsjournal für API-/Track-Values, Increment und direkte Device-Parameter. begin bindet Root-ID/Revision, Projektname, Build und Extension-Instanz; Changes mit transactionId erhalten native Scope-Guards. status zeigt tatsächliche Einzelbelege. commit liest letzte Sollwerte je gebundenem Ziel zweimal unabhängig. rollback fasst wiederholte Writes je Ziel zum ursprünglichen Vorwert zusammen, stellt in umgekehrter Zielreihenfolge mit CAS/Context/Revision wieder her und liest danach zweimal separat. Manuelle oder unbekannte Änderungen nicht überschreiben; teilweise Ergebnisse melden, keine automatische Wiederholung. Kein globales Undo, keine Atomizität/Dateipersistenz oder Wiederherstellung vollständigen Plugin-/Projektzustands. Prozessspeicher: maximal64 Journale/1024 Changes; alte abgeschlossene Journale können verdrängt werden.');
+await edit('src/error-contract-adapter.mjs','return definition.handler(service,args);','return service.tx.withTransaction(args.transactionId,()=>definition.handler(service,args));');
+await edit('extension/src/main/java/de/jextcy/bitwigmcp/Extension.java','case "increment" -> {ValueIncrement.Operation','case "increment" -> {checkExtensionInstance(r);ValueIncrement.Operation');
+await edit('extension/src/main/java/de/jextcy/bitwigmcp/Extension.java','    void setDirect(JsonObject r){','    void checkExtensionInstance(JsonObject r){if(r.has("expectedExtensionInstanceId")&&!extensionInstanceId.equals(str(r,"expectedExtensionInstanceId","")))throw new IllegalArgumentException("STALE_EXTENSION_INSTANCE");}\n    void setDirect(JsonObject r){\n        checkExtensionInstance(r);checkPreconditions(graph,r.has("preconditions")?r.getAsJsonArray("preconditions"):new JsonArray());');
+await edit('extension/src/main/java/de/jextcy/bitwigmcp/Extension.java','        double expected=r.get("value").getAsDouble(),previous=((Number)p.get("normalized")).doubleValue(),tol=tolerance(r);',`        if(r.has("expectedParameterRevision")){
+            JsonElement wanted=r.get("expectedParameterRevision");long rev;
+            try{if(!wanted.isJsonPrimitive()||!wanted.getAsJsonPrimitive().isNumber())throw new ArithmeticException();rev=wanted.getAsBigDecimal().longValueExact();if(rev<0||rev>9007199254740991L)throw new ArithmeticException();}catch(RuntimeException e){throw new IllegalArgumentException("INVALID_PRECONDITIONS");}
+            if(!p.containsKey("revision"))throw new IllegalArgumentException("OBSERVATION_NOT_READY");
+            if(number(p,"revision")!=rev)throw new IllegalArgumentException("CONCURRENT_CHANGE");
+        }
+        double expected=r.get("value").getAsDouble(),previous=((Number)p.get("normalized")).doubleValue(),tol=tolerance(r);`);
+await edit('build.ps1',"  & (Join-Path $JdkHome 'bin\\java.exe') -classpath ($testClasses+';'+$classes+';'+$cp) de.jextcy.bitwigmcp.SmokeGuardsTest","  & (Join-Path $JdkHome 'bin\\java.exe') -classpath ($testClasses+';'+$classes+';'+$cp) de.jextcy.bitwigmcp.TransactionGuardsTest\n  if($LASTEXITCODE){throw 'TransactionGuardsTest fehlgeschlagen'}\n  & (Join-Path $JdkHome 'bin\\java.exe') -classpath ($testClasses+';'+$classes+';'+$cp) de.jextcy.bitwigmcp.SmokeGuardsTest");
+console.log(JSON.stringify({status:'TRANSACTION_CANDIDATE_ADAPTED',directory:dir}));

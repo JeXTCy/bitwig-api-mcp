@@ -1,0 +1,6 @@
+import {readFile,writeFile} from 'node:fs/promises';
+const once=(t,b,a)=>{if(t.split(b).length!==2)throw Error('Schlussprüfungsanker fehlt: '+b);return t.replace(b,a);};
+let ps=await readFile('scripts/verify-set-preflight-owned-process.ps1','utf8');ps=ps.replaceAll('SET_PREFLIGHT_OWN_HTTP_PROCESS_READBACK','INCREMENT_OWN_HTTP_PROCESS_READBACK');await writeFile('scripts/verify-increment-owned-process.ps1',ps);
+let js=await readFile('scripts/verify-set-preflight-staged-final.mjs','utf8');js=js.replaceAll('SET_PREFLIGHT_CANDIDATE','INCREMENT_CANDIDATE').replaceAll('SET_PREFLIGHT_OWN_HTTP_PROCESS_READBACK','INCREMENT_OWN_HTTP_PROCESS_READBACK').replaceAll('audit.setPreflightCandidate','audit.incrementCandidate').replaceAll('set-preflight-staged-final-readonly','increment-staged-final-readonly');
+for(const [a,b]of [['nodeTests:238','nodeTests:244'],['javaClasses:15','javaClasses:16'],['setPreflightJavaChecks:93','setPreflightJavaChecks:93,incrementJavaChecks:50'],['sourceParityUnchangedFiles:123','sourceParityUnchangedFiles:126'],['sourceParityChangedFiles:9','sourceParityChangedFiles:11']])js=once(js,a,b);
+await writeFile('scripts/verify-increment-staged-final.mjs',js);console.log('Reproduzierbare Increment-Schluss-/Prozessprüfer erzeugt.');

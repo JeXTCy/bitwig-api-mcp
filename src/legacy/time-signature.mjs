@@ -1,0 +1,5 @@
+import {z} from 'zod';import {batchScope} from './batch.mjs';import {DomainError} from './core.mjs';
+export const timeSignatureReadSchema={};export const timeSignatureSetSchema={expectedScope:batchScope,context:z.string().min(1),expectedCurrent:z.string().min(1).max(64),numerator:z.number().int().min(1).max(64),denominator:z.union([z.literal(1),z.literal(2),z.literal(4),z.literal(8),z.literal(16),z.literal(32),z.literal(64)]),confirm:z.literal(true),acknowledgeTimeSignatureChange:z.literal(true),dryRun:z.boolean().default(false)};
+export async function readTimeSignature(s){return s.call({op:'timeSignatureState',action:'state'});}
+export async function setTimeSignature(s,a){return s.call({op:'timeSignatureState',action:'set',...a});}
+export const timeSignatureExamples=[['bitwig_get_time_signature',{}],['bitwig_set_time_signature',{expectedScope:{project:'PROJECT_FROM_DISCOVERY',projectRootId:'ROOT_FROM_DISCOVERY',buildId:'a'.repeat(64),extensionInstanceId:'00000000-0000-4000-8000-000000000001'},context:'CONTEXT_FROM_TIME_SIGNATURE_STATE',expectedCurrent:'4/4',numerator:7,denominator:8,confirm:true,acknowledgeTimeSignatureChange:true,dryRun:true}]];

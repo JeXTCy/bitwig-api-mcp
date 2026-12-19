@@ -1,0 +1,37 @@
+import {readFile,writeFile,mkdir,cp,copyFile} from 'node:fs/promises';
+import {createHash,randomUUID} from 'node:crypto';
+import {resolve,join} from 'node:path';
+const root=resolve(import.meta.dirname,'..'),sha=b=>createHash('sha256').update(b).digest('hex');
+const base=JSON.parse(await readFile(join(root,'docs/RELEASE_CANDIDATE_PARITY_VERIFICATION.json'),'utf8'));
+if(base.status!=='COMBINED_RELEASE_CANDIDATE_PARITY_AND_RUNTIME_RECORDED'||sha(await readFile(base.candidateArchive))!==base.candidateArchiveSha256)throw Error('Geprüfter Basis-Kandidat verändert.');
+const source=resolve(base.candidateDirectory),dir=join(root,'release-candidates','modulation-'+randomUUID());
+await mkdir(dir,{recursive:true});
+for(const name of ['src','test','extension','scripts','docs'])await cp(join(source,name),join(dir,name),{recursive:true});
+for(const name of ['package.json','package-lock.json','.gitignore','build.ps1','install.ps1','start-test.ps1','test-bitwig-mcp.ps1'])await copyFile(join(source,name),join(dir,name));
+await mkdir(join(dir,'build'));await mkdir(join(dir,'logs'));await copyFile(join(source,'build/gson-2.13.2.jar'),join(dir,'build/gson-2.13.2.jar'));
+const changedFiles=[];
+for(const name of ['LegacyModulationScopes.java','LegacyModulationScopesTest.java']){const folder=name.endsWith('Test.java')?'test':'main',path='extension/src/'+folder+'/java/de/jextcy/bitwigmcp/'+name;await copyFile(join(root,'drafts/modulation',name),join(dir,path));changedFiles.push(path);}
+function once(text,before,after){if(text.split(before).length!==2)throw Error('Source-Anker fehlt oder mehrdeutig.');return text.replace(before,after);}
+const extension='extension/src/main/java/de/jextcy/bitwigmcp/Extension.java';let text=(await readFile(join(dir,extension),'utf8')).replaceAll('\r\n','\n');
+text=once(text,'graph.register("cursorDevice",device,3);','graph.register("cursorDevice",device,3);\n        LegacyModulationScopes.register(graph,device);');
+const guard='String context=graph.context(path);if(r.has("context")&&!context.equals(r.get("context").getAsString()))throw new IllegalArgumentException("STALE_TARGET");';
+const invoke='JsonArray args=r.has("args")?r.getAsJsonArray("args"):new JsonArray();Method m=graph.resolveMethod(path,str(r,"method",""),args,str(r,"signature",""));';
+text=once(text,invoke,invoke+'\n        LegacyModulationScopes.guardInvoke(graph,path,m.getName(),r);');
+text=once(text,'if(expected==null)return false;','if(expected==null)return false;\n        if(LegacyModulationScopes.related(path,method,args,verifyPath,expected))return true;');
+await writeFile(join(dir,extension),text);changedFiles.push(extension);
+const graph='extension/src/main/java/de/jextcy/bitwigmcp/Graph.java';text=(await readFile(join(dir,graph),'utf8')).replaceAll('\r\n','\n');
+text=once(text,'String context(String path) {\n        List<Object> parts=new ArrayList<>();','String context(String path) {\n        List<Object> parts=new ArrayList<>();LegacyModulationScopes.appendContext(this,parts,path);');
+text=once(text,'String anchor(String path){\n        List<Object> parts=new ArrayList<>();','String anchor(String path){\n        List<Object> parts=new ArrayList<>();LegacyModulationScopes.appendContext(this,parts,path);');
+await writeFile(join(dir,graph),text);changedFiles.push(graph);
+const server='src/server.mjs';text=await readFile(join(dir,server),'utf8');
+const invokeSchema='signature: z.string().optional(), context: z.string().optional(), preconditions, confirm:';
+text=once(text,invokeSchema,'signature: z.string().optional(), context: z.string().optional(), expectedCurrent: z.boolean().optional(), preconditions, confirm:');
+text=once(text,'dryRun führt Methode nicht aus.','dryRun führt Methode nicht aus. Legacy-Mapping-Toggle verlangt frischen Kontext und expectedCurrent als Boolean; verifizierter Readback ausschließlich inverse isMapping-Beobachtung.');
+await writeFile(join(dir,server),text);changedFiles.push(server);
+await copyFile(join(root,'drafts/modulation/modulation-http.test.mjs'),join(dir,'test/modulation-http.test.mjs'));
+text=(await readFile(join(dir,'build.ps1'),'utf8')).replaceAll('\r\n','\n');const anchor="  & (Join-Path $JdkHome 'bin\\java.exe') -classpath ($testClasses+';'+$classes+';'+$cp) de.jextcy.bitwigmcp.ScopedEventsTest";
+text=once(text,anchor,"  & (Join-Path $JdkHome 'bin\\java.exe') -classpath ($testClasses+';'+$classes+';'+$cp) de.jextcy.bitwigmcp.LegacyModulationScopesTest\n  if($LASTEXITCODE){throw 'LegacyModulationScopesTest fehlgeschlagen'}\n"+anchor);await writeFile(join(dir,'build.ps1'),text);
+await writeFile(join(dir,'SPEC.md'),'# Öffentliche Legacy-Modulationsbindung\n\nVollständiger ursprünglicher51-Abschnitt-Auftrag in docs/ORIGINAL_TASK.txt bleibt verbindlich. Basis ist der lokal gebaute gemeinsame Kandidat '+base.candidateBuildId+'. Dieser neue Kandidat ergänzt am expliziten Cursor-Device ein init-time-Fenster für acht veraltete öffentliche Source-Indizes sowie acht dokumentierte Macro-Slots. Moderne Namen/Mapping/Mapped/Parameter-Values und Observer werden gebunden. Keine vollständige aktuelle Device-/Track-Modulatorliste oder Route-Amount behauptet. Mapping-Toggle verlangt Kontext und Boolean-Vorwert; Readback nur inverses isMapping mit neuer Revision und gleichbleibendem Root-/Source-/Device-Anker. Es werden weder alte Archive noch Installation/Runtime geändert. Build/Tests/Packaging und Live-Abnahme sind getrennte Nachweise.\n');
+await writeFile(join(dir,'README.md'),'# Bitwig API MCP – Modulations-Kandidat\n\nNeue eigenständige Ergänzung des gebauten gemeinsamen Kandidaten um öffentliche Legacy-ModulationSource-/Macro-Kompatibilität. Vollständiger Originalauftrag51Abschnitte bleibt erhalten. Bisherige kopierte Berichte beschreiben datierte Basisstände. Aktueller Aufbau: docs/MODULATION_CANDIDATE_PREPARATION.json; tatsächliche neue Build-/Test-/Archivnachweise folgen nach Ausführung. Nicht installiert/live verifiziert. PowerShell im Kandidaten: .\\build.ps1. Keine bestehenden Ports übernehmen. Geschützten91e6-Neustartpfad erst separat klären.\n');
+const report={timestamp:new Date().toISOString(),status:'PUBLIC_LEGACY_MODULATION_CANDIDATE_PREPARED',directory:dir,baseDirectory:source,baseBuildId:base.candidateBuildId,baseArchiveSha256:base.candidateArchiveSha256,changedFiles:await Promise.all(changedFiles.map(async path=>({path,sha256:sha(await readFile(join(dir,path)))}))),expectedTools:63,expectedNodeTests:208,expectedJavaTestClasses:7,sourceWindow:8,sourceTotalCount:null,macroWindow:8,modernModulatorInventory:false,parentSourceModified:false,baseArchiveModified:false,installed:false,liveBitwigVerified:false};
+await writeFile(join(root,'docs/MODULATION_CANDIDATE_PREPARATION.json'),JSON.stringify(report,null,2)+'\n');await writeFile(join(dir,'docs/MODULATION_CANDIDATE_PREPARATION.json'),JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify({status:report.status,directory:dir,baseBuildId:base.candidateBuildId,changedJavaFiles:changedFiles.length,installed:false}));

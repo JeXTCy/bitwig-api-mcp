@@ -1,0 +1,11 @@
+import {readFile,writeFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {analyzeDeclarations} from './api-gap-analysis.mjs';
+const path='docs/RUNTIME_API_DECLARATION_GAP_AUDIT.json',raw=await readFile(path),r=JSON.parse(raw),inventoryRaw=await readFile('docs/api-inventory.json');
+if(createHash('sha256').update(inventoryRaw).digest('hex')!==r.inventorySha256||r.status!=='BOUNDED_RUNTIME_API_DECLARATION_GAP_AUDIT_PASS')throw Error('Bestehender echter Scan nicht unverändert passend.');
+const analysis=analyzeDeclarations(JSON.parse(inventoryRaw),r.inspections);
+if(analysis.observedDeclarationCount!==r.observedDeclarationCount||analysis.rows.length!==r.rows.length)throw Error('Signaturumfang bei Korrektur geändert.');
+const previous=Object.fromEntries(Object.entries(r.counts).map(([k,v])=>[k.replace('_NOT_EXECUTED','_EXECUTION_UNPROVEN'),v]));
+if(JSON.stringify(previous)!==JSON.stringify(analysis.counts))throw Error('Klassifikationsumfang geändert.');
+Object.assign(r,analysis,{analysisCorrectedAt:new Date().toISOString(),priorReportSha256:createHash('sha256').update(raw).digest('hex'),genericInvokeToolCalls:0,genericQueryToolCalls:0,rootValueReadRequests:r.rootReads.length,implicitMetadataGetterExecutionMeasured:false,scope:'Public declarations on bounded representative registered handles plus observed project root Value reads. No generic invoke/query, setter, factory, selection or paging tool was called. Inspection contexts and Value reads can call public getters internally; no execution evidence was collected per declaration. Callable is policy discovery only, not target existence or verified outcome. Equal endpoint catalogs/root reads are not an atomic snapshot.'});
+delete r.invokedApiMethods;await writeFile(path,JSON.stringify(r,null,2)+'\n');console.log(JSON.stringify({status:r.status,originalScanTimestamp:r.timestamp,analysisCorrected:true,counts:r.counts,additionalLiveRequests:0,executionMeasuredPerDeclaration:false}));

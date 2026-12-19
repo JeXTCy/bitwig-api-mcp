@@ -1,0 +1,26 @@
+import assert from'node:assert/strict';import{readFile,writeFile,mkdir,copyFile,constants}from'node:fs/promises';import{resolve,dirname}from'node:path';import{createHash}from'node:crypto';import{spawn}from'node:child_process';
+const root=resolve(import.meta.dirname,'..'),dir=resolve(root,'drafts/bounded-observation-queue-review-20261020'),parentDir=resolve(root,'drafts/opencode-gap-dispatch-20261020'),hash=b=>createHash('sha256').update(b).digest('hex'),json=async p=>JSON.parse(await readFile(p,'utf8'));
+const parent=await json(resolve(parentDir,'REVIEW_CANDIDATE.json')),proposal=await json(resolve(dir,'PROPOSAL.json')),tested=await json(resolve(dir,'OFFLINE_TESTED.json'));
+assert.equal(tested.status,'BOUNDED_CAPACITY_REVIEW_OFFLINE_PASSED');assert.equal(tested.rows.length,8);
+for(const f of parent.sourceComponents)assert.equal(hash(await readFile(f.path)),f.sha256,f.path);
+assert.equal(hash(await readFile(proposal.path)),proposal.sha256);
+const installed='C:/Users/JeXTCy-Razer/Documents/Bitwig Studio/Extensions/Bitwig-API-MCP.bwextension';assert.equal(hash(await readFile(installed)),parent.archiveSha256);
+await mkdir(resolve(dir,'runtime'));
+let server=await readFile(parent.server,'utf8');const oldRoot='export const ROOT = '+JSON.stringify(parent.runtimeRoot)+';';assert.equal(server.split(oldRoot).length,2);
+server=server.replace(oldRoot,'export const ROOT = '+JSON.stringify(resolve(dir,'runtime'))+';');const serverPath=resolve(dir,'server.mjs');await writeFile(serverPath,server,{flag:'wx'});
+const components=[];for(const f of parent.sourceComponents){const path=f.path===resolve(parentDir,'Graph.java')?proposal.path:f.path===parent.server?serverPath:f.path;components.push({path,sha256:hash(await readFile(path))});}
+const buildId=hash(JSON.stringify({parentArchiveSha256:parent.archiveSha256,components}));
+const info={...(await json(resolve(parent.runtimeRoot,'build-info.json'))),buildId,buildDate:new Date().toISOString(),parentBuildId:parent.buildId,candidatePurpose:'Bounded outbound path queue sized to registered topology; existing loss/pending guards and drain rate retained; native acceptance pending'};
+await writeFile(resolve(dir,'runtime/build-info.json'),JSON.stringify(info,null,2)+'\n',{flag:'wx'});await mkdir(resolve(dir,'runtime/docs'));
+await copyFile(resolve(parent.runtimeRoot,'docs/api-inventory.json'),resolve(dir,'runtime/docs/api-inventory.json'),constants.COPYFILE_EXCL);
+const overlay=resolve(dir,'archive-overlay');await mkdir(resolve(overlay,'de/jextcy/bitwigmcp'),{recursive:true});
+await copyFile(resolve(dir,'classes2/de/jextcy/bitwigmcp/Graph.class'),resolve(overlay,'de/jextcy/bitwigmcp/Graph.class'),constants.COPYFILE_EXCL);
+await copyFile(resolve(dir,'runtime/build-info.json'),resolve(overlay,'build-info.json'),constants.COPYFILE_EXCL);
+const archive=resolve(dir,'runtime/Bitwig-API-MCP.bwextension');await copyFile(installed,archive,constants.COPYFILE_EXCL);
+const runtime=await json(resolve(root,'release-candidates/note-preflight-evidence-20261010/docs/device-bank-window-runtime.json'));
+const p=spawn(resolve(dirname(runtime.java),'jar.exe'),['--update','--file',archive,'-C',overlay,'.'],{windowsHide:true,stdio:['ignore','pipe','pipe']});let stderr='';p.stderr.on('data',x=>stderr+=x);p.stdout.on('data',()=>{});const exit=await new Promise((yes,no)=>{p.once('error',no);p.once('close',yes);});assert.equal(exit,0,stderr);
+const manifest={timestamp:new Date().toISOString(),status:'NEW_BOUNDED_QUEUE_REVIEW_ARCHIVE_BUILT_NOT_INSTALLED',buildId,archive,archiveSha256:hash(await readFile(archive)),parentArchiveSha256:parent.archiveSha256,parentBuildId:parent.buildId,sourceComponents:components,server:serverPath,runtimeRoot:resolve(dir,'runtime'),classes:['Graph.class'],installed:false,nativeAcceptancePassed:false,capacity:72002,semanticGuardsChanged:false,eventDrainRateChanged:false};
+await writeFile(resolve(dir,'REVIEW_CANDIDATE.json'),JSON.stringify(manifest,null,2)+'\n',{flag:'wx'});
+let verifier=await readFile(resolve(root,'scripts/verify-gap-review-archive.ps1'),'utf8');verifier=verifier.replace("'de/jextcy/bitwigmcp/Graph.class','de/jextcy/bitwigmcp/Extension.class'","'de/jextcy/bitwigmcp/Graph.class'");
+await writeFile(resolve(dir,'verify-archive.ps1'),verifier,{flag:'wx'});
+console.log(JSON.stringify({buildId,archiveSha256:manifest.archiveSha256,installed:false,sourceComponents:components.length}));

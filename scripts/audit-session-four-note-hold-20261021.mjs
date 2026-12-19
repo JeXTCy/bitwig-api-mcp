@@ -1,0 +1,22 @@
+// Read saved evidence and OS state only. Never calls the held MCP host.
+import assert from 'node:assert/strict';
+import {resolve} from 'node:path';
+import {writeFile} from 'node:fs/promises';
+import {readRuntimeBinding,verifyRuntimeFiles,regularBytes,digest,jsonFile,own,root} from '../drafts/launcher-four-note-session-runtime-20261021/execution/files.mjs';
+import {readPhaseJournal} from '../drafts/launcher-four-note-session-runtime-20261021/execution/phase-journal.mjs';
+import {readNativeReceiptLog} from './native-receipt-sink.mjs';
+import {readWindowsSnapshot} from '../drafts/launcher-four-note-session-runtime-20261021/execution/readiness.mjs';
+const binding='170d3cb5b85660302d1bf5f079154cd83f8b1cbfbdf24335da453e1dde0f3444';
+const c=await readRuntimeBinding(binding);await verifyRuntimeFiles(c,{installed:true});
+const phaseFile=resolve(own,'NATIVE_PHASES.jsonl'),phases=await readPhaseJournal(phaseFile);
+assert.equal(phases.records.at(-1).type,'held');
+assert.equal(phases.records.at(-1).code,'SHARED_READ_CHANNEL_HELD_OR_CLOSED');
+const nativeFile=resolve(root,'docs/FOUR_NOTE_SESSION_NATIVE_20261021.ndjson'),native=await readNativeReceiptLog(nativeFile);
+assert.equal(native.hostPid,44464);assert.equal(native.harnessManifestSha256,binding);
+const counts=Object.fromEntries(['invoke','bindNoteCursor','writeNotes','editNotes','targetTrack','set'].map(op=>[op,native.receipts.filter(r=>r.request.op===op).length]));
+assert.equal(counts.invoke,1);assert.equal(counts.bindNoteCursor,1);assert.equal(counts.writeNotes,0);assert.equal(counts.editNotes,0);assert.equal(counts.set,0);
+const model=await jsonFile(resolve(own,'MODEL_clip_RESULT.json'));assert.equal(model.status,'MODEL_STAGE_SEMANTICALLY_VERIFIED');assert.equal(model.gateway.forwarded,1);assert.equal(model.gateway.completed,1);
+const stop=await jsonFile(resolve(own,'HOST_STOP_RESULT.json'));assert.equal(stop.status,'EXACT_OWN_HOST_CONTROLLED_TERMINATION_VERIFIED');
+const os=await readWindowsSnapshot();
+const result={timestamp:new Date().toISOString(),runtimeBindingSha256:binding,status:'TERMINAL_HOLD_NO_RPC_OR_RETRY',code:phases.records.at(-1).code,hostStopVerified:true,oldHostPid:16428,hostPid:44464,bitwigPid:40260,nativeReceipts:native.receipts.length,nativeJournalSha256:digest(await regularBytes(nativeFile)),phaseRecords:phases.records.length,phaseLastRecordSha256:phases.lastRecordSha256,phaseFileSha256:digest(await regularBytes(phaseFile)),nativeCounts:counts,g0Passed:true,modelClipSemanticResultVerified:true,independentClipGroupReadbackVerified:false,notesWritten:false,velocityEdited:false,durationEdited:false,acceptedPublicReads:phases.records.filter(r=>r.type==='public_read_accepted').length,stageReadbacks:phases.records.filter(r=>/^stage_.*_readback_verified$/.test(r.type)).map(r=>r.type),all4193BoundSourcesAnd108ProtectedFilesUnchanged:true,installedArchiveVerified:true,audioVerified:false,persistenceVerified:false,mcpSaveVerified:false,full191ToolsVerified:false,os:{observedAt:os.observedAt,processes:os.processes.filter(p=>[16428,44464,40260].includes(p.pid)),listeners:os.listeners}};
+await writeFile(resolve(own,'NATIVE_HOLD_AUDIT.json'),JSON.stringify(result,null,2)+'\n',{flag:'wx'});console.log(JSON.stringify(result));

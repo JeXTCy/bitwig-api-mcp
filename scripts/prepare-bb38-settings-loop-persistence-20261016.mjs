@@ -1,0 +1,10 @@
+import {readFile,writeFile} from 'node:fs/promises';
+let s=await readFile('scripts/native-bb38-musical-persistence-audit-20261016.mjs','utf8');
+s=s.replaceAll('NATIVE_BB38_G3_LEGATO_MUSICAL_GROUP_20261016','NATIVE_BB38_G2_CLIP_SETTINGS_G6_LOOP_GROUP_20261016').replaceAll('NATIVE_BB38_MUSICAL_SAVE_','NATIVE_BB38_SETTINGS_LOOP_SAVE_').replaceAll('post-bb38-musical-group-saved-20261016.bwproject','post-bb38-settings-loop-saved-20261016.bwproject').replaceAll('bb38-musical-persistence-','bb38-settings-loop-persistence-');
+s=s.replace('assert.equal(prior.allNineOriginalPublicFieldsReturned,true);','assert.equal(prior.allNineOriginalPublicFieldsReturned,true);assert.equal(prior.allFiveSettingsAndLoopReturned,true);');
+await writeFile('scripts/native-bb38-settings-loop-persistence-audit-20261016.mjs',s,{flag:'wx'});
+let t=await readFile('scripts/native-bb38-musical-saved-reopened-20261016.mjs','utf8');
+t=t.replaceAll('NATIVE_BB38_MUSICAL_SAVE_AFTER_20261016','NATIVE_BB38_SETTINGS_LOOP_SAVE_AFTER_20261016').replaceAll('NATIVE_BB38_MUSICAL_SAVED_REOPENED_20261016','NATIVE_BB38_SETTINGS_LOOP_SAVED_REOPENED_20261016').replaceAll('bb38-musical-saved-reopened','bb38-settings-loop-saved-reopened');
+t=t.replace('r.allNineImportedPublicFieldsSavedReopenVerified=true;',"r.allNineImportedPublicFieldsSavedReopenVerified=true;const settingsRun=await json('docs/NATIVE_BB38_G2_CLIP_SETTINGS_G6_LOOP_GROUP_20261016.json');assert.equal(settingsRun.unknown,false);assert.equal(settingsRun.allFiveSettingsAndLoopReturned,true);r.clipSettingsAfterReopen=await call('bitwig_get_clip_playback_settings',{cursor:'selection'});assert.deepEqual(r.clipSettingsAfterReopen.actual.settings,settingsRun.settingsBefore);r.loopAfterReopen=await call('bitwig_get_arranger_loop');const loop=r.loopAfterReopen.actual;assert.deepEqual({startBeats:loop.startBeats,durationBeats:loop.durationBeats,enabled:loop.enabled},settingsRun.loopBefore);r.allFiveSettingsAndLoopSavedReopenVerified=true;");
+await writeFile('scripts/native-bb38-settings-loop-saved-reopened-20261016.mjs',t,{flag:'wx'});
+console.log('BB38_SETTINGS_LOOP_PERSISTENCE_DRIVERS_PREPARED_NO_NATIVE_CALLS');

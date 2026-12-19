@@ -1,0 +1,11 @@
+import {readFile,writeFile} from 'node:fs/promises';import assert from 'node:assert/strict';
+let source=await readFile('scripts/native-test-batch-saved-20261015.mjs','utf8');
+const replace=(old,next)=>{assert.equal(source.split(old).length,2,old.slice(0,90));source=source.replace(old,next);};
+replace("json('docs/NATIVE_TEST_BATCH_BASELINE_20261015.json')","json('docs/NATIVE_FEED_SCOPE_BASELINE_20261015.json')");
+replace("pre=await json('docs/CLIP_PLAY_RANGE_PREFLIGHT_20261015.json')","pre={source:(await json('docs/FEED_SCOPE_REPAIRED_BUILD_READBACK_20261015.json')).project.path}");
+replace('GROUPED_SURVEY_OWN_MIX_CLIP_NOTE_STOPPED_MUTED_DISARMED_BASELINE_VERIFIED','REPAIRED_BUILD_OWN_MIX_CLIP_NOTE_STOPPED_MUTED_DISARMED_BASELINE_VERIFIED');
+replace('docs/NATIVE_TEST_BATCH_SAVED_20261015.json','docs/NATIVE_FEED_SCOPE_SAVED_20261015.json');
+replace('assert.equal(h.state.projectName,r.expectedScope.project);','assert.equal(h.state.projectName,r.expectedScope.project);assert.equal(h.nativeSafety.quarantined,false);');
+replace('v?.executionUncertain===true;','v?.executionUncertain===true||v?.bindingContextReadEvidence?.executionUnknown===true;');
+replace("r.status='GROUPED_SURVEY_GUI_SAVE_UNMODIFIED_FILE_AND_SOURCE_CELL_VERIFIED';","r.status='REPAIRED_BUILD_GUI_SAVE_UNMODIFIED_FILE_AND_SOURCE_CELL_VERIFIED';");
+await writeFile('scripts/native-feed-scope-saved-20261015.mjs',source,{flag:'wx'});console.log('PREPARED_NEW_BUILD_GUI_SAVE_INDEPENDENT_READBACK');

@@ -1,0 +1,8 @@
+// Concrete file checks with explicitly mocked OS/consent. No live host.
+import test from 'node:test';import assert from 'node:assert/strict';import {writeFile} from 'node:fs/promises';
+import {createBoundHostEnvironmentVerifier} from '../src/opencode-host-environment.mjs';
+import {environmentFixture as fixture} from './opencode-host-environment-fixture.mjs';
+test('bound environment verifies exact files and actual archive hashes with an explicitly mocked OS, without I/O at construction',async()=>{const f=await fixture();assert.equal(f.snapshots(),0);assert.equal(await f.verify(),true);assert.equal(f.snapshots(),1);});
+for(const kind of ['source','protectedFile','project','approval','review','nodeManifest'])test('changed '+kind+' fails the concrete file verifier before any OS query',async()=>{const f=await fixture();await writeFile(f[kind]??f.files[kind],'EXPLICIT_CHANGED_FIXTURE');await assert.rejects(f.verify());assert.equal(f.snapshots(),0);});
+for(const kind of ['host start','port owner','active project'])test('changed '+kind+' fails the existing OS identity check',async()=>{const f=await fixture();if(kind==='host start')f.snapshot.processes[0].startedAt='2000-01-01T00:00:00.000Z';if(kind==='port owner')f.snapshot.listeners[0].OwningProcess=1;if(kind==='active project')f.snapshot.processes[1].windowTitle='Bitwig Studio - New 1';await assert.rejects(f.verify());assert.equal(f.snapshots(),1);});
+test('the completed host50056 cannot be adopted by a new verifier',async()=>{const f=await fixture();assert.throws(()=>createBoundHostEnvironmentVerifier({context:f.context,host:{...f.host,pid:50056},target:f.target,files:f.files,readSnapshot:async()=>f.snapshot}),/COMPLETED_NATIVE_HOST_MUST_NOT_BE_ADOPTED/);});

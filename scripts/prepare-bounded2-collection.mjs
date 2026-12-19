@@ -1,0 +1,9 @@
+import assert from'node:assert/strict';import{readFile,writeFile}from'node:fs/promises';import{resolve}from'node:path';
+const root=resolve(import.meta.dirname,'..'),dir=resolve(root,'drafts/bounded-observation-queue-review-20261020/native-harness');
+const started=JSON.parse(await readFile(resolve(dir,'HOST2_STARTED.json'),'utf8'));assert.equal(started.pid,64468);
+const collect=(await readFile(resolve(root,'scripts/collect-bounded-g0.ps1'),'utf8')).replaceAll('69108','64468').replaceAll('e99295aad44cc40bf201f892503533fa19297aee09fe3778eec7a5160b9c19ee','c74ab16b1670e757410b6ca05c632a7bff7f8512699a836ef43f60c6c3c38c01').replaceAll('NATIVE_PLAN.json','NATIVE2_PLAN.json').replaceAll('HOST_RECEIPT.json','HOST2_RECEIPT.json').replaceAll('OPEN_WITNESS.json','OPEN2_WITNESS.json').replaceAll('G0_OS.json','G02_OS.json').replaceAll('collect-g0.mjs','collect-g02.mjs');
+await writeFile(resolve(root,'scripts/collect-bounded2-g0.ps1'),collect,{flag:'wx'});
+for(const[from,to]of [['bounded-candidate-owned-session.mjs','bounded2-candidate-owned-session.mjs'],['verify-bounded-candidate-baseline.mjs','verify-bounded2-candidate-baseline.mjs'],['run-bounded-candidate-opencode-production.mjs','run-bounded2-candidate-opencode-production.mjs'],['admit-bounded-music.mjs','admit-bounded2-music.mjs']]){
+ let s=await readFile(resolve(root,'scripts',from),'utf8');s=s.replaceAll('G0_ACCEPTANCE.json','G02_ACCEPTANCE.json').replaceAll('NATIVE_PLAN.json','NATIVE2_PLAN.json').replaceAll('BOUNDED_QUEUE_NATIVE_BRIDGE_20261020.ndjson','BOUNDED_QUEUE_NATIVE2_BRIDGE_20261020.ndjson').replaceAll('./bounded-candidate-owned-session.mjs','./bounded2-candidate-owned-session.mjs').replaceAll('ADMIT_MUSIC.json','ADMIT2_MUSIC.json').replaceAll('G0_NATIVE_PROVENANCE_AUDIT.json','G02_NATIVE_PROVENANCE_AUDIT.json');await writeFile(resolve(root,'scripts',to),s,{flag:'wx'});
+}
+console.log('RELOCATED_NATIVE2_G0_AND_MUSIC_DRIVERS_PREPARED');

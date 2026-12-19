@@ -1,0 +1,2 @@
+import {readFile,writeFile} from 'node:fs/promises';
+const source=(await readFile('scripts/readback-save-and-quit-own-production-20261011.mjs','utf8')).replace("json('docs/NOTE_WINDOW_EXPORT_NATIVE_SAVE_20261011.json')","json('docs/LAUNCHER_AUTOARM_NATIVE_SAVE_QUIT_20261011.json')").replace('docs/NOTE_WINDOW_EXPORT_NATIVE_SAVE_QUIT_READBACK_20261011.json','docs/LAUNCHER_AUTOARM_NATIVE_SAVE_QUIT_READBACK_20261011.json');await writeFile('scripts/readback-autoarm-save-and-quit-own-production-20261011.mjs',source,{flag:'wx'});

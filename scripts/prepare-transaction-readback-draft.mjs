@@ -1,0 +1,12 @@
+import {readFile,writeFile,mkdir} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {join,resolve} from 'node:path';
+const root=resolve(import.meta.dirname,'..'),sha=b=>createHash('sha256').update(b).digest('hex'),json=async p=>JSON.parse((await readFile(p,'utf8')).replace(/^\uFEFF/,''));
+const build=await json(join(root,'docs/SCENE_NAME_CANDIDATE_BUILD_VERIFICATION.json')),parity=await json(join(root,'docs/SCENE_NAME_CANDIDATE_PARITY_VERIFICATION.json'));
+const original=await readFile(join(build.directory,'src/core.mjs'),'utf8'),entry=parity.unchangedFiles.find(f=>f.path==='src/core.mjs');
+if(!entry||sha(original)!==entry.sha256||parity.buildId!==build.buildId)throw Error('Produktionsbasis nicht unverändert.');
+const before='if (!read.success || c.result.context',after="if (read.success !== true || read.verified !== true || !Object.hasOwn(read, 'value') || c.result.context";
+if(original.split(before).length!==2)throw Error('Commit-Guard ist nicht eindeutig.');
+const path=join(root,'drafts/transaction-readback/core.mjs');await mkdir(join(root,'drafts/transaction-readback'),{recursive:true});await writeFile(path,original.replace(before,after),{flag:'wx'});
+const report={timestamp:new Date().toISOString(),status:'TRANSACTION_READBACK_DRAFT_PREPARED',baseBuildId:build.buildId,baseCore:join(build.directory,'src/core.mjs'),baseSha256:sha(original),draft:path,draftSha256:sha(await readFile(path)),onlyChange:'Commit requires strict success, strict verified, and an explicitly returned value before context/value/display comparison.',installed:false,runtimePatched:false,frozenPackageChanged:false};
+await writeFile(join(root,'docs/TRANSACTION_READBACK_DRAFT_PREPARATION.json'),JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report));

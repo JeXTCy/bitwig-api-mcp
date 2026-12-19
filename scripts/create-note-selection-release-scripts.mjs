@@ -1,0 +1,13 @@
+import {readFile,writeFile} from 'node:fs/promises';
+const read=p=>readFile(new URL(p,import.meta.url),'utf8'),put=(p,s)=>writeFile(new URL(p,import.meta.url),s,{flag:'wx'});
+let s=await read('./prepare-clip-playback-settings-release.mjs');
+s=s.replaceAll('clip-playback-settings-build','note-selection-build').replaceAll('clip-playback-settings-20261012-','note-selection-20261012-').replaceAll('CLIP_PLAYBACK_SETTINGS_RELEASE_PREPARED','NOTE_SELECTION_RELEASE_PREPARED').replaceAll('UNIVERSAL_INFRASTRUCTURE_SEQUENTIAL_CLIP_PLAYBACK_SETTINGS','UNIVERSAL_INFRASTRUCTURE_EXPLICIT_NOTE_SELECTION');
+s=s.replaceAll('900','904').replaceAll('length,74','length,75').replaceAll('javaTestClasses:74','javaTestClasses:75').replaceAll('tools:137','tools:138').replaceAll('examples:183','examples:184').replaceAll('"tools":137,"examples":183','"tools":138,"examples":184');
+s=s.replace("'SceneCaptureTest','ClipPlaybackSettingsTest'","'SceneCaptureTest','ClipPlaybackSettingsTest','NoteSelectionTest'");
+s=s.replace('assert.ok(log.includes(build.buildId));','assert.match(log,/NoteSelectionTest PASS 461 checks \\/ 35 production receipts/);assert.ok(log.includes(build.buildId));');
+await put('./prepare-note-selection-release.mjs',s);
+s=await read('./verify-clip-playback-settings-offline.mjs');
+s=s.replaceAll('CLIP_PLAYBACK_SETTINGS','NOTE_SELECTION').replaceAll('clip-playback-settings','note-selection').replaceAll('clipPlaybackSettingsExamples','noteSelectionExamples').replaceAll('137','138');
+s=s.replace("name==='bitwig_get_clip_playback_settings'","false");
+await put('./verify-note-selection-offline.mjs',s);
+console.log('Created exclusive freeze/offline scripts; not executed.');

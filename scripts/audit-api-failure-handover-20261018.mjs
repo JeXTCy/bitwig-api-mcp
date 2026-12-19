@@ -1,0 +1,8 @@
+import assert from 'node:assert/strict';import {readFile,writeFile} from 'node:fs/promises';import {createHash} from 'node:crypto';
+const sha=b=>createHash('sha256').update(b).digest('hex'),c=JSON.parse(await readFile('docs/STATUS_WIRE_CLUSTER_CURRENT_CHECKPOINT_20261016.json','utf8'));
+for(const f of c.documents)assert.equal(sha(await readFile(f.path)),f.sha256,f.path);assert.equal(sha(await readFile(c.currentHandover)),c.handoverSha256);
+assert.equal(c.validationNodeTests.tests,3661);assert.equal(c.validationNodeTests.fail,0);assert.equal(c.validationRunning,false);assert.equal(c.candidateInstalled,false);assert.equal(c.nativeActionsAllowedByCurrentDecision,false);
+const baseline=[];
+for(const path of ['logs/native-priority-TEST-20261014/MCP TEST Duration Neighbor Regression 20261018/MCP TEST Duration Neighbor Regression 20261018.bwproject','logs/native-priority-TEST-20261014/post-context-musical-ranged-saved-20261016.bwproject']){const bytes=await readFile(path);assert.equal(sha(bytes),'b4c4d1e09aced0b8b6afd47ecb542394a1ce89e1f10d1a2d7bdf88abc72170c9');baseline.push({path,sha256:sha(bytes),bytes:bytes.length,unchanged:true});}
+await writeFile('docs/API_FAILURE_POLICY_FINAL_HANDOVER_AUDIT_20261018.json',JSON.stringify({timestamp:new Date().toISOString(),status:'CURRENT_CHECKPOINT_DOC_HASHES_AND_OWN_BASELINES_VERIFIED',build:c.candidateBuildId,tests:c.validationNodeTests,documents:c.documents.length,baselines:baseline,separateNodeCodeDefectStillOpen:true,nativeCalls:0,fullGoalComplete:false,secondBrainSynced:false},null,2)+'\n',{flag:'wx'});
+console.log(JSON.stringify({status:'FINAL_HANDOVER_AUDIT_PASS',documents:c.documents.length,ownBaselineFiles:baseline.length,nativeVerified:false}));

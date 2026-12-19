@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {readFile,writeFile} from 'node:fs/promises';
+const path='release-candidates/note-preflight-evidence-20261010/extension/src/test/java/de/jextcy/bitwigmcp/NoteGainTransitionTest.java';
+let source=await readFile(path,'utf8');
+const old='check(result.get("verified").getAsBoolean()&&result.get("executed").getAsBoolean(),"Gain transition not verified");';
+assert.equal(source.split(old).length,2);
+source=source.replace(old,'check(!result.get("verified").getAsBoolean()&&!result.get("success").getAsBoolean()&&result.get("executed").getAsBoolean()&&result.get("cursorValuesMatch").getAsBoolean()&&result.get("state").getAsString().equals("VERIFICATION_UNAVAILABLE"),"Preserved Pressure cache became target verification or gain execution was hidden");');
+source=source.replace('record("verified-"+previous,result);','record("cursor-values-only-"+previous,result);');
+await writeFile(path,source);
+console.log('Gain-Kollisionsregression trennt aktuelle Getter von unbestaetigter Pressure-Wirkung.');

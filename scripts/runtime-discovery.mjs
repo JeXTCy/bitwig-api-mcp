@@ -1,0 +1,38 @@
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';import { writeFile } from 'node:fs/promises';import { resolve } from 'node:path';
+const endpoint=process.env.BITWIG_MCP_URL||'http://127.0.0.1:8875/mcp';const client=new Client({name:'bitwig-runtime-discovery',version:'0.1.0'});
+try{
+  await client.connect(new StreamableHTTPClientTransport(new URL(endpoint),process.env.BITWIG_MCP_TOKEN?{requestInit:{headers:{Authorization:`Bearer ${process.env.BITWIG_MCP_TOKEN}`}}}:undefined));
+  const list=await client.listTools();const tool=list.tools.find(t=>t.name==='bitwig_set_parameter');const schema=tool.inputSchema;
+  const capabilities=await client.callTool({name:'bitwig_get_capabilities',arguments:{limit:1}});const content=capabilities.structuredContent;
+  const report={timestamp:new Date().toISOString(),endpoint,initializeVerified:true,toolsDiscovered:list.tools.length,naturalResolverSchemaAvailable:!!schema.properties.resolveNatural,explicitConfirmationSchemaAvailable:!!schema.properties.confirm,normalizedNameSchemaAvailable:!!schema.properties.parameter.properties.nameMatch,inventoryMethodCount:content.methodCount,firstMethodClassificationSource:content.methods[0].classificationSource,bitwigConnected:content.bitwigConnected,bitwigLiveVerified:false};
+  report.controllerPreconditionsSchemaAvailable=!!list.tools.find(t=>t.name==='bitwig_api_invoke').inputSchema.properties.preconditions;
+  report.clipControlSchemaAvailable=!!list.tools.find(t=>t.name==='bitwig_control_clip')?.inputSchema.properties.expectedName;
+  report.sceneMutationSchemasAvailable=['bitwig_create_scene','bitwig_control_scene'].every(name=>{const p=list.tools.find(t=>t.name===name)?.inputSchema.properties;return !!p?.expectedCount&&p.confirm?.const===true&&!!p.dryRun;});if(!report.sceneMutationSchemasAvailable)throw new Error('Scene-CRUD-Schema fehlt.');
+  report.scenePlaybackSchemaAvailable=!!list.tools.find(t=>t.name==='bitwig_get_scene_playback')&&list.tools.find(t=>t.name==='bitwig_launch_scene')?.inputSchema.properties.confirm?.const===true&&!!list.tools.find(t=>t.name==='bitwig_launch_scene')?.inputSchema.properties.options&&list.tools.find(t=>t.name==='bitwig_stop_launcher')?.inputSchema.properties.confirm?.const===true&&!!list.tools.find(t=>t.name==='bitwig_stop_launcher')?.inputSchema.properties.expectedTrackIds;
+  if(!report.scenePlaybackSchemaAvailable)throw new Error('Scene-Playback-Schema fehlt.');
+  const sceneStop=list.tools.find(t=>t.name==='bitwig_stop_scene')?.inputSchema.properties;
+  report.sceneStopSchemaAvailable=!!sceneStop&&['sceneIndex','expectedName','expectedCount','expectedTrackIds','waitMs','dryRun'].every(k=>!!sceneStop[k])&&sceneStop.confirm?.const===true;
+  if(!report.sceneStopSchemaAvailable)throw new Error('Koordiniertes Scene-Stopp-Schema fehlt.');
+  report.sceneSelectionSchemaAvailable=!!list.tools.find(t=>t.name==='bitwig_get_scene_selection')&&['expectedCount','expectedName','sceneIndex','confirm','dryRun'].every(k=>!!list.tools.find(t=>t.name==='bitwig_select_scene')?.inputSchema.properties[k])&&list.tools.find(t=>t.name==='bitwig_select_scene').inputSchema.properties.confirm.const===true;
+  if(!report.sceneSelectionSchemaAvailable)throw new Error('Scene-Auswahl-Schema fehlt.');
+  report.scenePagingSchemaAvailable=!!list.tools.find(t=>t.name==='bitwig_list_scenes')?.inputSchema.properties.offset;
+  report.sceneStructureSchemasAvailable=['bitwig_duplicate_scene','bitwig_move_scene_to_end'].every(name=>{const p=list.tools.find(t=>t.name===name)?.inputSchema.properties;return !!p?.expectedCount&&!!p.expectedName&&p.confirm?.const===true&&!!p.dryRun;});if(!report.sceneStructureSchemasAvailable)throw new Error('Scene-Copy-/Move-Schema fehlt.');
+  report.launcherStructureSchemasAvailable=['bitwig_copy_clip','bitwig_move_clip'].every(name=>{const p=list.tools.find(t=>t.name===name)?.inputSchema.properties;return !!p?.destination&&!!p.expectedName&&!!p.dryRun&&p.confirm?.const===true;});
+  if(!report.launcherStructureSchemasAvailable)throw new Error('Clip-Kopie-/Move-Schemas fehlen.');
+  report.selectionNoteCursorSchemasAvailable=['bitwig_bind_note_clip','bitwig_get_notes','bitwig_set_notes','bitwig_edit_notes','bitwig_delete_notes'].every(name=>{const c=list.tools.find(t=>t.name===name)?.inputSchema.properties.cursor;return c?.enum?.includes('selection')&&c.default==='track';});if(!report.selectionNoteCursorSchemasAvailable)throw new Error('Noten-Cursor-Schema fehlt.');
+  const move=list.tools.find(t=>t.name==='bitwig_move_device');report.deviceMoveSchemaAvailable=!!move?.inputSchema.properties.destination&&!!move.inputSchema.properties.route&&move.inputSchema.properties.confirm?.const===true;
+  if(!report.deviceMoveSchemaAvailable)throw new Error('Move-Schema fehlt.');
+  const copy=list.tools.find(t=>t.name==='bitwig_duplicate_track');report.trackCopySchemaAvailable=!!copy?.inputSchema.properties.track&&!!copy.inputSchema.properties.expectedName&&copy.inputSchema.properties.confirm?.const===true;
+  if(!report.trackCopySchemaAvailable)throw new Error('Track-Kopie-Schema fehlt.');
+  const trackTree=list.tools.find(t=>t.name==='bitwig_list_track_tree');report.trackTreeSchemaAvailable=!!trackTree?.inputSchema.properties.maxDepth&&!!trackTree.inputSchema.properties.maxNodes;
+  report.actionPreconditionsSchemaAvailable=!!list.tools.find(t=>t.name==='bitwig_invoke_action')?.inputSchema.properties.preconditions;
+  report.editorSelectionActionGuardSchemaAvailable=!!list.tools.find(t=>t.name==='bitwig_invoke_action')?.inputSchema.properties.editorSelectionGuard?.properties.trackIds;
+  if(!report.editorSelectionActionGuardSchemaAvailable)throw new Error('Native Auswahl-Action-Vorbedingung fehlt.');
+  if(!report.trackTreeSchemaAvailable||!report.actionPreconditionsSchemaAvailable)throw new Error('Track-Hierarchie-/Action-Guard-Schema fehlt.');
+  const selection=list.tools.find(t=>t.name==='bitwig_select_track');report.trackSelectionSchemaAvailable=!!list.tools.find(t=>t.name==='bitwig_get_track_selection')&&!!selection?.inputSchema.properties.expectedName&&selection.inputSchema.properties.confirm?.const===true;
+  if(!report.trackSelectionSchemaAvailable)throw new Error('Track-Selektionsschema fehlt.');
+  if(!report.naturalResolverSchemaAvailable||!report.explicitConfirmationSchemaAvailable||!report.normalizedNameSchemaAvailable||!report.controllerPreconditionsSchemaAvailable||!report.clipControlSchemaAvailable||!report.scenePagingSchemaAvailable)throw new Error('Current schema absent');
+  const health=await fetch(new URL('/health',endpoint),process.env.BITWIG_MCP_TOKEN?{headers:{Authorization:`Bearer ${process.env.BITWIG_MCP_TOKEN}`}}:undefined).then(r=>r.json());report.currentBuildId=health.state?.buildId;report.currentBuildMatches=health.buildMatches;
+  if(!health.bitwigConnected||!health.buildMatches)throw new Error('Host-/HTTP-Build-Abgleich fehlt.');
+  await writeFile(resolve(import.meta.dirname,'../docs/RUNTIME_DISCOVERY.json'),JSON.stringify(report,null,2));console.log(JSON.stringify(report,null,2));
+}catch{console.error('Runtime-Discovery fehlgeschlagen; kein Erfolg bestätigt.');process.exitCode=1;}finally{await client.close();}

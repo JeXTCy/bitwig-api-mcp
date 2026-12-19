@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {writeFile} from 'node:fs/promises';
+import {definitions} from '../release-candidates/note-preflight-evidence-20261010/logs/checkpoints/3c290fe0acba86b10b942623d5032d16650fd520cdb1349cbdb498ebb3a0e1e9/offline-source-restored-20261011/src/server.mjs';
+const controller=new AbortController(),commands=[],values={'project.getRootTrackGroup.channelId':'root','transport.isPlaying':false,'transport.isArrangerRecordEnabled':false,'transport.isArrangerAutomationWriteEnabled':false,'transport.isClipLauncherAutomationWriteEnabled':false,'transport.playPosition':12,'transport.getPosition':12,'transport.playStartPosition':0};
+const s={bridge:{connected:true,compatible:true,state:{buildId:'fixture',extensionInstanceId:'fixture'}},read:async path=>({verified:true,value:values[path],context:'fixture'}),set:async(path,value)=>{commands.push('prime');values[path]=value;controller.abort();return {success:true,verified:true,executed:true};},invoke:async()=>{commands.push('final');for(const p of ['transport.getPosition','transport.playPosition','transport.playStartPosition'])values[p]=0;return {success:true,verified:true,executed:true};}};
+const result=await definitions.find(d=>d.name==='bitwig_transport').handler(s,{action:'position',value:0},{signal:controller.signal});
+assert.equal(controller.signal.aborted,true);assert.equal(result.success,true);assert.deepEqual(commands,['prime','final']);
+const report={timestamp:new Date().toISOString(),status:'FROZEN_PRE_FIX_REGISTERED_HANDLER_CONTINUES_AFTER_ABORT_REPRODUCED',frozenBuild:'3c290fe0acba86b10b942623d5032d16650fd520cdb1349cbdb498ebb3a0e1e9',signalAbortedAfterKnownPreparation:true,commands,result,publicServiceFixturesOnly:true,nativeCommands:0,nativeVerified:false};
+await writeFile(new URL('../docs/TRANSPORT_CANCELLATION_PRE_FIX_REPRODUCTION_20261011.json',import.meta.url),JSON.stringify(report,null,2)+'\n',{flag:'wx'});
+console.log(JSON.stringify({status:report.status,nativeCommands:0}));

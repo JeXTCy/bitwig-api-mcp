@@ -1,0 +1,83 @@
+// Document terminal saved native evidence; no network or process changes.
+import assert from 'node:assert/strict';import {resolve} from 'node:path';import {readFile,writeFile} from 'node:fs/promises';
+import {own,root,readRuntimeBinding,verifyRuntimeFiles,regularBytes,digest,jsonFile} from '../drafts/launcher-four-note-post-runtime-20261021/execution/files.mjs';
+const binding='b469c4272010e71ea1c9b110d5b2ece86ef81a81bc0ae8738277046a71a11077',c=await readRuntimeBinding(binding);await verifyRuntimeFiles(c,{installed:true});
+const audit=await jsonFile(resolve(own,'NATIVE_RESULT_AUDIT.json')),result=await jsonFile(resolve(own,'INDEPENDENT_FOUR_NOTE_RESULT.json')),ui=await jsonFile(resolve(own,'FINAL_UI_WITNESS.json'));
+assert.equal(audit.status,'NATIVE_FOUR_NOTE_RESULT_REPLAY_VERIFIED');assert.equal(audit.terminalPhase,'ended');assert.equal(audit.publicReadReceiptsIndependentlyReplayed,123);assert.equal(audit.nativeReceipts,1497);assert.equal(audit.phaseRecords,263);assert.equal(result.status,'OPENCODE_FOUR_NOTE_WORKFLOW_INDEPENDENTLY_VERIFIED');assert.equal(ui.visibleProjectTabs.length,4);assert.equal(ui.savePerformed,false);
+const nativeFile=resolve(root,'docs/FOUR_NOTE_POST_NATIVE_20261021.ndjson'),phaseFile=resolve(own,'NATIVE_PHASES.jsonl');assert.equal(digest(await regularBytes(nativeFile)),audit.nativeJournalSha256);assert.equal(digest(await regularBytes(phaseFile)),audit.phaseFileSha256);
+const approval=await jsonFile(resolve(own,'DIRECT_HUMAN_APPROVAL.json'));assert.equal(approval.directAnswer,'Neuen Post-TEST freigeben');assert.equal(approval.harnessManifestSha256,binding);
+const b7=resolve(root,'logs/bounded-queue-transition-20261020/Bitwig-API-MCP.b7ff820b.verified-fallback.bwextension');assert.equal(digest(await regularBytes(b7)),'a42d85f9a9cd6709ceaf54cf7dea90661567e96aeec88de67a1ed447cf9434d1');
+const reportFile=resolve(root,'docs/OPENCODE_FOUR_NOTE_POST_NATIVE_20261021.md');
+const noteRows=result.notes.map(n=>`| ${n.step} | ${n.pitch} | ${n.velocity.toFixed(6)} | ${n.duration} |`).join('\n');
+const report=`# OpenCode-Viernotengruppe nativ unabhängig bestätigt
+
+21.10.2026, abgeschlossen um ${result.timestamp}. Runtime ${binding}. **Der begrenzte Test ist bestanden.** Das gesamte Projektziel und die vollständige191er-Abnahme bleiben offen.
+
+## Geändert
+
+Nach tatsächlicher neuer direkter Freigabe „Neuen Post-TEST freigeben“ zu call_d71b5e926747482bbe7d12b080ab11f7 wurde ausschließlich der exakt geprüfte eigene Node-Host44464 kontrolliert per gebundenem Prozesshandle beendet. Sein Exit/Abwesenheit, freier8875 und unverändertes Bitwig40260 bestätigt; kein regulärer Serverabschluss behauptet. Alte Journale und Holds blieben unangetastet.
+
+Neue eigene Datei **MCP TEST Four Notes Post 20261021** aus gespeicherter eigener Manual-Baseline geöffnet. Exakten Dialogpfad eingegeben und zurückgelesen; bestehenden vorbereiteten Ordner als Projektordner gewählt und danach neue aktive Projektidentität, inaktive Engine und alle drei alten TEST-Tabs bestätigt. Neue Projektdatei weiterhin80.413Bytes/SHA2566006dd649ed8540e66e164e845ca890a343b1133a88f738a6cfd1a06393159d9. Kein Save/Close alter Tabs, keine persönliche Datei geändert.
+
+Genau ein neuer Host **50056**, Start **2026-10-21T14:57:51.7657110Z**, und frisches25-Read-G0. Bitwig unverändert **40260**, Start **2026-10-21T12:48:05.9257680Z**. Installiertes und tatsächlich in G0 geladenes d9f5, Extensioninstanz69e4bdbb-10c2-432a-be63-f23654064e90, Root5124bd6a-eca0-4bf5-b7bf-54285d084759, Rootrevision6/Namensrevision11/Generation1/0. Keine Installation oder Bitwigstarts/-neustarts.
+
+## Getestet
+
+Vorab185/185Offlineprüfungen,0FAIL,Exit0. Anschließend tatsächlich vorhandenes lokales OpenCode/Ollama mit qwen3-bitwig-test-16k:20261020. Vier getrennte Modellstufen, jeweils tatsächlicher OpenCode-Prozess-Exit0, genau eine zugelassene und abgeschlossene Toolweitergabe, keine Gatewayfehler.
+
+Tatsächlicher Weg: **OpenCode → lokales Einmal-Gateway mit gebundenem Kontextalias → HTTP-MCP8875 → Bridge8876 → Bitwig**. Das Gateway stellt pro Stufe genau das erlaubte Tool bereit und ersetzt ausschließlich den zuvor gebundenen Kontextalias durch den tatsächlichen Kontext. Dies ist ein kontrollierter End-to-End-Test; eine allgemeine Bedienung des globalen191er-Eintrags durch beliebige Modelle wird daraus nicht abgeleitet.
+
+1. bitwig_create_note_clip: vorhandene Spur OPENCODE MCP TEST/ID87494ea6-da51-4023-a05a-f7b0233586ef, Launcher-Szene0, vier Beats.
+2. bitwig_set_notes: genau vier Noten, Kanal0, Schritte0/4/8/12, MIDI-Tonhöhen60/64/67/72, Anfangsvelocity96/80/88/72 und jeweils0.25Beats.
+3. bitwig_edit_notes: erste Velocity auf0.5.
+4. bitwig_edit_notes: erste Dauer auf0.125Beats.
+
+Nach jeder Stufe zwei unabhängige Nachzustandsserien mit zusammen20öffentlichen Reads: Besitzer/Länge, vollständiges aktuelles128x128-Raster/Kanal0, sämtliche gelieferten Notenfelder, Nichtzielnoten, Nachbarslots, Trackbank und vorhandener Polysynth. Insgesamt123öffentliche Nachleseaufrufe einschließlich Vorbereitung/Guards. Pressure vor jedem Edit0. Keine zusätzlichen Setter, neuerTrack oder Insert; vorhandene Trackbank/Polysynth erhalten.
+
+## Verifiziert
+
+Alle vier Stufen unabhängig nativ bestätigt. Abschließend alle123öffentlichen Nachleseantworten nochmals ausschließlich aus gespeicherten Dateien gegen ihre tatsächlichen nativen Receipts und Scopebindung geprüft. Byteketten gültig, alle4.252gebundenen Quellen/143historischen Schutzdateien sowie installiertesd9f5 und8fe-/b7ffArchive unverändert.
+
+Endzustand, Velocity normiert und hier auf sechs Nachkommastellen gerundet; vollständige Felder in NATIVE_RESULT_AUDIT.json:
+
+| Schritt | MIDI-Pitch | Velocity | Dauer in Beats |
+| --- | --- | --- | --- |
+${noteRows}
+
+Native Mutationsoperationen:1invoke(createEmptyClip),1bindNoteCursor,1writeNotes,2editNotes,0targetTrack,0set. Setterbelege4/1/1 für Noten/Velocity/Dauer. Lauf **ended**, Boundary **DONE**, zehn Read-Leases abgeschlossen, einmal optionaler Benachrichtigungs-GET lokal405, kein Lesekanalfehler, kein Reconnect oder DELETE. Die Korrektur hat damit diesen tatsächlichen Musiklauf überstanden; unbegrenzte Verbindungsdauer wird nicht behauptet.
+
+**1.497 Native-Receipts**, SHA256 ${audit.nativeJournalSha256}; **263 Phasen**, SHA256 ${audit.phaseFileSha256}. Modellresultate, G0, frische direkte Autorisierung, Übergangs-/Datei-/Fensterbelege, vollständiger Ergebnisbeleg und zusätzlicher gespeicherter Receipt-Replay unter drafts/launcher-four-note-post-runtime-20261021/execution.
+
+Abschließende reine Fensterbeobachtung bestätigt aktiven Post-TEST, vier eigene Tabs und inaktive Audioengine. Im aktuellen Pianoausschnitt sind drei Notenbalken sichtbar; der vierte numerische Nachweis stammt aus dem vollständigen nativen Raster, nicht aus dem Bildschirm. Kein weiterer RPC nach dem abgeschlossenen Lauf.
+
+## Nicht verifiziert
+
+Kein Playback oder klanglicher Test. Kein Save nach der Gruppe, keine Dateipersistenz der neuen Noten, kein MCP-Save/Reopen oder Arrangerplatzierung. Der aktuelle Livezustand bleibt ungespeichert. Keine191er-Gesamtabnahme oder universelle Modellkompatibilität. Die Instrumentenspur und Polysynth stammen aus früheren separat bestätigten Gruppen; dieser Lauf hat sie erneut gelesen und erhalten, nicht neu erzeugt.
+
+## Offen und nächster sinnvoller Schritt
+
+Host50056 war beim abschließenden OS-Audit weiterhin vorhanden, sein Prozessende ist nicht behauptet. Die begrenzte Schreibentscheidung ist verbraucht; Journalsinks sind geschlossen. Keine weiteren Health-/Discovery-/Toolaufrufe an diesen abgeschlossenen Testhost und keine Wiederholung des Einstiegs. Persönliche Projekte, alte TEST-Tabs und historische UNKNOWN-/Create-/Reopen-/Observation-Gap-Holds bleiben erhalten. Der bisherige native onerror-Grund des alten170d-Holds bleibt unvollständig belegt; erfolgreiche neue Ausführung hebt ihn nicht auf.
+
+Nächster sicherer Schritt: getesteten POST-Lesekanal und die lokale Kontextbindung ausschließlich offline für die normale OpenCode-Anbindung weiterführen; die Grenze zwischen öffentlichem191er-Katalog und dem kontrollierten Einmal-Gateway ausdrücklich erhalten. Weitere Musikfunktionen wie Songmarker/Tempo sowie sichere Persistenz anschließend in eigenen konkret freigegebenen Gruppen prüfen. Kein automatischer Hostwechsel, Save, Cleanup oder Bitwig-Neustart.
+
+## Dokumentation und Second Brain
+
+Projektstatus, aktuelle Runtime-Übergabe und OpenCode-Anleitung aktualisiert. Vorhandene Obsidian-Übergabe unter C:/Users/JeXTCy-Razer/Documents/Obsidian Knowledge Hub/06_Musik/Bitwig API MCP - OpenCode Fortsetzung 2026-10-20.md ergänzt. Originalreview und tatsächliche Autorisierung unverändert erhalten; Offlineabnahme bleibt als185er-Vorbeleg erhalten.
+`;
+await writeFile(reportFile,report,{flag:'wx'});
+const block='**Aktueller Stand21.10.2026:** Die freigegebene Viernotengruppe b469c427 ist **nativ unabhängig bestanden**: Launcherclip Szene0/4Beats, vier Noten60/64/67/72, ersteVelocity0.5 und Dauer0.125Beats. Tatsächliches lokales OpenCode/Ollama über kontrolliertes Einmal-Kontextgateway, vier abgeschlossene Toolstufen und123öffentliche Nachleseantworten zusätzlich gegen native Receipts nachgeprüft. 1.497Receipts/263Phasen, terminalended/BoundaryDONE; vorher185/185OfflinePASS. Host44464 kontrolliert beendet, Host50056 nach OS-Befund vorhanden, Bitwig40260 unverändert.4252Quellen/143historischeSchutzdateien und d9f5-/8fe-/b7ffArchive erhalten; allevierTEST-Tabs offen. Entscheidungverbraucht, geschlosseneJournalsinks: keinenweiterenRPCzumabgeschlossenenHost. KeinSave/Playback/Install/Neustart/Cleanup. Klang/Persistenz/MCPSave/Reopen/Arranger/191erGesamtabnahme und universelleModellkompatibilität offen. [Nativer Ergebnisbericht](C:/Users/JeXTCy-Razer/source/bitwig-api-mcp/docs/OPENCODE_FOUR_NOTE_POST_NATIVE_20261021.md). ÄltereStatusblöcke sindhistorisch.';
+const permitted=path=>{assert.ok(!c.binding.files.some(f=>f.path===path));assert.ok(!c.review.protectedFiles.some(f=>f.path===path));};
+const changed=[reportFile],start='<!-- four-note-manual-transition-20261021:start -->',end='<!-- four-note-manual-transition-20261021:end -->';
+for(const name of ['README.md','HANDOVER.md','PROGRESS.md','TEST_RESULTS.md','ROADMAP.md']){const path=resolve(root,name);permitted(path);const text=await readFile(path,'utf8');assert.equal(text.split(start).length,2);assert.equal(text.split(end).length,2);await writeFile(path,text.slice(0,text.indexOf(start))+start+'\n'+block+'\n'+text.slice(text.indexOf(end)));changed.push(path);}
+const handover=resolve(own,'../HANDOVER.md');permitted(handover);const old=await readFile(handover,'utf8');assert.ok(!old.startsWith('# Nativer Abschluss'));
+await writeFile(handover,'# Nativer Abschluss: Viernotengruppe unabhängig bestanden\n\n'+block+'\n\nMaßgebliche Ergebnisdateien: execution/INDEPENDENT_FOUR_NOTE_RESULT.json, NATIVE_RESULT_AUDIT.json und FINAL_UI_WITNESS.json. Vollbericht oben. Alle vier Modellstufen Exit0/jeweils1Weitergabe, 25ReadG0, 123öffentlicheAntworten erneut receipt-geprüft. AktuelleHostPID50056/Start14:57:51.7657110Z, DAW40260/Start12:48:05.9257680Z. Post-Datei nicht nachGruppe gespeichert; kein Persistenz-/MCPSavebeleg. KeinenNativeeinstiegwiederholen und keinenweiterenRPC. NächsterSchritt ausschließlich offline normalerOpenCodepfad mitgetesteterKontextbindung undPOST-Lesekanal; weitereFunktionsgruppen neu konkretfreigeben. FolgendeVorbereitungsabschnitte sindhistorisch, ihre damaligeAussage „Entscheidung fehlt“ gilt nichtmehr.\n\n'+old);changed.push(handover);
+const guide=resolve(root,'docs/OPENCODE_REVIEWED_CONNECTION_20261021.md');permitted(guide);const prior=await readFile(guide,'utf8'),cut=prior.indexOf('Kurzer Standardprompt');assert.ok(cut>0);
+await writeFile(guide,'# OpenCode-Verbindung mit ausdrücklich gewählter Runtime\n\n## Aktuell: begrenzter nativer Viernotenworkflow bestätigt\n\n'+block+'\n\nBestätigter Weg: OpenCode → lokales Einmal-Kontextgateway → realerHTTP-MCP8875 → Bridge8876 → Bitwig. Das Gateway zeigte proStufe genau einzugelassenesTool; eine allgemeine191er-/BeliebigesModell-Abnahme wird nichtbehauptet. Globalerbitwig-mcp-Eintrag unverändertmodellunabhängig, bitwig-api deaktiviert; Konfiguration zuvorohneNetzwerkgegen4252Quellen geprüft. AktuellerHost50056hatabgeschlossenenScope/geschlosseneJournalsinks: kein --metadata, Health oderToolaufruf. NächsteIntegration dergetestetenPOST-/Kontextbindung nur offlinevorbereiten; neueNativegruppebraucht neuekonkreteEntscheidung.\n\n'+prior.slice(cut));changed.push(guide);
+const brain='C:/Users/JeXTCy-Razer/Documents/Obsidian Knowledge Hub/06_Musik/Bitwig API MCP - OpenCode Fortsetzung 2026-10-20.md',before=await readFile(brain,'utf8'),fences=[...before.matchAll(/^---\r?$/gm)];assert.ok(fences.length>=2&&fences[0].index===0);assert.ok(!before.includes('## Neu: Viernotengruppe b469c427 nativ bestanden'));
+const at=fences[1].index+fences[1][0].length,section='\n\n## Neu: Viernotengruppe b469c427 nativ bestanden\n\n'+block+'\n\nEchte neueFreigabe „Neuen Post-TEST freigeben“/call_d71b5e926747482bbe7d12b080ab11f7 um14:53:58.9547023Z erfasst undnachgelesen. EigenerHost44464exaktgeprüft/kontrolliertbeendet/Exitbestätigt; früherer16428-Stopbeleg bleibtseparat. NeuePost-Datei selbsteindeutig geöffnet/aktuellenOrdnerbestätigt, drei alteTabs offen und neueEngineinaktiv. EinmaligerHost50056/Start14:57:51.7657110Z, unveränderteDAW40260. Frisches25ReadG0: geladenesd9f5/Instanz69e4bdbb-10c2-432a-be63-f23654064e90/Root5124bd6a-eca0-4bf5-b7bf-54285d084759/Revision6 undName11/Gen1/0.\n\nTatsächlicheslokalesOpenCode/Ollama überEinmal-Kontextgateway: Clip4Beats/Szene0; vierNotenSchritte0/4/8/12/Pitches60/64/67/72; ersteVelocity0.5/Dauer0.125. JedeStufe2unabhängigeSerien/20öffentlicheReads, insgesamt123mitVorbereitung/Guards. Danach123Antworten ausschließlich ausDateien erneut gegen tatsächlicheNativeReceipts/Scopes geprüft. 1497NativeSHA '+audit.nativeJournalSha256+',263PhasenSHA '+audit.phaseFileSha256+'. NativeOps1invoke/1bindNoteCursor/1writeNotes/2editNotes/0targetTrack/0set, Setter4/1/1. ZehnLeases/1lokalabgelehnteroptionalerGET/keineFehler/keinDELETE/Reconnect. FrühererSSEMechanismus nichtalsnachträglichsichererNativeursachenbeweisverkaufen; alteHoldsbleiben.\n\nAlle4Tabsvisuelloffen, aktiverPostTEST/Engineinaktiv, Clipund3BalkenimaktuellenAusschnittsichtbar; vollständigerViernotennachweis numerischausNativeRaster. KeineBehauptungvierBalkensichtbar. KeinSave/Klang/Persistenz/Reopen/Arranger/191erGesamtnachweis. KeinweitererRPCandenabgeschlossenenHost50056, Journalsinkszu/Entscheidungverbraucht, ProzessweiterhinOSvorhandenohneEndbehauptung. Globaler191erEintragmodellunabhängigkonfiguriert, tatsächlicheGruppemiteinemlokalenQwenAlias undproStufeeinemGatewaytool; universelleModell-/Normalbedienungsabnahmeoffen. NächsterSchritt reineOfflineintegrationdesgetestetenPOST-/KontextpfadsfürnormalenOpenCodebetrieb, danachseparateMarker-/Tempo-/Persistenzgruppen.\n';
+await writeFile(brain,before.slice(0,at)+section+before.slice(at));changed.push(brain);
+await verifyRuntimeFiles(c,{installed:true});assert.equal(digest(await regularBytes(nativeFile)),audit.nativeJournalSha256);assert.equal(digest(await regularBytes(phaseFile)),audit.phaseFileSha256);
+const frozen=[nativeFile,phaseFile,...['INDEPENDENT_FOUR_NOTE_RESULT.json','NATIVE_RESULT_AUDIT.json','FINAL_UI_WITNESS.json','HOST_STARTED.json','G0_ACCEPTANCE.json','HOST_STOP_RESULT.json','HOST_TRANSITION_PHASES.jsonl','DIRECT_HUMAN_APPROVAL.json','MODEL_clip_RESULT.json','MODEL_notes_RESULT.json','MODEL_velocity_RESULT.json','MODEL_duration_RESULT.json'].map(n=>resolve(own,n))];
+const entries=async files=>Promise.all(files.map(async path=>({path,sha256:digest(await regularBytes(path))})));
+await writeFile(resolve(own,'FINAL_NATIVE_READBACK.json'),JSON.stringify({timestamp:new Date().toISOString(),runtimeBindingSha256:binding,status:'BOUNDED_NATIVE_FOUR_NOTE_WORKFLOW_VERIFIED',sourceFiles:4252,historicalProtectedFiles:143,newNativeReceipts:1497,newPhases:263,independentPublicReadReplay:123,allSourcesAndHistoricalProtectedFilesUnchanged:true,installedArchiveUnchanged:true,b7FallbackVerified:true,nativeArtifacts:await entries(frozen),documents:await entries(changed),agentRpcCallsAfterEnded:0,audioVerified:false,persistenceVerified:false,mcpSaveVerified:false,arrangerPlacementVerified:false,full191ToolsVerified:false,arbitraryModelsVerified:false},null,2)+'\n',{flag:'wx'});
+console.log(JSON.stringify({nativeStatus:result.status,replayedPublicReads:123,nativeReceipts:1497,phases:263,documents:changed.length,installedAndAllProtectedFilesUnchanged:true,nativeRpcCallsAfterEnded:0}));

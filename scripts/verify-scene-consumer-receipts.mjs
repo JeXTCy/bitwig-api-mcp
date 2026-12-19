@@ -1,0 +1,16 @@
+import {readFile} from 'node:fs/promises';import {join} from 'node:path';import {createHash} from 'node:crypto';import assert from 'node:assert/strict';
+export async function verifySceneConsumerReceipts(dev){
+ const proof=[];
+ for(const mode of ['stateful','stateless'])for(const fault of ['selection','crud','unknownSelection','unknownMutation','rootABASelection','rootABAMutation','empty']){
+  const path=join(dev,'docs/scene-consumer-paging-http-'+mode+'-'+fault+'.json'),bytes=await readFile(path),r=JSON.parse(bytes),out=r.results[0].result;
+  assert.equal(r.source,'actual_production_dispatcher_public_api_proxy_fixture');assert.equal(r.nativeBitwigVerified,false);assert.equal(r.fixture.exitCode,0);assert.equal(r.fixture.pending,0);assert.equal(r.ownHttpServerClosed,true);assert.equal(r.evidence.length,r.commands.length);assert.equal(r.lifecycle.unresolvedRequests,['selection','crud','empty','rootABAMutation'].includes(fault)?0:1);
+  assert.ok(!r.commands.some(c=>['scenePlayback','targetTrack'].includes(c.op)));for(const e of r.evidence)assert.match(e.receiptSha256,/^[a-f0-9]{64}$/);
+  if(fault==='selection'){assert.equal(out.verified,true);assert.equal(out.totalItems,7);assert.deepEqual(out.selectedSceneIndices,[6]);assert.deepEqual(r.commands.filter(c=>c.op==='sceneSelectionWindow').slice(0,3).map(c=>c.expectedOffset),[0,3,6]);assert.deepEqual(r.results[1].result.selection.selectedSceneIndices,[5,6]);assert.equal(r.commands.filter(c=>c.op==='selectScene').length,1);assert.equal(r.evidence.at(-1).fixtureSceneMutations,1);}
+  else if(fault==='crud'){assert.equal(r.results.length,5);assert.equal(out.verified,true);assert.equal(out.scene.name,'Renamed');assert.equal(r.commands.find(c=>c.op==='sceneMutation').path,'scenes.2');assert.equal(r.results[1].result.verified,true);assert.deepEqual(r.results[1].result.scene.color,[1,0,0,1]);assert.equal(r.results[2].result.state,'DRY_RUN');assert.equal(r.results[2].result.executed,false);assert.equal(r.results[3].result.actualCount,8);assert.equal(r.results[3].result.verified,true);assert.equal(r.results[4].result.actualCount,7);assert.equal(r.results[4].result.verified,true);assert.equal(r.evidence.at(-1).fixtureSceneMutations,4);}
+  else if(fault==='empty'){assert.equal(out.verified,true);assert.equal(out.totalItems,0);assert.deepEqual(out.scenes,[]);assert.ok(!r.commands.some(c=>['sceneSelectionWindow','launcherItems','set','sceneMutation','selectScene'].includes(c.op)));}
+  else if(fault.startsWith('unknown')){assert.equal(out.verified,false);assert.equal(out.executed,null);assert.equal(out.executionUnknown,true);assert.equal(r.commands.at(-1).op,fault==='unknownMutation'?'sceneMutation':'sceneSelectionWindow');assert.equal(r.evidence.at(-1).fixtureSceneMutations,fault==='unknownMutation'?1:0);}
+  else{assert.equal(out.verified,false);assert.equal(out.error.code,'STALE_TARGET');const op=fault==='rootABAMutation'?'sceneMutation':'sceneSelectionWindow',index=r.commands.findIndex(c=>c.op===op);assert.ok(r.commands.slice(index+1).every(c=>c.op==='read'));if(fault==='rootABAMutation')assert.equal(out.executed,true);}
+  proof.push({mode,fault,path,sha256:createHash('sha256').update(bytes).digest('hex'),bytes:bytes.length,commands:r.commands.length});
+ }
+ return proof;
+}

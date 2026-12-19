@@ -1,0 +1,3 @@
+import {z} from 'zod';
+export const noteSelectionSchema={cursor:z.enum(['track','selection']).default('track'),context:z.string().min(1),channel:z.number().int().min(0).max(15).default(0),step:z.number().int().min(0).max(127),pitch:z.number().int().min(0).max(127),expectedCurrent:z.boolean(),clearCurrentSelection:z.boolean(),confirm:z.literal(true),allowUnverifiedSelectionOutsideTarget:z.literal(true),dryRun:z.boolean().default(false)};
+export const noteSelectionExamples=[['bitwig_select_note',{cursor:'track',context:'CONTEXT_FROM_GET_NOTES',channel:0,step:2,pitch:36,expectedCurrent:false,clearCurrentSelection:false,confirm:true,allowUnverifiedSelectionOutsideTarget:true,dryRun:true}]];

@@ -1,0 +1,1 @@
+import {readFile,writeFile} from 'node:fs/promises';const source=await readFile('scripts/prepare-scale-pitch-baseline.mjs','utf8');await writeFile('scripts/copy-pitch-inversion-baseline.mjs',source.replaceAll('scale-pitch','pitch-inversion').replaceAll('SCALE_PITCH','PITCH_INVERSION'));await import('./copy-pitch-inversion-baseline.mjs');

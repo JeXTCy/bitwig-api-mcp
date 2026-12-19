@@ -1,0 +1,6 @@
+import {z} from 'zod';import {batchScope} from './batch.mjs';
+export const chainSelectorSchema={request:z.discriminatedUnion('action',[
+ z.object({action:z.literal('state')}).strict(),
+ z.object({action:z.literal('select'),expectedScope:batchScope,context:z.string().min(1).max(131072),expectedCurrentIndex:z.number().int().min(0).max(2147483647),index:z.number().int().min(0).max(2147483647),expectedLayerId:z.string().min(1).max(4096).regex(/\S/),expectedLayerName:z.string().min(1).max(4096).regex(/\S/),confirm:z.literal(true),allowUnverifiedAudibleImpact:z.literal(true),acknowledgeActiveChainChange:z.literal(true),acknowledgeNoAutomaticRollback:z.literal(true),dryRun:z.boolean().default(false)}).strict()
+])};
+export const chainSelectorExamples=[['bitwig_select_active_device_chain',{request:{action:'state'}}],['bitwig_select_active_device_chain',{request:{action:'select',expectedScope:{project:'PROJECT_FROM_DISCOVERY',projectRootId:'ROOT_FROM_DISCOVERY',buildId:'a'.repeat(64),extensionInstanceId:'00000000-0000-4000-8000-000000000001'},context:'CONTEXT_FROM_FRESH_SELECTOR_STATE',expectedCurrentIndex:0,index:1,expectedLayerId:'LAYER_UUID_FROM_VISIBLE_WINDOW',expectedLayerName:'LAYER_NAME_FROM_VISIBLE_WINDOW',confirm:true,allowUnverifiedAudibleImpact:true,acknowledgeActiveChainChange:true,acknowledgeNoAutomaticRollback:true,dryRun:true}}]];

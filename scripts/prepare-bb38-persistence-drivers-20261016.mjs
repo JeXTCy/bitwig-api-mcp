@@ -1,0 +1,18 @@
+import {readFile,writeFile} from 'node:fs/promises';import assert from 'node:assert/strict';
+let s=await readFile('scripts/native-b89-midi-persistence-audit-20261015.mjs','utf8');
+s=s.replaceAll('NATIVE_B89_MIDI_LAUNCHER_IMPORT_GROUP_20261015','NATIVE_BB38_G3_LEGATO_MUSICAL_GROUP_20261016').replaceAll('NATIVE_B89_MIDI_SAVE_','NATIVE_BB38_MUSICAL_SAVE_').replaceAll('b89-midi-persistence-','bb38-musical-persistence-').replaceAll('post-b89-midi-import-saved-20261015.bwproject','post-bb38-musical-group-saved-20261016.bwproject');
+s=s.replace('assert.equal(prior.importedNineCellsIndependentNativeVerified,true);',"assert.equal(prior.allNineOriginalPublicFieldsReturned,true);prior.secondaryTrackId=prior.trackId;prior.plan.expectedClipName='MCP-G5-nine-cell-20261015';");
+const flag="if(r.unknown)throw Error('UNKNOWN_STOP_NO_FOLLOWUP');";
+s=s.replace(flag,"if(v?.success!==true&&/UNKNOWN|STALE|SCOPE|IDENTITY/.test(v?.error?.code??''))r.unknown=true;"+flag);
+s=s.replace('assert.equal(h.state.buildId,r.buildId);',"if(!h.bitwigConnected||h.state?.buildId!==r.buildId||h.state?.extensionInstanceId!==r.extensionInstanceId||h.state?.projectName!==r.expectedScope.project||h.pendingCommands!==0||h.nativeSafety?.quarantined!==false){r.unknown=true;throw Error('HEALTH_IDENTITY_OR_PENDING_STOP');}assert.equal(h.state.buildId,r.buildId);");
+s=s.replace("for(const [path,value]of Object.entries(guards))assert.deepEqual(await read(path),value,path);","for(const [path,value]of Object.entries(guards)){const actual=await read(path);if(actual!==value){r.unknown=true;throw Error('SCOPE_OR_STATE_MISMATCH '+path);}}");
+await writeFile('scripts/native-bb38-musical-persistence-audit-20261016.mjs',s,{flag:'wx'});
+let reopen=await readFile('scripts/native-bb38-musical-survey-baseline-20261016.mjs','utf8');
+reopen=reopen.replaceAll('NATIVE_BB38_MUSICAL_SURVEY_BASELINE_20261016','NATIVE_BB38_MUSICAL_SAVED_REOPENED_20261016').replaceAll('bb38-musical-survey-baseline','bb38-musical-saved-reopened');
+reopen=reopen.replace("const saved=await json('docs/NATIVE_B89_MIDI_SAVE_AFTER_20261015.json');","const saved=await json('docs/NATIVE_BB38_MUSICAL_SAVE_AFTER_20261015.json');p.file=saved.file;p.sourceBackup={path:saved.file.postCopy,sha256:saved.file.sha256};");
+reopen=reopen.replace('assert.notEqual(h.state.extensionInstanceId,p.previousInstanceId);','assert.equal(h.state.extensionInstanceId,saved.extensionInstanceId);');
+reopen=reopen.replace('r.newSaveReopenPerformed=false;',"r.newSaveReopenPerformed=true;r.importedPatternSavedReopenVerified=true;const music=await json('docs/NATIVE_BB38_G3_LEGATO_MUSICAL_GROUP_20261016.json');for(const c of r.importedPattern.notes.data.cells){const expected=music.baseline.find(n=>n.step===c.step&&n.pitch===c.pitch);assert.ok(expected);for(const [k,v]of Object.entries(expected)){if(typeof v==='number')assert.ok(Math.abs(c[k]-v)<1e-5);else assert.deepEqual(c[k],v);}}r.allNineImportedPublicFieldsSavedReopenVerified=true;");
+reopen=reopen.replace("'FRESH_GROUP_SURVEY_FOUR_CONTENTS_AND_SCOPE_NATIVE_VERIFIED_NEW_INSTANCE'","'BB38_MUSICAL_GROUP_SAVED_REOPENED_FOUR_CONTENTS_AND_NINE_PUBLIC_FIELDS_NATIVE_VERIFIED'");
+reopen=reopen.replace(flag,"if(v?.success!==true&&/UNKNOWN|STALE|SCOPE|IDENTITY/.test(v?.error?.code??''))r.unknown=true;"+flag);
+await writeFile('scripts/native-bb38-musical-saved-reopened-20261016.mjs',reopen,{flag:'wx'});
+console.log('BB38_PERSISTENCE_DRIVERS_PREPARED_NO_NATIVE_CALLS');

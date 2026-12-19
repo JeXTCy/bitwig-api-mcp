@@ -1,0 +1,7 @@
+import{readFile,writeFile}from'node:fs/promises';import assert from'node:assert/strict';
+let text=await readFile('scripts/native-selection-primary-20261014.mjs','utf8');
+text=text.replaceAll('docs/SELECTION_PRIMARY_READBACK_DEVELOPMENT_SNAPSHOT_20261014.json','docs/SELECTION_INVALIDATION_DEVELOPMENT_SNAPSHOT_20261014.json').replaceAll('SELECTION_PRIMARY_SOURCE_ARCHIVE_SDK_OFFLINE_READBACK_PASS','SELECTION_INVALIDATION_SOURCE_ARCHIVE_SDK_OFFLINE_READBACK_PASS').replaceAll('docs/NATIVE_SELECTION_PRIMARY_20261014.json','docs/NATIVE_SELECTION_INVALIDATION_20261014.json').replaceAll('3a7edc0c-32e1-434d-85ea-bfba23ae4f66','993636bc-5ddc-4e46-bb2f-299cdd44098e').replaceAll('selection-primary-native-acceptance','selection-invalidation-native-acceptance');
+const start=text.indexOf(' r.basicReaders={};'),end=text.indexOf(' r.healthAfter=await health();');assert.ok(start>0&&end>start);text=text.slice(0,start)+text.slice(end);
+text=text.replace("'NATIVE_SELECTION_PRIMARY_AND_INDEPENDENT_READERS_COMPLETED':'NATIVE_SELECTION_KNOWN_BLOCKER_INDEPENDENT_READERS_COMPLETED'","'NATIVE_SELECTION_WITH_INVALIDATION_DIAGNOSTIC_PASS':'NATIVE_SELECTION_INVALIDATION_CAUSE_CAPTURED'");
+text=text.replace("'NATIVE_SELECTION_PRIMARY_STARTED'","'NATIVE_SELECTION_INVALIDATION_STARTED'").replace("r.phaseA='SELECTION_KNOWN_FAILURE_INDEPENDENT_READERS_ONLY'","r.phaseA='SELECTION_KNOWN_FAILURE_CAUSE_CAPTURED_NO_SELECTION_WRITE'");
+await writeFile('scripts/native-selection-invalidation-20261014.mjs',text,{flag:'wx'});console.log('NATIVE_SELECTION_INVALIDATION_DRIVER_PREPARED_ONCE');

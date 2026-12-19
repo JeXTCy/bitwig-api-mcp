@@ -1,0 +1,1 @@
+import {readFile,writeFile} from 'node:fs/promises';import assert from 'node:assert/strict';const p='scripts/verify-pitch-inversion-receipts.mjs',s=await readFile(p,'utf8'),old="state,'Empty');}}else if";assert.ok(s.includes(old));await writeFile(p,s.replace(old,"state,'Empty');}}}else if"));console.log('PITCH_RECEIPT_VERIFIER_BRACE_CORRECTED');

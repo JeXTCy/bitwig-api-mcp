@@ -1,0 +1,15 @@
+import {readFile,writeFile} from 'node:fs/promises';
+import {resolve,join} from 'node:path';
+import assert from 'node:assert/strict';
+const root=resolve(import.meta.dirname,'..');
+let archive=await readFile(join(root,'scripts/verify-session-snapshot-archive.ps1'),'utf8');
+archive=archive.replaceAll('SESSION_SNAPSHOT','BROWSER_BUDGET').replaceAll('checks\\session-snapshot-archive-','checks\\browser-budget-archive-');
+await writeFile(join(root,'scripts/verify-browser-budget-archive.ps1'),archive,{flag:'wx'});
+let preview=await readFile(join(root,'scripts/verify-session-snapshot-runtime-preview.mjs'),'utf8');
+preview=preview.replaceAll('SESSION_SNAPSHOT','BROWSER_BUDGET').replaceAll('session-snapshot-isolated','browser-budget-isolated').replace('let report;','let report,transport;').replace('const transport=new StreamableHTTPClientTransport(endpoint);','transport=new StreamableHTTPClientTransport(endpoint);').replace('}finally{await client.close();await runtime.close();}','}finally{try{if(transport?.sessionId)await transport.terminateSession();}finally{await client.close();await runtime.close();}}');
+const anchor=" report={timestamp:new Date().toISOString()";
+assert.ok(preview.includes(anchor));
+preview=preview.replace(anchor," const browser=tools.tools.find(t=>t.name==='bitwig_browser_search');assert.equal(browser.inputSchema.properties.limit.maximum,1024);assert.match(browser.description,/nextOffset/);\n const searchOffline=await client.callTool({name:browser.name,arguments:{limit:1024}});assert.equal(searchOffline.isError,true);assert.equal(searchOffline.structuredContent.error.code,'EXTENSION_NOT_CONNECTED');\n const searchInvalid=await client.callTool({name:browser.name,arguments:{limit:1025}});assert.equal(searchInvalid.isError,true);assert.equal(searchInvalid.structuredContent.executed,false);\n"+anchor);
+preview=preview.replace('offlineReadRejected:true,','offlineReadRejected:true,browserOfflineRejected:true,browserInvalidRangeRejected:true,ownSessionTerminated:true,');
+await writeFile(join(root,'scripts/verify-browser-budget-runtime-preview.mjs'),preview,{flag:'wx'});
+console.log(JSON.stringify({status:'BROWSER_BUDGET_ISOLATED_VERIFIERS_PREPARED',files:2,productionChanges:0}));

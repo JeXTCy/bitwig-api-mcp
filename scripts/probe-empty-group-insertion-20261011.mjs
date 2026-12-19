@@ -1,0 +1,29 @@
+import assert from 'node:assert/strict';
+import {readFile,writeFile} from 'node:fs/promises';
+import {Client} from '@modelcontextprotocol/sdk/client/index.js';
+import {ownedSession} from '../release-candidates/note-preflight-evidence-20261010/scripts/owned-session.mjs';
+import {longToolTransport} from '../release-candidates/note-preflight-evidence-20261010/scripts/long-tool-transport.mjs';
+const json=async p=>JSON.parse((await readFile(p,'utf8')).replace(/^\uFEFF/,'')),original=await json('docs/TRACK_GROUPS_NATIVE_BUNDLED_20261011.json'),state=await json('docs/TRACK_GROUPS_DEDICATED_CREATE_INDEPENDENT_STATE_20261011.json'),release=await json('docs/CURRENT_RELEASE.json');
+assert.equal(state.unknownExecution,false);assert.equal(state.added.length,1);
+const group=state.added[0],source=original.createdTracks[2],file='docs/TRACK_GROUPS_EMPTY_INSERTION_PROBE_20261011.json',j={timestamp:new Date().toISOString(),expectedScope:original.expectedScope,groupId:group.id,sourceId:source.id,status:'EMPTY_GROUP_INSERTION_PROBE',actions:[],unknownExecution:false,noCreationActionRepeated:true};
+await writeFile(file,JSON.stringify(j,null,2)+'\n',{flag:'wx'});const save=()=>writeFile(file,JSON.stringify(j,null,2)+'\n');
+const connection=longToolTransport(release.endpoint),client=new Client({name:'owned-empty-group-insertion-probe',version:'1'}),owned=ownedSession(client,connection.transport);
+async function call(name,args={},mode='verified'){
+ assert.equal(j.unknownExecution,false);const entry={name,args};j.actions.push(entry);await save();let r;
+ try{r=(await owned.client.callTool({name,arguments:args},undefined,{timeout:900000})).structuredContent;}catch(e){j.unknownExecution=true;throw e;}
+ entry.result=r;j.unknownExecution||=r.executed===null||r.executionUnknown===true;await save();assert.equal(j.unknownExecution,false);
+ if(mode==='verified'){assert.equal(r.success,true,r.error?.code);assert.equal(r.verified,true);}else assert.equal(r.executed,true);
+ return r;
+}
+const read=async path=>(await call('bitwig_api_read',{path})).value,flat=ns=>ns.flatMap(n=>[n,...flat(n.children??[])]),flags=['isPlaying','isArrangerRecordEnabled','isArrangerAutomationWriteEnabled','isClipLauncherAutomationWriteEnabled'];
+async function guard(){const h=await fetch('http://127.0.0.1:8875/health').then(r=>r.json());assert.equal(h.state.buildId,j.expectedScope.buildId);assert.equal(h.state.extensionInstanceId,j.expectedScope.extensionInstanceId);assert.equal(await read('application.projectName'),j.expectedScope.project);assert.equal(await read('project.getRootTrackGroup.channelId'),j.expectedScope.projectRootId);for(const k of flags)assert.equal(await read('transport.'+k),false);}
+try{
+ await client.connect(connection.transport);await guard();j.before=await call('bitwig_list_track_tree',{maxDepth:32,maxNodes:4096});const nodes=flat(j.before.tree);assert.deepEqual(nodes.find(n=>n.id===group.id).children,[]);assert.equal(nodes.find(n=>n.id===source.id).parentTrackId,null);assert.ok(original.beforeTracks.tracks.every(t=>nodes.some(n=>n.id===t.id&&n.parentTrackId===null)));
+ await call('bitwig_set_track_property',{track:{id:group.id},property:'mute',value:true,confirm:true});
+ // Existing device inventory binds the private target cursor to this owned group.
+ await call('bitwig_list_devices',{track:{id:group.id}});assert.equal(await read('cursorTrack.channelId'),group.id);assert.equal(await read('cursorTrack.isGroup'),true);assert.equal(await read('trackChildren.itemCount'),1);assert.equal(await read('trackChildren.0.channelId'),group.id);assert.equal(await read('trackChildren.0.trackType'),'Master');
+ const target=await call('bitwig_get_track',{track:{id:source.id}});j.source=target;const handle=target.track?.handle??target.handle??target.data?.handle;assert.equal(typeof handle,'string');assert.equal(await read(handle+'.channelId'),source.id);assert.equal(await read(handle+'.name'),source.name);
+ const path='trackChildren.0.beforeTrackInsertionPoint',inspection=await call('bitwig_api_inspect',{path});assert.ok(inspection.data.methods.some(m=>m.name==='moveTracks'));await guard();
+ j.command=await call('bitwig_api_invoke',{path,method:'moveTracks',args:[[{handle}]],context:inspection.data.context,preconditions:[{path:'application.projectName',value:j.expectedScope.project},{path:'project.getRootTrackGroup.channelId',value:j.expectedScope.projectRootId},{path:'tracks.itemCount',value:21},{path:'cursorTrack.channelId',value:group.id},{path:'cursorTrack.isGroup',value:true},{path:'trackChildren.itemCount',value:1},{path:'trackChildren.scrollPosition',value:0},{path:'trackChildren.0.channelId',value:group.id},{path:'trackChildren.0.trackType',value:'Master'},{path:handle+'.channelId',value:source.id},{path:handle+'.name',value:source.name},...flags.map(k=>({path:'transport.'+k,value:false}))],confirm:true},'executed');
+ j.after=await call('bitwig_list_track_tree',{maxDepth:32,maxNodes:4096});const after=flat(j.after.tree),actual=after.find(n=>n.id===group.id);j.actualGroupChildren=actual.children.map(n=>n.id);j.actualSourceParent=after.find(n=>n.id===source.id).parentTrackId;j.originalParentsPreserved=original.beforeTracks.tracks.every(t=>after.some(n=>n.id===t.id&&n.parentTrackId===null));assert.equal(j.originalParentsPreserved,true);assert.equal(j.actualSourceParent,group.id);assert.deepEqual(j.actualGroupChildren,[source.id]);j.status='EMPTY_GROUP_MASTER_BEFORE_INSERTION_MEMBERSHIP_VERIFIED';
+}catch(e){j.failure={message:e.message,code:e.code};process.exitCode=1;}finally{j.session=await owned.close();await connection.closeFetch();await save();console.log(JSON.stringify({status:j.status,unknownExecution:j.unknownExecution,actualGroupChildren:j.actualGroupChildren,actualSourceParent:j.actualSourceParent,originalParentsPreserved:j.originalParentsPreserved,session:j.session,failure:j.failure}));}

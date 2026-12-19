@@ -1,0 +1,17 @@
+import assert from'node:assert/strict';import{readFile,writeFile}from'node:fs/promises';
+const g0='drafts/opencode-gap-dispatch-20261020/native-harness/G0_ACCEPTANCE.json';
+let owned=await readFile('scripts/focus-safe-owned-session.mjs','utf8');
+owned=owned.replaceAll('docs/FOCUS_SAFE_NATIVE_G0_ACCEPTANCE_20261020.json',g0).replace("assert.equal(g0.hostPid, 5360);","assert.ok(Number.isSafeInteger(g0.hostPid)&&g0.hostPid>0);").replaceAll('MCP TEST OpenCode Focus Safe 20261020','MCP TEST Gap Dispatch 20261020');
+await writeFile('scripts/gap-candidate-owned-session.mjs',owned,{flag:'wx'});
+let baseline=await readFile('scripts/verify-focus-safe-reopen.mjs','utf8');baseline=baseline.replaceAll('./focus-safe-owned-session.mjs','./gap-candidate-owned-session.mjs').replaceAll('docs/FOCUS_SAFE_REOPEN_READBACK_20261020.jsonl','docs/GAP_CANDIDATE_BASELINE_READBACK_20261020.jsonl').replaceAll('docs/FOCUS_SAFE_REOPEN_VERIFIED_20261020.json','docs/GAP_CANDIDATE_BASELINE_VERIFIED_20261020.json').replace("file:saved.file,sha256:saved.sha256,","file:(await json('drafts/opencode-gap-dispatch-20261020/native-harness/NATIVE_PLAN.json')).controlledHostStartTarget.file,sha256:saved.sha256,");
+await writeFile('scripts/verify-gap-candidate-baseline.mjs',baseline,{flag:'wx'});
+let driver=await readFile('scripts/run-opencode-stepwise-production.mjs','utf8');
+driver=driver.replace("import {createExactToolAdmission}","import {completedSemanticToolProof} from './opencode-semantic-tool-proof.mjs';\nimport {createExactToolAdmission}");
+driver=driver.replace("const old=await json('docs/OPENCODE_FOUR_NOTE_PRODUCTION_RESULT_20261020.json');assert.equal(old.nativeRequests,0);assert.equal(old.gateway.consumed,false);\n",'');
+driver=driver.replaceAll('docs/FOCUS_SAFE_NATIVE_G0_ACCEPTANCE_20261020.json',g0).replace('assert.equal(g0.hostPid,5360);','assert.ok(Number.isSafeInteger(g0.hostPid)&&g0.hostPid>0);');
+driver=driver.replaceAll('qwen3-bitwig-test-16k:20261020','qwen35-bitwig-test-16k:20261020').replaceAll('docs/FOCUS_SAFE_REOPEN_VERIFIED_20261020.json','docs/GAP_CANDIDATE_BASELINE_VERIFIED_20261020.json');
+driver=driver.replaceAll('logs/opencode-stepwise-production-20261020','logs/opencode-gap-candidate-production-20261020').replaceAll('docs/OPENCODE_STEPWISE_PRODUCTION_RESULT_20261020.json','docs/GAP_CANDIDATE_OPENCODE_PRODUCTION_RESULT_20261020.json').replaceAll('docs/FOCUS_SAFE_NATIVE_BRIDGE_20261020.ndjson','docs/GAP_CANDIDATE_NATIVE_BRIDGE_20261020.ndjson');
+driver=driver.replace("const r=completed?objects(p.state.output).find(r=>r.success===true&&r.verified===true):null;","const proof=completedSemanticToolProof(p,tool);const r=completed&&proof.confirmed?proof.result:null;");
+assert.ok(!driver.includes('find(r=>r.success===true&&r.verified===true)'));
+await writeFile('scripts/run-gap-candidate-opencode-production.mjs',driver,{flag:'wx'});
+console.log(JSON.stringify({status:'NEW_SCOPE_BASELINE_AND_REAL_OPENCODE_NINE_STAGE_DRIVERS_PREPARED_NOT_RUN',nativeCalls:0,codingToolsDisabled:true,discoveryRewriting:false}));

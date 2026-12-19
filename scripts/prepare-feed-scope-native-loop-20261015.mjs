@@ -1,0 +1,14 @@
+import {readFile,writeFile} from 'node:fs/promises';import assert from 'node:assert/strict';
+let source=await readFile('scripts/native-clip-play-range-20261015.mjs','utf8');
+const replace=(old,next)=>{assert.equal(source.split(old).length,2,old.slice(0,100));source=source.replace(old,next);};
+replace("json('docs/ENUM_LOOKUP_DIAGNOSTIC_DEVELOPMENT_SNAPSHOT_20261015.json')","json('docs/FEED_SCOPE_REPAIRED_BUILD_READBACK_20261015.json')");
+replace("pre=await json('docs/CLIP_PLAY_RANGE_PREFLIGHT_20261015.json')","pre={previousInstance:s.previousExtensionInstanceId}");
+replace("docs/NATIVE_CLIP_PLAY_RANGE_20261015.json","docs/NATIVE_FEED_SCOPE_CLIP_PLAY_RANGE_20261015.json");
+replace("docs/NATIVE_CLIP_CRUD_REOPENED_20261015.json","docs/NATIVE_FEED_SCOPE_REOPENED_20261015.json");
+replace("OWN_CLIP_SOURCE_CELL_AND_EMPTY_COPY_SLOT_FULL_APP_REOPEN_VERIFIED","REPAIRED_BUILD_EXACT_OWN_TEST_FILE_AND_CELLS_REOPEN_VERIFIED");
+replace("assert.equal(prior.session.unresolvedRequests,0);",`assert.equal(prior.session.unresolvedRequests,0);const grouped=await json('docs/NATIVE_FEED_SCOPE_G0_G1_20261015.json');assert.equal(grouped.status,'REPAIRED_BUILD_GROUPED_G0_G1_TARGETED_NATIVE_REGRESSION_COMPLETED');assert.equal(grouped.unknown,false);assert.equal(grouped.pendingIndependentWriteCheck,null);assert.equal(grouped.session.unresolvedRequests,0);assert.equal(grouped.extensionInstanceId,prior.extensionInstanceId);`);
+replace('assert.equal(h.state.projectName,r.expectedScope.project);','assert.equal(h.state.projectName,r.expectedScope.project);assert.equal(h.nativeSafety.quarantined,false);');
+replace('v?.executionUncertain===true||(write','v?.executionUncertain===true||v?.bindingContextReadEvidence?.executionUnknown===true||(write');
+replace('assert.deepEqual((await client.listTools()).tools,s.toolContracts);','assert.deepEqual(JSON.parse(JSON.stringify((await client.listTools()).tools)),s.toolContracts);');
+replace("r.status='NATIVE_CLIP_PLAY_RANGE_TESTED_LOOP_CYCLE_PASS';","r.status='REPAIRED_BUILD_NATIVE_LOOP_4_8_4_AND_NOTE_CELL_REGRESSION_PASS';");
+await writeFile('scripts/native-feed-scope-loop-20261015.mjs',source,{flag:'wx'});console.log('PREPARED_LOOP_REGRESSION_NEW_BUILD_SCOPE_NO_NATIVE_CALLS');

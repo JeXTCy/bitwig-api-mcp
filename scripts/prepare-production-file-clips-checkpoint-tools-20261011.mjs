@@ -1,0 +1,4 @@
+import {readFile,writeFile} from 'node:fs/promises';
+const names=['checkpoint-send-controls-20261011.ps1','prepare-send-controls-release-20261011.mjs','checkpoint-send-controls-offline-source-20261011.ps1','restore-send-controls-offline-source-20261011.ps1','verify-send-controls-offline-runtime-20261011.mjs'];
+for(const name of names){let text=(await readFile(new URL(name,import.meta.url),'utf8')).replaceAll('SEND_CONTROLS','PRODUCTION_FILE_CLIPS').replaceAll('send-controls','production-file-clips').replaceAll('751','766').replaceAll('examples:119','examples:121').replaceAll('production-file-clips-build-final-20261011.log','production-file-clips-build-20261011.log');await writeFile(new URL(name.replaceAll('send-controls','production-file-clips'),import.meta.url),text,{flag:'wx'});}
+console.log('PRODUCTION_FILE_CLIPS_CHECKPOINT_UTILITIES_PREPARED_NO_INSTALLATION');

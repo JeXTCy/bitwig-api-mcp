@@ -1,0 +1,13 @@
+import {spawnSync} from 'node:child_process';
+import {readFile,writeFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {resolve,join} from 'node:path';
+const root=resolve(import.meta.dirname,'..'),sha=b=>createHash('sha256').update(b).digest('hex');
+const prep=JSON.parse(await readFile(join(root,'docs/TRANSACTION_READBACK_DRAFT_PREPARATION.json'),'utf8'));
+if(sha(await readFile(prep.baseCore))!==prep.baseSha256||sha(await readFile(prep.draft))!==prep.draftSha256)throw Error('Basis oder Entwurf verändert.');
+const run=spawnSync(process.execPath,['--test','--test-reporter=tap','drafts/transaction-readback/transaction-readback.test.mjs'],{cwd:root,encoding:'utf8',timeout:30000,windowsHide:true});
+const log=(run.stdout||'')+(run.stderr||'');await writeFile(join(root,'logs/transaction-readback-draft-tests.log'),log);
+const passed=run.status===0&&/^# tests 5\r?$/m.test(log)&&/^# pass 5\r?$/m.test(log)&&/^# fail 0\r?$/m.test(log);
+const observations=JSON.parse(await readFile(join(root,'docs/TRANSACTION_READBACK_DRAFT_OBSERVATIONS.json'),'utf8'));
+const report={...observations,timestamp:new Date().toISOString(),status:passed?'LOCAL_TRANSACTION_READBACK_REGRESSION_PASS':'LOCAL_TRANSACTION_READBACK_REGRESSION_FAILED',tests:5,exitCode:run.status,log:'logs/transaction-readback-draft-tests.log',logSha256:sha(log),scope:'Five actual Node tests of production Transactions and the one-guard draft; synthetic native receipts, no Bitwig roundtrip, no runtime patch.'};
+await writeFile(join(root,'docs/TRANSACTION_READBACK_DRAFT_TEST_RESULTS.json'),JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify({status:report.status,tests:5,exitCode:run.status,runtimePatched:false,frozenPackageChanged:false}));if(!passed)process.exitCode=1;

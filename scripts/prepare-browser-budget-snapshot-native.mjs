@@ -1,0 +1,16 @@
+import {readFile,writeFile} from 'node:fs/promises';
+import {resolve,join} from 'node:path';
+import assert from 'node:assert/strict';
+const root=resolve(import.meta.dirname,'..');let source=await readFile(join(root,'scripts/verify-session-snapshot-native.mjs'),'utf8');
+source=source.replace("import {StreamableHTTPClientTransport} from '@modelcontextprotocol/sdk/client/streamableHttp.js';","import {StreamableHTTPClientTransport} from '@modelcontextprotocol/sdk/client/streamableHttp.js';\nimport {pathToFileURL} from 'node:url';\nimport {requireNativeCandidate} from './browser-budget-verification-core.mjs';");
+source=source.replace("'docs/SESSION_SNAPSHOT_CANDIDATE_VERIFICATION.json'","'docs/BROWSER_BUDGET_FINAL_CANDIDATE_VERIFICATION.json'");
+source=source.replaceAll('SESSION_SNAPSHOT_NATIVE_READBACK','BROWSER_BUDGET_SNAPSHOT_NATIVE_READBACK').replace('SESSION_SNAPSHOT_CURRENT_NATIVE_READONLY_SCOPE_PASS','BROWSER_BUDGET_SNAPSHOT_CURRENT_NATIVE_READONLY_SCOPE_PASS');
+const ready="const before=await health();assert.equal(before.bitwigConnected,true);assert.equal(before.buildMatches,true);assert.equal(before.state.buildId,candidate.buildId);";assert.ok(source.includes(ready));
+source=source.replace(ready,"const before=await health();requireNativeCandidate(release,candidate,before);\nconst {ownedSession}=await import(pathToFileURL(join(candidate.directory,'scripts/owned-session.mjs')));");
+source=source.replace("const client=new Client({name:'snapshot-native-readonly-acceptance',version:'1'}),receipts=[],checks=[];","const client=new Client({name:'browser-budget-snapshot-native-acceptance',version:'1'}),transport=new StreamableHTTPClientTransport(new URL(release.endpoint)),owned=ownedSession(client,transport),receipts=[],checks=[];let sessionLifecycle;");
+source=source.replace('await client.callTool({name,arguments:args})','await owned.client.callTool({name,arguments:args})').replace('await client.connect(new StreamableHTTPClientTransport(new URL(release.endpoint)))','await client.connect(transport)').replace('}finally{await client.close();}','}finally{sessionLifecycle=await owned.close();}');
+source=source.replace("const after=await health();assert.equal(after.state.extensionInstanceId","const after=await health();requireNativeCandidate(release,candidate,after);assert.equal(sessionLifecycle.ownSessionTerminated,true);assert.equal(sessionLifecycle.unresolvedRequests,0);assert.equal(after.state.extensionInstanceId");
+source=source.replace('projectIdentity:identity,checks,','projectIdentity:identity,sessionLifecycle,checks,');
+source=source.replace("const release=await json(join(root,'docs/CURRENT_RELEASE.json'))","assert.equal(await readFile(join(root,'docs/BROWSER_BUDGET_SNAPSHOT_NATIVE_READBACK.json')).then(()=>true,e=>{if(e.code==='ENOENT')return false;throw e;}),false,'Vorhandenen nativen Beleg nicht überschreiben');\nconst release=await json(join(root,'docs/CURRENT_RELEASE.json'))");
+source=source.replace("JSON.stringify(report,null,2)+'\\n');console.log","JSON.stringify(report,null,2)+'\\n',{flag:'wx'});console.log");
+await writeFile(join(root,'scripts/verify-browser-budget-snapshot-native.mjs'),source,{flag:'wx'});console.log(JSON.stringify({status:'BROWSER_BUDGET_READONLY_NATIVE_SNAPSHOT_PROBE_PREPARED',nativeExecuted:false,productionChanged:false}));

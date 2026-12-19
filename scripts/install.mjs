@@ -1,0 +1,12 @@
+import { copyFile, readFile, access } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { resolve } from 'node:path';
+const source = resolve(import.meta.dirname, '../dist/Bitwig-API-MCP.bwextension');
+const destination = resolve(process.env.BITWIG_EXTENSION_DIRECTORY || `${process.env.USERPROFILE}/Documents/Bitwig Studio/Extensions`, 'Bitwig-API-MCP.bwextension');
+const hash = b => createHash('sha256').update(b).digest('hex');
+const bytes = await readFile(source);
+if (await access(destination).then(() => true, () => false)) await copyFile(destination, destination + `.backup-${Date.now()}`);
+await copyFile(source, destination);
+const installed = await readFile(destination);
+if (hash(bytes) !== hash(installed)) throw new Error('INSTALL_HASH_MISMATCH');
+console.log(JSON.stringify({ installed: true, path: destination, sha256: hash(installed), activationVerified: false }));

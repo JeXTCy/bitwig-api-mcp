@@ -1,0 +1,14 @@
+import {readFile,writeFile} from 'node:fs/promises';
+const once=(t,b,a)=>{if(t.split(b).length!==2)throw Error('Eindeutiger Verifieranker fehlt: '+b);return t.replace(b,a);};
+let text=await readFile(new URL('verify-dispatch-candidate.ps1',import.meta.url),'utf8');
+text=text.replaceAll('DISPATCH_CANDIDATE_PREPARATION','LATER_READBACK_CANDIDATE_PREPARATION').replaceAll('DISPATCH_CANDIDATE_BUILD_VERIFICATION','LATER_READBACK_CANDIDATE_BUILD_VERIFICATION');
+text=once(text,'AUTOMATION_CANDIDATE_BUILD_VERIFICATION','DISPATCH_CANDIDATE_BUILD_VERIFICATION');
+text=text.replaceAll('dispatch-candidate-build.log','later-readback-candidate-build.log').replaceAll(' -ne 87',' -ne 89').replaceAll('sourceFilesPlusLock=87','sourceFilesPlusLock=89');
+text=once(text,"$taskJava=@('GraphTest'","$taskJava=@('LaterReadbackTest','GraphTest'");
+text=once(text,"'de/jextcy/bitwigmcp/CommandEvidence.class'","'de/jextcy/bitwigmcp/LaterReadback.class','de/jextcy/bitwigmcp/CommandEvidence.class'");
+text=once(text,"$taskLog -notmatch 'CommandEvidenceTest PASS checks=25'","$taskLog -notmatch 'LaterReadbackTest PASS checks=27' -or $taskLog -notmatch 'CommandEvidenceTest PASS checks=25'");
+text=text.replaceAll('docs\\dispatch-evidence-fixtures.json','docs\\later-readback-fixtures.json').replaceAll('PUBLIC_DISPATCH_EVIDENCE_CANDIDATE_BUILD_PASS','LATER_READBACK_CANDIDATE_BUILD_PASS');
+text=once(text,'commandEvidenceJavaChecks=25;','commandEvidenceJavaChecks=25;laterReadbackJavaChecks=27;');
+text=text.replaceAll('javaClasses=12;checks=25;','javaClasses=13;checks=27;').replaceAll('Automations-','Readback-').replaceAll('Capability-Kandidat','Dispatch-Kandidat');
+await writeFile(new URL('verify-later-readback-candidate.ps1',import.meta.url),text);
+console.log('Verifier erstellt; prüft tatsächliche Source, Log, Archiv und Runtime.');

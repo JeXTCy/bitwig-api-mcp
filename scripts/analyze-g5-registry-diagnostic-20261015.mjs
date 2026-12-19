@@ -1,0 +1,6 @@
+import {readFile,readdir} from 'node:fs/promises';import {join} from 'node:path';
+const json=async p=>JSON.parse((await readFile(p,'utf8')).replace(/^\uFEFF/,''));
+const d=await json('docs/NATIVE_G5_REGISTRY_DIAGNOSTIC_V3_20261015.json'),roots=new Set(d.capabilities.rootHandles),candidates=new Map();
+const dir='release-candidates/note-preflight-evidence-20261010/extension/src/main/java/de/jextcy/bitwigmcp';
+for(const f of await readdir(dir)){if(!f.endsWith('.java'))continue;const text=await readFile(join(dir,f),'utf8');for(const hit of text.matchAll(/"([a-z][A-Za-z0-9_]*)\./g)){const root=hit[1];if(roots.has(root)||['com','de','java','docs'].includes(root))continue;if(!candidates.has(root))candidates.set(root,new Set());candidates.get(root).add(f);}}
+console.log(JSON.stringify({registryCoverage:d.registryCoverage,grooveNumericValues:d.grooveSnapshot.entries.filter(e=>e.target.endsWith('.value')).map(e=>({path:e.target,revision:e.observedRevision,state:e.state,source:e.sample?.source,value:e.sample?.value,getterPasses:e.getterReadback?.getterPasses,observedRevisionCreated:e.getterReadback?.data?.observerRevisionCreated})),virtualPrefixCandidates:[...candidates].map(([prefix,files])=>({prefix,files:[...files].slice(0,4)}))}));
