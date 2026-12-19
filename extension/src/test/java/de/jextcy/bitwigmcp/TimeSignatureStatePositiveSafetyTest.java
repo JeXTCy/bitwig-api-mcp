@@ -301,9 +301,52 @@ public final class TimeSignatureStatePositiveSafetyTest {
             "The one setter remains known-returned despite the readback failure");
     }
 
+    private static void stateReadIsVerifiedWithoutMutation() {
+        Fixture fixture = new Fixture();
+        JsonObject request = new JsonObject();
+        request.addProperty("op", "timeSignatureState");
+        request.addProperty("action", "state");
+        CommandEvidence.Frame mutation = new CommandEvidence.Frame(request);
+        fixture.graph.evidence = mutation;
+
+        TimeSignatureState.Operation operation = new TimeSignatureState.Operation(
+            fixture.graph, request, 40, BUILD, INSTANCE);
+        if (operation.failure != null) {
+            throw new AssertionError("The bound public time-signature read should pass preflight: " + operation.result());
+        }
+        check(!operation.done, "A state read must wait for later getter frames instead of trusting the first sample");
+        check(!operation.advance(40), "The request tick cannot count as a later read frame");
+        check(!operation.advance(41), "One later stable getter frame is insufficient for a verified read");
+        check(!operation.advance(41), "A duplicate controller tick cannot count as a second read frame");
+        checkEquals(1, operation.passes, "A duplicate tick must preserve the single read pass");
+        check(operation.advance(42), "The second later stable getter frame should complete the read");
+
+        Map<String,Object> receipt = operation.result();
+        check(Boolean.TRUE.equals(receipt.get("success")) && Boolean.TRUE.equals(receipt.get("verified")),
+            "Two later stable public getter frames should verify the read: " + receipt);
+        checkEquals("TARGET_STATE_VERIFIED", receipt.get("state"), "The read receipt must report verified target state");
+        check(Boolean.FALSE.equals(receipt.get("executed")) && Boolean.FALSE.equals(receipt.get("executionUnknown")),
+            "A read must report no executed mutation and known execution state: " + receipt);
+        check(Boolean.FALSE.equals(receipt.get("guardExecutionUnknown")),
+            "All guard and time-signature getters must return in the read: " + receipt);
+        checkEquals(2, receipt.get("getterPasses"), "Exactly two later matching getter frames are required");
+        checkEquals(null, receipt.get("requested"), "A read must not carry a requested meter");
+        check(Boolean.FALSE.equals(receipt.get("writesUncertainUntilReload")), "A read must not set the write uncertainty latch");
+        checkEquals(0, fixture.setCalls, "A read must never call TimeSignatureValue.set(String)");
+        check(mutation.entered == 0 && mutation.returned == 0 && mutation.effects.isEmpty(),
+            "A read must not record any mutation evidence: " + mutation.effects);
+        check(fixture.transportTimeSignatureReads > 0, "The exact Transport.timeSignature() binding must be checked");
+        @SuppressWarnings("unchecked") Map<String,Object> actual = (Map<String,Object>)receipt.get("actual");
+        checkEquals(fixture.values.get(SIGNATURE), actual.get("text"), "The read must return the public getter text");
+        checkEquals(fixture.values.get(NUMERATOR), actual.get("numerator"), "The read must return the numerator component");
+        checkEquals(fixture.values.get(DENOMINATOR), actual.get("denominator"), "The read must return the denominator component");
+        checkEquals(fixture.values.get(TICKS), actual.get("ticks"), "The read must return the ticks component");
+    }
+
     public static void main(String[] args) {
+        stateReadIsVerifiedWithoutMutation();
         positiveSetterAndLaterReadback();
         knownSetterWithUnavailableLaterGetterIsNotRetried();
-        System.out.println("TimeSignatureStatePositiveSafetyTest PASS: one guarded API-25 setter, callback revisions, two later getter frames, and unknown-readback no-retry");
+        System.out.println("TimeSignatureStatePositiveSafetyTest PASS: verified read without mutation, one guarded API-25 setter, callback revisions, two later getter frames, and unknown-readback no-retry");
     }
 }

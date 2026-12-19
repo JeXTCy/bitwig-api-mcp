@@ -130,7 +130,7 @@ const testGroups=[
 
 export const toolTestMap=new Map(testGroups.flatMap(([kind,file,names])=>names.map(name=>[name,kind+':'+file])));
 toolTestMap.set('bitwig_search_tools',toolTestMap.get('bitwig_search_tools')+';HANDLER:test/registered-tool-search-http.test.mjs');
-toolTestMap.set('bitwig_get_time_signature',toolTestMap.get('bitwig_get_time_signature')+';HANDLER:test/time-signature-http.test.mjs;HANDLER:test/time-signature-positive-sdk.test.mjs');
+toolTestMap.set('bitwig_get_time_signature',toolTestMap.get('bitwig_get_time_signature')+';HANDLER:test/time-signature-http.test.mjs;HANDLER:test/time-signature-positive-sdk.test.mjs;API25:extension/src/test/java/de/jextcy/bitwigmcp/TimeSignatureStatePositiveSafetyTest.java');
 toolTestMap.set('bitwig_get_arranger_state',toolTestMap.get('bitwig_get_arranger_state')+';HANDLER:test/arranger-state-http.test.mjs');
 for(const name of ['bitwig_find_audio_files','bitwig_inspect_audio_file','bitwig_analyze_audio_file']){
  toolTestMap.set(name,toolTestMap.get(name)+';HANDLER:test/audio-config.test.mjs');
