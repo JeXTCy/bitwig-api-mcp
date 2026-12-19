@@ -1,0 +1,91 @@
+{
+  "timestamp": "2026-10-05T22:16:10.526Z",
+  "status": "SEND_GETTER_CANDIDATE_LOCAL_BUILD_CONTRACT_PASS",
+  "directory": "C:\\Users\\JeXTCy-Razer\\source\\bitwig-api-mcp\\release-candidates\\send-getter-721acfd6-c8c3-40b3-8104-6ca4a9efc544",
+  "buildId": "08b3125df25241321131fd3d75f878b967ce26608cafbc034e3c08e10c1edbe2",
+  "archive": "C:\\Users\\JeXTCy-Razer\\source\\bitwig-api-mcp\\release-candidates\\send-getter-721acfd6-c8c3-40b3-8104-6ca4a9efc544\\dist\\Bitwig-API-MCP.bwextension",
+  "archiveSha256": "b3c64aeb9067a7a94c58894119da6e40f3e9c6af81b527a58b8ab2848e47788f",
+  "archiveBytes": 618131,
+  "sourceFilesPlusLock": 118,
+  "syntaxModules": 99,
+  "nodeTests": 333,
+  "javaTestClasses": [
+    "SendBankStateTest",
+    "ParameterResetTest",
+    "CueMarkersTest",
+    "TransactionGuardsTest",
+    "SmokeGuardsTest",
+    "NormalizedInvocationsTest",
+    "QueryResultsTest",
+    "PlayingNotesTest",
+    "MethodArgumentsTest",
+    "ParameterAutomationTest",
+    "ValueIncrementTest",
+    "SetValuePreflightTest",
+    "SceneNameScopeTest",
+    "LaterReadbackTest",
+    "GraphTest",
+    "NotesTest",
+    "CommandEvidenceTest",
+    "TransportAutomationTest",
+    "RuntimeCapabilitiesTest",
+    "DevicePresetsTest",
+    "BrowserControlsTest",
+    "LegacyModulationScopesTest",
+    "ScopedEventsTest",
+    "NoteGridScopesTest",
+    "NativeEventsTest",
+    "NoteTransformsTest"
+  ],
+  "sendJavaChecks": 106,
+  "javaExecuteReceipts": 8,
+  "sdkHttpFixtureRoundtrips": 16,
+  "tools": 72,
+  "examples": 88,
+  "toolSchemasPreserved": 72,
+  "exampleBodiesPreserved": 88,
+  "descriptionChanges": [
+    "bitwig_get_send_bank"
+  ],
+  "changedSources": [
+    "src/server.mjs",
+    "extension/src/main/java/de/jextcy/bitwigmcp/SendBankState.java",
+    "extension/src/test/java/de/jextcy/bitwigmcp/SendBankStateTest.java",
+    "test/send-bank-http.test.mjs"
+  ],
+  "dependencyLockUnchanged": true,
+  "currentManifestUnchanged": true,
+  "installedReleaseStillBase": true,
+  "activeNativeBuildId": "a2d0a98ac9f3314d31101a4d364cfd4bf69d692e5694e2a1c4bb45a55ad6d799",
+  "activeExtensionInstanceId": "ee52f5ca-f4a0-45a4-843a-78e02934cd2e",
+  "baseBuildId": "a2d0a98ac9f3314d31101a4d364cfd4bf69d692e5694e2a1c4bb45a55ad6d799",
+  "baseArchiveSha256": "6220351242eda2ee60d699af583532d10f66d55da59ed7bdc5588849fbc1bb08",
+  "testLog": "C:\\Users\\JeXTCy-Razer\\source\\bitwig-api-mcp\\release-candidates\\send-getter-721acfd6-c8c3-40b3-8104-6ca4a9efc544\\logs\\send-getter-build.log",
+  "testLogSha256": "b373de60759ee50b52c2f493c62b3270b3add2cdca6a83d2061cfd220511a1fd",
+  "fixturePath": "C:\\Users\\JeXTCy-Razer\\source\\bitwig-api-mcp\\release-candidates\\send-getter-721acfd6-c8c3-40b3-8104-6ca4a9efc544\\docs\\send-bank-fixtures.json",
+  "fixtureSha256": "d2b5ba4305fc2ecd9fffa1239025533f480195e5c76b82c6c05abede762d6b52",
+  "primaryApiEvidence": [
+    {
+      "path": "C:\\Program Files\\Bitwig Studio\\resources\\doc\\control-surface\\api\\com\\bitwig\\extension\\controller\\api\\Value.html",
+      "sha256": "cf03b0644ea59c684eaf6911181424eb63917b63dc84ae606fbf267d2733c040"
+    },
+    {
+      "path": "C:\\Program Files\\Bitwig Studio\\resources\\doc\\control-surface\\api\\com\\bitwig\\extension\\controller\\api\\DoubleValue.html",
+      "sha256": "64b248bb00a2add77b0d67358b4fc880648c04a752d1bd86b1c0d11f6da031a1"
+    },
+    {
+      "path": "C:\\Program Files\\Bitwig Studio\\resources\\doc\\control-surface\\api\\com\\bitwig\\extension\\controller\\api\\RangedValue.html",
+      "sha256": "820979da656cdad67b92547f4bde8b9dfa5901e39a38d0504c059a6d097941c2"
+    },
+    {
+      "path": "C:\\Program Files\\Bitwig Studio\\resources\\doc\\control-surface\\api\\com\\bitwig\\extension\\controller\\api\\Parameter.html",
+      "sha256": "1be5c5b94f439d9aae67396144ff16c686e5d29f3a7b22586cd63b1cfd7c2cc8"
+    }
+  ],
+  "candidateInstalled": false,
+  "liveCandidateVerified": false,
+  "fullGoalComplete": false,
+  "publicInterfaceMocks": true,
+  "httpBridgeMocks": true,
+  "scope": "Compiled candidate and local HTTP fixtures; actual active native host still runs the preserved base. Same-controller-thread public getter read consistency, not an atomic snapshot or later-tick callback proof."
+}

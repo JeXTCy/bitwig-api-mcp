@@ -1,0 +1,103 @@
+{
+  "schemaVersion": 1,
+  "status": "CURRENT_RELEASE_LOCALLY_VERIFIED",
+  "preparedAt": "2026-10-05T23:03:08.601Z",
+  "buildId": "4a126501d16a8ede88ce47acf97cedc48ebcc9c382f24acfdcf85d8249e57e7a",
+  "releaseDirectory": "C:\\Users\\JeXTCy-Razer\\source\\bitwig-api-mcp\\release-candidates\\session-snapshot-321aa823-8f3c-4a09-a118-bf72e47a6823",
+  "archive": "C:\\Users\\JeXTCy-Razer\\source\\bitwig-api-mcp\\release-candidates\\session-snapshot-321aa823-8f3c-4a09-a118-bf72e47a6823\\dist\\Bitwig-API-MCP.bwextension",
+  "archiveSha256": "eb8d952b48670127775c9491506edc2e2b5ce32f60095a364badfd965b2c9328",
+  "archiveBytes": 622700,
+  "serverEntrypoint": "C:\\Users\\JeXTCy-Razer\\source\\bitwig-api-mcp\\release-candidates\\session-snapshot-321aa823-8f3c-4a09-a118-bf72e47a6823\\src\\server.mjs",
+  "serverEntrypointSha256": "581443eb65016bbdb70d8a196cb5020ac2802377ff5740428b52896a68cacf25",
+  "dependencyLockSha256": "027d07175c4fa9f772ac46b9dacc1c10108a8ae5402bff75b39822d6b4907ded",
+  "sourceFilesPlusLock": 120,
+  "sdkVersion": "1.32.0",
+  "tools": 72,
+  "examples": 90,
+  "nodeTests": 337,
+  "javaTestClasses": 27,
+  "requiredDocuments": [
+    {
+      "path": "C:\\Users\\JeXTCy-Razer\\source\\bitwig-api-mcp\\release-candidates\\session-snapshot-321aa823-8f3c-4a09-a118-bf72e47a6823\\README.md",
+      "sha256": "7c1612c9fe10760eb3479933e7d4819ed5d5c7964f4278f4caddfe09d23d6f49",
+      "bytes": 5458
+    },
+    {
+      "path": "C:\\Users\\JeXTCy-Razer\\source\\bitwig-api-mcp\\release-candidates\\session-snapshot-321aa823-8f3c-4a09-a118-bf72e47a6823\\docs\\ARCHITECTURE.md",
+      "sha256": "e3b7ff984f24615f073661b6e50bf1806f1a85fbf7539843069dc89eb3d556f5",
+      "bytes": 7000
+    },
+    {
+      "path": "C:\\Users\\JeXTCy-Razer\\source\\bitwig-api-mcp\\release-candidates\\session-snapshot-321aa823-8f3c-4a09-a118-bf72e47a6823\\docs\\MCP_TOOLS.md",
+      "sha256": "237a9b816826e7356e0e2b16aa2f0ebc0d6d83ac81270b66e4169a8649f5262a",
+      "bytes": 156313
+    },
+    {
+      "path": "C:\\Users\\JeXTCy-Razer\\source\\bitwig-api-mcp\\release-candidates\\session-snapshot-321aa823-8f3c-4a09-a118-bf72e47a6823\\docs\\BITWIG_API_CAPABILITY_MATRIX.md",
+      "sha256": "bc4630e134a19dfe322f7dd9b680a4ea48a5f2dabb96f6a71f6f5e0d856cdc43",
+      "bytes": 290511
+    },
+    {
+      "path": "C:\\Users\\JeXTCy-Razer\\source\\bitwig-api-mcp\\release-candidates\\session-snapshot-321aa823-8f3c-4a09-a118-bf72e47a6823\\docs\\INSTALL_WINDOWS.md",
+      "sha256": "3d850485181f0d15c27df815c4abfa2f69664aa0eb267e15976ae928057df61b",
+      "bytes": 6248
+    },
+    {
+      "path": "C:\\Users\\JeXTCy-Razer\\source\\bitwig-api-mcp\\release-candidates\\session-snapshot-321aa823-8f3c-4a09-a118-bf72e47a6823\\docs\\TROUBLESHOOTING.md",
+      "sha256": "c6334cc3a81543fcce44115f8c54125e55800addba877c297bff659ccfd3eabb",
+      "bytes": 6628
+    },
+    {
+      "path": "C:\\Users\\JeXTCy-Razer\\source\\bitwig-api-mcp\\release-candidates\\session-snapshot-321aa823-8f3c-4a09-a118-bf72e47a6823\\docs\\READBACK_VERIFICATION.md",
+      "sha256": "7684e23e92a0a6f1c94dc9ac3e4588894e8cac6f70f39f6bcdca1ca90039d886",
+      "bytes": 38295
+    },
+    {
+      "path": "C:\\Users\\JeXTCy-Razer\\source\\bitwig-api-mcp\\release-candidates\\session-snapshot-321aa823-8f3c-4a09-a118-bf72e47a6823\\docs\\KNOWN_BITWIG_API_LIMITATIONS.md",
+      "sha256": "d34e190982634d3b0e70866ef6444c6cedeed160b694a65eab5f2fae70b95b75",
+      "bytes": 38375
+    }
+  ],
+  "expectedInstalledBeforeSha256": "b3c64aeb9067a7a94c58894119da6e40f3e9c6af81b527a58b8ab2848e47788f",
+  "extensionDestination": "C:/Users/JeXTCy-Razer/Documents/Bitwig Studio/Extensions/Bitwig-API-MCP.bwextension",
+  "endpoint": "http://127.0.0.1:8875/mcp",
+  "installationEvidence": "docs/CURRENT_RELEASE_INSTALLATION.json",
+  "httpEvidence": "docs/CURRENT_RELEASE_HTTP_START.json",
+  "loadedInBitwigAtPreparation": false,
+  "fullGoalComplete": false,
+  "oldPackage": "docs/SCENE_NAME_PACKAGE_MANIFEST.json",
+  "oldPackagePolicy": "Preserve old manifest and source files. A later intentional installation changes its expected target; the old installer must then fail its existing target hash guard.",
+  "javaTestClassNames": [
+    "SessionSnapshotTest",
+    "SendBankStateTest",
+    "ParameterResetTest",
+    "CueMarkersTest",
+    "TransactionGuardsTest",
+    "SmokeGuardsTest",
+    "NormalizedInvocationsTest",
+    "QueryResultsTest",
+    "PlayingNotesTest",
+    "MethodArgumentsTest",
+    "ParameterAutomationTest",
+    "ValueIncrementTest",
+    "SetValuePreflightTest",
+    "SceneNameScopeTest",
+    "LaterReadbackTest",
+    "GraphTest",
+    "NotesTest",
+    "CommandEvidenceTest",
+    "TransportAutomationTest",
+    "RuntimeCapabilitiesTest",
+    "DevicePresetsTest",
+    "BrowserControlsTest",
+    "LegacyModulationScopesTest",
+    "ScopedEventsTest",
+    "NoteGridScopesTest",
+    "NativeEventsTest",
+    "NoteTransformsTest"
+  ],
+  "syntaxModules": 100,
+  "previousBuildId": "08b3125df25241321131fd3d75f878b967ce26608cafbc034e3c08e10c1edbe2",
+  "localBuildEvidence": "docs/SESSION_SNAPSHOT_CANDIDATE_VERIFICATION.json",
+  "promotionBackup": "C:\\Users\\JeXTCy-Razer\\source\\bitwig-api-mcp\\docs\\session-snapshot-install-backup-4a126501d16a"
+}

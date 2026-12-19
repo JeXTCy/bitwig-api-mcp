@@ -1,0 +1,11 @@
+{
+  "timestamp": "2026-10-05T23:47:45.851Z",
+  "status": "BROWSER_BUDGET_CANDIDATE_PREPARED",
+  "directory": "C:\\Users\\JeXTCy-Razer\\source\\bitwig-api-mcp\\release-candidates\\browser-budget-c46f6062-e257-4515-b702-1b3e7ed6a2ab",
+  "baseDirectory": "C:\\Users\\JeXTCy-Razer\\source\\bitwig-api-mcp\\release-candidates\\session-snapshot-321aa823-8f3c-4a09-a118-bf72e47a6823",
+  "baseBuildId": "4a126501d16a8ede88ce47acf97cedc48ebcc9c382f24acfdcf85d8249e57e7a",
+  "baseArchiveSha256": "eb8d952b48670127775c9491506edc2e2b5ce32f60095a364badfd965b2c9328",
+  "baseManifestSha256": "72f9e4ba3bf90d51c5f4224301f1c5cacd2f4362b966bc15b2d324342333ce52",
+  "candidateInstalled": false,
+  "liveCandidateVerified": false
+}

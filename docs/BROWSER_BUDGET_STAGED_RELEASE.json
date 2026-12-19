@@ -1,0 +1,107 @@
+{
+  "schemaVersion": 1,
+  "status": "CURRENT_RELEASE_LOCALLY_VERIFIED",
+  "preparedAt": "2026-10-05T23:56:27.185Z",
+  "buildId": "79be290cfaefe9030058b556e37bc6634861fba14bfe5766bb08290433aa2e9e",
+  "releaseDirectory": "C:\\Users\\JeXTCy-Razer\\source\\bitwig-api-mcp\\release-candidates\\browser-budget-c46f6062-e257-4515-b702-1b3e7ed6a2ab",
+  "archive": "C:\\Users\\JeXTCy-Razer\\source\\bitwig-api-mcp\\release-candidates\\browser-budget-c46f6062-e257-4515-b702-1b3e7ed6a2ab\\dist\\Bitwig-API-MCP.bwextension",
+  "archiveSha256": "492f73ad946164f20d77c08f08dc2ba41dda1af86ac01a7d620668def0a88029",
+  "archiveBytes": 622706,
+  "serverEntrypoint": "C:\\Users\\JeXTCy-Razer\\source\\bitwig-api-mcp\\release-candidates\\browser-budget-c46f6062-e257-4515-b702-1b3e7ed6a2ab\\src\\server.mjs",
+  "serverEntrypointSha256": "59d182205d395562537d318686e8aa1eba8293bf95dd02b7bb3af6c6fceca3bd",
+  "dependencyLockSha256": "027d07175c4fa9f772ac46b9dacc1c10108a8ae5402bff75b39822d6b4907ded",
+  "sourceFilesPlusLock": 121,
+  "sdkVersion": "1.32.0",
+  "tools": 72,
+  "examples": 90,
+  "nodeTests": 356,
+  "javaTestClasses": 27,
+  "requiredDocuments": [
+    {
+      "path": "C:\\Users\\JeXTCy-Razer\\source\\bitwig-api-mcp\\release-candidates\\browser-budget-c46f6062-e257-4515-b702-1b3e7ed6a2ab\\README.md",
+      "sha256": "83f4e8f299ea631218135925e4769b6d5b19fbe5da920429958ff5630e437891",
+      "bytes": 8584
+    },
+    {
+      "path": "C:\\Users\\JeXTCy-Razer\\source\\bitwig-api-mcp\\release-candidates\\browser-budget-c46f6062-e257-4515-b702-1b3e7ed6a2ab\\docs\\ARCHITECTURE.md",
+      "sha256": "8751befaa1a75cc8cecbdf166311442bf77474938e91aaedff25931788a3ef92",
+      "bytes": 10126
+    },
+    {
+      "path": "C:\\Users\\JeXTCy-Razer\\source\\bitwig-api-mcp\\release-candidates\\browser-budget-c46f6062-e257-4515-b702-1b3e7ed6a2ab\\docs\\MCP_TOOLS.md",
+      "sha256": "140a7974fef1ef8f528f34202805dc8fbe9d68778b37f9f2244ad4d96980d583",
+      "bytes": 157468
+    },
+    {
+      "path": "C:\\Users\\JeXTCy-Razer\\source\\bitwig-api-mcp\\release-candidates\\browser-budget-c46f6062-e257-4515-b702-1b3e7ed6a2ab\\docs\\BITWIG_API_CAPABILITY_MATRIX.md",
+      "sha256": "146747f840fcad9425c2dc9ce8780749c496592977d8a1abb538f1023408accf",
+      "bytes": 291223
+    },
+    {
+      "path": "C:\\Users\\JeXTCy-Razer\\source\\bitwig-api-mcp\\release-candidates\\browser-budget-c46f6062-e257-4515-b702-1b3e7ed6a2ab\\docs\\INSTALL_WINDOWS.md",
+      "sha256": "37ffb121571c00d46975c123acaca0278236d0eee1d9d893dd211c9dff653c53",
+      "bytes": 9374
+    },
+    {
+      "path": "C:\\Users\\JeXTCy-Razer\\source\\bitwig-api-mcp\\release-candidates\\browser-budget-c46f6062-e257-4515-b702-1b3e7ed6a2ab\\docs\\TROUBLESHOOTING.md",
+      "sha256": "1cf10df0707ec71c956278f123c5863e3c109b70023a668587682b50a5540a95",
+      "bytes": 9754
+    },
+    {
+      "path": "C:\\Users\\JeXTCy-Razer\\source\\bitwig-api-mcp\\release-candidates\\browser-budget-c46f6062-e257-4515-b702-1b3e7ed6a2ab\\docs\\READBACK_VERIFICATION.md",
+      "sha256": "d20f90388395beecb7fb459299edd147b878cdcf54649e76feb952bd0dfa4bfe",
+      "bytes": 41421
+    },
+    {
+      "path": "C:\\Users\\JeXTCy-Razer\\source\\bitwig-api-mcp\\release-candidates\\browser-budget-c46f6062-e257-4515-b702-1b3e7ed6a2ab\\docs\\KNOWN_BITWIG_API_LIMITATIONS.md",
+      "sha256": "8ed33c26cfad036d1705d98be9f16308e8156385c1fc965b36ae44f53c940b87",
+      "bytes": 41501
+    }
+  ],
+  "expectedInstalledBeforeSha256": "eb8d952b48670127775c9491506edc2e2b5ce32f60095a364badfd965b2c9328",
+  "extensionDestination": "C:/Users/JeXTCy-Razer/Documents/Bitwig Studio/Extensions/Bitwig-API-MCP.bwextension",
+  "endpoint": "http://127.0.0.1:8875/mcp",
+  "installationEvidence": "docs/CURRENT_RELEASE_INSTALLATION.json",
+  "httpEvidence": "docs/CURRENT_RELEASE_HTTP_START.json",
+  "loadedInBitwigAtPreparation": false,
+  "fullGoalComplete": false,
+  "oldPackage": "docs/SCENE_NAME_PACKAGE_MANIFEST.json",
+  "oldPackagePolicy": "Preserve old manifest and source files. A later intentional installation changes its expected target; the old installer must then fail its existing target hash guard.",
+  "javaTestClassNames": [
+    "SessionSnapshotTest",
+    "SendBankStateTest",
+    "ParameterResetTest",
+    "CueMarkersTest",
+    "TransactionGuardsTest",
+    "SmokeGuardsTest",
+    "NormalizedInvocationsTest",
+    "QueryResultsTest",
+    "PlayingNotesTest",
+    "MethodArgumentsTest",
+    "ParameterAutomationTest",
+    "ValueIncrementTest",
+    "SetValuePreflightTest",
+    "SceneNameScopeTest",
+    "LaterReadbackTest",
+    "GraphTest",
+    "NotesTest",
+    "CommandEvidenceTest",
+    "TransportAutomationTest",
+    "RuntimeCapabilitiesTest",
+    "DevicePresetsTest",
+    "BrowserControlsTest",
+    "LegacyModulationScopesTest",
+    "ScopedEventsTest",
+    "NoteGridScopesTest",
+    "NativeEventsTest",
+    "NoteTransformsTest"
+  ],
+  "syntaxModules": 105,
+  "previousBuildId": "4a126501d16a8ede88ce47acf97cedc48ebcc9c382f24acfdcf85d8249e57e7a",
+  "localBuildEvidence": "docs/BROWSER_BUDGET_FINAL_CANDIDATE_VERIFICATION.json",
+  "promotionBackup": "C:\\Users\\JeXTCy-Razer\\source\\bitwig-api-mcp\\docs\\browser-budget-install-backup-79be290cfaef",
+  "nativeVerificationEvidence": "docs/BROWSER_BUDGET_NATIVE_READBACK.json",
+  "cliLifecycleVerificationEvidence": "docs/BROWSER_BUDGET_FINAL_CANDIDATE_VERIFICATION.json",
+  "documentMetadataUpdatedAt": "2026-10-06T00:00:38.292Z",
+  "requiredDocumentBackup": "C:\\Users\\JeXTCy-Razer\\source\\bitwig-api-mcp\\docs\\browser-budget-final-document-backups\\9a777a5e-4c78-4f25-989e-c4d734e2f803"
+}

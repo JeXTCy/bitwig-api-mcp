@@ -1,0 +1,170 @@
+{
+  "schemaVersion": 1,
+  "status": "DEBUG_STATE_ISOLATED_SOURCE_PREVIEW_PREPARED",
+  "preparedAt": "2026-10-06T01:24:16.357Z",
+  "directory": "C:\\Users\\JeXTCy-Razer\\source\\bitwig-api-mcp\\drafts\\debug-state\\preview-e181eb7e-5daa-463c-b508-ec756b50b59b",
+  "previewBuildId": "8e42bcca59f269b68f39e951cfa7f1212e01c18825f66ffb902ed61d85af59f5",
+  "baseBuildId": "79be290cfaefe9030058b556e37bc6634861fba14bfe5766bb08290433aa2e9e",
+  "source": [
+    {
+      "path": "package-lock.json",
+      "sha256": "027d07175c4fa9f772ac46b9dacc1c10108a8ae5402bff75b39822d6b4907ded"
+    },
+    {
+      "path": "src/bridge.mjs",
+      "sha256": "0d8a350b5bc014881a6efc044ccc0467d9df3bde3ccfae3dda4e0328bef56a4b"
+    },
+    {
+      "path": "src/browser-control-schema.mjs",
+      "sha256": "cc7b695b0c0809c935744e00d48975f37a9ae16a5197b03a9f93ab7a81bcb3c7"
+    },
+    {
+      "path": "src/browser-search.mjs",
+      "sha256": "d5e1fc027355a0c916a89b3038d74510feccb0f4128b14939966446b6fa991b5"
+    },
+    {
+      "path": "src/core.mjs",
+      "sha256": "9175653f35bdd5fc4d99ed66ed3c3cbc70b3723978d151c05a3428889d1fd490"
+    },
+    {
+      "path": "src/cue-marker-schema.mjs",
+      "sha256": "54b442b12e6bfa23d7cd6c89fb415ee88e916a5cc7acd846a9c5351482b58287"
+    },
+    {
+      "path": "src/debug-state.mjs",
+      "sha256": "3557aec6d280891a705e4b3d95224e8670d15259ead576ed7086ae568974c578"
+    },
+    {
+      "path": "src/device-preset-schema.mjs",
+      "sha256": "8c2a8cadb0d41eea0f30907e2b9ba73f7ac0e5d8db5339f0d2916d65e572b0ec"
+    },
+    {
+      "path": "src/devices.mjs",
+      "sha256": "52dd93424fa8471fa69d8b259761d7a8b02fe7d43e6f3e8ccbef2fc4fa64308d"
+    },
+    {
+      "path": "src/error-contract-adapter.mjs",
+      "sha256": "6b3674bf9d61866b2ce70a256f8b7f3c22628cf5136f803197e932ade8b39091"
+    },
+    {
+      "path": "src/error-contract-errors.mjs",
+      "sha256": "a63861968b429e95d5b41adf7a8c8191a9be1ef3a3f0b0d0196ef3247db7ac23"
+    },
+    {
+      "path": "src/error-contract-logger.mjs",
+      "sha256": "dffaf2dc2e827309f37d3152dcdae28b892d61c56d7b30ee5e1ebc579fd2c29d"
+    },
+    {
+      "path": "src/error-contract-protocol.mjs",
+      "sha256": "20463d3747856975821601d99cdd58cc3b43418c3781f3ae7cc97d4fec4b386a"
+    },
+    {
+      "path": "src/error-contract-sessions.mjs",
+      "sha256": "9f6bda8daab95cfb06d3cc9fc9d2faea1863868f852734e47c5bc8740a139f1f"
+    },
+    {
+      "path": "src/launcher.mjs",
+      "sha256": "0c1a705e03f1e9389d4a1f2d6cb878f91ce8fb08bada5577d195160d0f7f3e0f"
+    },
+    {
+      "path": "src/move.mjs",
+      "sha256": "b762adcbe581c00c6e33599149f5914074a11009407993a4d70116652a3bf901"
+    },
+    {
+      "path": "src/natural.mjs",
+      "sha256": "247e621a44e6a77f4c262b0f51513b42536d177262ffa0de9aa242a94546069b"
+    },
+    {
+      "path": "src/note-grid-schema.mjs",
+      "sha256": "c700777cfce521be9c0360de589d0f8d99eeb5d30b9c5a2eac360faab40b9e84"
+    },
+    {
+      "path": "src/note-transforms-schema.mjs",
+      "sha256": "1c1ec6e2c41f9e4e1715aeda98ea31d395963081a4a38a3aa3d35b0fa1277b34"
+    },
+    {
+      "path": "src/paging.mjs",
+      "sha256": "eb59a5a365ce84871aa6fb89b0f9f1270fe14d25d533148318cabca442447e2a"
+    },
+    {
+      "path": "src/parameter-reset-schema.mjs",
+      "sha256": "03a65fb08b3dfcb62b33c11bf95e1237527cf14a14f9707395af51256c4d6532"
+    },
+    {
+      "path": "src/project-identity.mjs",
+      "sha256": "b9c1ef74dfbd493144f415cf313234f35a222ea8488c1a9954413b48685ff46e"
+    },
+    {
+      "path": "src/scene-playback.mjs",
+      "sha256": "190118aeae254e16e82890f4ae9a8c05a45d09e2ee722f3bea9bb84ded54166e"
+    },
+    {
+      "path": "src/scene-selection.mjs",
+      "sha256": "bea421a7b45133ebad8e0a52d810f9bb1214990e70b1d1c7f9b57073e2c1896a"
+    },
+    {
+      "path": "src/scene-stop.mjs",
+      "sha256": "90a330b61a6e206722e814b189c314995838a46cda8fc3694c63e53f9b20b890"
+    },
+    {
+      "path": "src/scene-structure.mjs",
+      "sha256": "9b28f99ef4b322cf042660fea9c784f154b42574ceb98ffd3f868e267b67e8fe"
+    },
+    {
+      "path": "src/scenes.mjs",
+      "sha256": "ce64c5939ca3fa9b47047b4179fc4bd9923c3b5be5768029c0c5be3185d15407"
+    },
+    {
+      "path": "src/selection.mjs",
+      "sha256": "7b9314843c7080e16e857a229ed962d0e51bddca1dacc80e8f29d31c61030681"
+    },
+    {
+      "path": "src/semantic-events/feed.mjs",
+      "sha256": "b693bda0ae4ed9a527cafcc964e167bce2250cfafd5f16511340c0ed867df8e4"
+    },
+    {
+      "path": "src/semantic-events/projector.mjs",
+      "sha256": "f979f8bd9b99381a89e21186f107e643bc436f7ea66a78a7c713295b6d1d6793"
+    },
+    {
+      "path": "src/semantic-events/sse.mjs",
+      "sha256": "bf20129e73708a49e3406c24ca1ff3fd81895dc5791f11b4cbde26003a42254c"
+    },
+    {
+      "path": "src/send-bank-schema.mjs",
+      "sha256": "a6e4b80ea73d125e139ab8055f6be649a2d077f8636fd0e2222ef0bfc375b6a1"
+    },
+    {
+      "path": "src/server.mjs",
+      "sha256": "22693937c87579cecb72243321c84a59993335273cacdc926054d1ba0032d5a4"
+    },
+    {
+      "path": "src/smoke.mjs",
+      "sha256": "c987dec0fbd5d1168996ea56428967c3e762eb4fbdcc0247d409012db24be8d9"
+    },
+    {
+      "path": "src/track-tree.mjs",
+      "sha256": "ff00de6bae656a27ebcc2d959d33d84857345e02eebbf1cfa6946fbf87911034"
+    },
+    {
+      "path": "src/tracks.mjs",
+      "sha256": "1c4927c924db57c9b5eb7d6099f7fe114a2e5c22bfa8fc9a45b6708358f71bc3"
+    },
+    {
+      "path": "src/transaction-journal.mjs",
+      "sha256": "0738337d8c83f018883862cfed563453a34e2bd7b8d9cd00d72cdb0562ff9d5c"
+    },
+    {
+      "path": "src/transport-automation-schema.mjs",
+      "sha256": "0ba8fdb6785c498f933906afbd34dceb9cc97cdce11df8cc352c1b9cc4280877"
+    },
+    {
+      "path": "src/traversal.mjs",
+      "sha256": "c38d74ea38b441024c384e0f8f77c758ff5374c21b266b199e20c6987b229ba0"
+    }
+  ],
+  "previewEntrypointGuard": "SOURCE_PREVIEW_REQUIRES_INJECTED_BRIDGE",
+  "productionSourceChanged": false,
+  "candidateInstalled": false,
+  "nativeVerified": false
+}
