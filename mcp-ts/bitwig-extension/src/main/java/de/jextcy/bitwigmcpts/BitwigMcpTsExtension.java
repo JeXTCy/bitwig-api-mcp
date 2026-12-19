@@ -313,8 +313,10 @@ public final class BitwigMcpTsExtension extends ControllerExtension {
             case "mute" -> t.mute().set(bool(p, "value"));
             case "solo" -> t.solo().set(bool(p, "value"));
             case "arm" -> t.arm().set(bool(p, "value"));
-            case "volume" -> t.volume().set(number(p, "value", 0, 1));
-            case "pan" -> t.pan().set(number(p, "value", 0, 1));
+            // setImmediately: SettableRangedValue.set(double) honours the user's controller take-over mode
+            // (Bitwig default "Abholen"/pick-up) and may silently not apply; setImmediately ignores it (API 4).
+            case "volume" -> t.volume().setImmediately(number(p, "value", 0, 1));
+            case "pan" -> t.pan().setImmediately(number(p, "value", 0, 1));
             case "name" -> {
                 if (!(p.get("value") instanceof String name) || name.isEmpty() || name.length() > 128)
                     throw new BridgeException("BITWIG_INVALID_ARGUMENT", "name must be 1..128 characters");

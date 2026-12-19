@@ -195,8 +195,11 @@ Run against the isolated project `MCP TEST TS Live 2026-12-19` (`scripts/mcp-htt
   `bitwig_track_delete`, `bitwig_scene_list`, `bitwig_scene_create`, `bitwig_track_clip_slots_list`,
   `bitwig_clip_create`, `bitwig_clip_delete`, `bitwig_clip_stop` (nothing was playing, so only trivially), and the
   write guard (`BITWIG_PERMISSION_DENIED` on a non-test project).
-* Failed live, reported as `BITWIG_READBACK_FAILED` (never as success): `bitwig_track_pan_set` (pan stayed at center
-  with both `pan().set` and `pan().value().set`; cause unknown), `bitwig_transport_play` and `bitwig_clip_launch`
+* `bitwig_track_pan_set`: first failed live (pan stayed at center). Cause: `SettableRangedValue.set(double)` honours the
+  controller take-over mode, which is "pick-up" in these Bitwig settings, so the value was never applied. Volume and pan
+  now use `setImmediately(double)` (API 4); re-verified live: pan 0.25 → -50.0 %, 0.75 → 50.0 %, back to 0.5,
+  volume 0.3 → -25.4 dB and back.
+* Failed live, reported as `BITWIG_READBACK_FAILED` (never as success): `bitwig_transport_play` and `bitwig_clip_launch`
   (the test project's audio engine was inactive and was not activated, because that would have stopped the engine of
   the project being worked on).
 * Not run live yet: `bitwig_transport_record`, `bitwig_transport_control`, `bitwig_scene_launch`,

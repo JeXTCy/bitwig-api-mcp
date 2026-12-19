@@ -25,8 +25,9 @@ const FIELD_METHODS: Record<TrackField, string[]> = {
   mute: ["Channel.mute()", "SettableBooleanValue.set(boolean)"],
   solo: ["Channel.solo()", "SettableBooleanValue.set(boolean)"],
   arm: ["Track.arm()", "SettableBooleanValue.set(boolean)"],
-  volume: ["Channel.volume()", "SettableRangedValue.set(double)", "RangedValue.get()", "RangedValue.displayedValue()"],
-  pan: ["Channel.pan()", "SettableRangedValue.set(double)", "RangedValue.get()", "RangedValue.displayedValue()"],
+  // setImmediately ignores the user's controller take-over mode; set(double) may silently not apply under pick-up.
+  volume: ["Channel.volume()", "SettableRangedValue.setImmediately(double)", "RangedValue.get()", "RangedValue.displayedValue()"],
+  pan: ["Channel.pan()", "SettableRangedValue.setImmediately(double)", "RangedValue.get()", "RangedValue.displayedValue()"],
   name: ["DeviceChain.name()", "SettableStringValue.set(String)"],
   color: ["Channel.color()", "SettableColorValue.set(float,float,float)", "ColorValue.red()/green()/blue()"],
 };
@@ -94,10 +95,6 @@ function fieldGetter(field: "volume" | "pan" | "color"): ToolDefinition {
   });
 }
 
-function withLimitation(tool: ToolDefinition, limitation: string, status: CapabilityInfo["status"]): ToolDefinition {
-  return { ...tool, capability: { ...tool.capability, status, limitations: [...tool.capability.limitations, limitation] } };
-}
-
 export const trackTools: ToolDefinition[] = [
   defineTool({
     name: "bitwig_track_list",
@@ -125,11 +122,7 @@ export const trackTools: ToolDefinition[] = [
   fieldGetter("volume"),
   fieldSetter("volume", unitInterval, "Set track volume"),
   fieldGetter("pan"),
-  withLimitation(
-    fieldSetter("pan", unitInterval, "Set track pan"),
-    "Live test 2026-12-19 (Bitwig 6.1): Channel.pan().set(double) and pan().value().set(double) left the observed pan unchanged, so this tool currently ends with BITWIG_READBACK_FAILED. Cause not yet found.",
-    "partial",
-  ),
+  fieldSetter("pan", unitInterval, "Set track pan"),
   fieldGetter("color"),
   defineTool({
     name: "bitwig_track_color_set",
