@@ -57,11 +57,11 @@ export const clipTools: ToolDefinition[] = [
   defineTool({
     name: "bitwig_clip_delete",
     title: "Delete launcher clip",
-    description: "Deletes the clip in one slot via ClipLauncherSlotBank.deleteClip(int). Requires confirm; verifies the slot is empty afterwards.",
+    description: "Deletes the clip in one slot via DeleteableObject.deleteObject() on the ClipLauncherSlot (ClipLauncherSlotBank.deleteClip(int) is deprecated). Requires confirm; verifies the slot is empty afterwards.",
     kind: "write",
     destructive: true,
     inputSchema: { ...target, confirm: confirmTrue },
-    capability: cap(["ClipLauncherSlotBank.deleteClip(int)", "ClipLauncherSlot.hasContent()"], { write: true, readback: true }),
+    capability: cap(["Bank.getItemAt(int)", "DeleteableObject.deleteObject() on ClipLauncherSlot", "ClipLauncherSlot.hasContent()"], { write: true, readback: true }),
     handler: (args, ctx) =>
       writeWithReadback(ctx, {
         mutation: { ...targetParams(args), deleted: true },

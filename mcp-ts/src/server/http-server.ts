@@ -66,15 +66,11 @@ async function readBody(req: http.IncomingMessage, limit: number): Promise<unkno
 export class BitwigHttpServer {
   private readonly sessions = new Map<string, Session>();
   private server: http.Server | null = null;
-  private readonly allowedHosts: string[];
 
   constructor(
     private readonly config: HttpServerConfig,
     private readonly deps: McpServerDeps & { adapter: BitwigAdapter; registry: ToolRegistry; logger: Logger },
-  ) {
-    this.allowedHosts = LOCAL_HOSTS.flatMap((h) => [h, `${h}:${config.port}`]);
-    if (!LOCAL_HOSTS.includes(config.host)) this.allowedHosts.push(config.host, `${config.host}:${config.port}`);
-  }
+  ) {}
 
   get address(): { host: string; port: number } {
     const addr = this.server?.address();
@@ -120,9 +116,13 @@ export class BitwigHttpServer {
     };
   }
 
+  /** Host header must name this local server (DNS-rebinding protection); the actual bound port is used. */
   private hostAllowed(req: http.IncomingMessage): boolean {
-    const host = req.headers.host;
-    return host !== undefined && this.allowedHosts.includes(host.toLowerCase());
+    const host = req.headers.host?.toLowerCase();
+    if (host === undefined) return false;
+    const port = this.address.port;
+    const names = LOCAL_HOSTS.includes(this.config.host) ? LOCAL_HOSTS : [...LOCAL_HOSTS, this.config.host.toLowerCase()];
+    return names.some((name) => host === name || host === `${name}:${port}`);
   }
 
   /** Browsers send Origin; only local origins may talk to the server (DNS-rebinding / CORS protection). */

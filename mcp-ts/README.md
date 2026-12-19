@@ -1,0 +1,180 @@
+# bitwig-mcp-ts – MCP server for Bitwig Studio (Streamable HTTP)
+
+A local MCP server (TypeScript, official MCP SDK 1.32.3) that controls and reads Bitwig Studio through a
+Java control-surface extension. It lives next to the older JavaScript server in this repository and does not
+share code or ports with it.
+
+```
+MCP client ──HTTP (Streamable HTTP, /mcp)──▶ Node server ──NDJSON over TCP 127.0.0.1:61170──▶ Bitwig extension (Java, API 25)
+                 127.0.0.1:61169                 tool registry, readback,                    Bitwig controller thread
+                                                  state machine                               (pump via scheduleTask)
+```
+
+* **MCP layer** – `src/server`: `POST/GET/DELETE /mcp` via the SDK's `StreamableHTTPServerTransport`, one session per
+  `Mcp-Session-Id`, SSE by default or plain JSON (`BITWIG_MCP_JSON_RESPONSE=true`). Local-only Host/Origin checks,
+  optional bearer token. Diagnostics: `GET /health`, `GET /status`, `GET /capabilities` (separate from MCP).
+* **Bridge** – `src/bridge`, `src/protocol`: versioned newline-delimited JSON (`protocolVersion`, `requestId`, `method`,
+  `params`, `result`, `error`, `event`, `eventId`, `timestamp`, `deadline`). It never carries MCP or HTTP framing.
+  Connection state machine `DISCONNECTED → CONNECTING → CONNECTED → BITWIG_READY ⇄ DEGRADED`, `STOPPING` on shutdown.
+  Bitwig counts as ready only after the extension's `bridge.hello` and a successful `host.ping` round trip.
+* **Tools** – `src/tools`: central `ToolRegistry` (no duplicates, zod input schemas exported as JSON Schema, capability
+  metadata). The capability matrix (`bitwig_capability_matrix`, `GET /capabilities`) is generated from the registry at runtime.
+* **Extension** – `bitwig-extension/`: `ControllerExtensionDefinition` + `ControllerExtension`, registered in
+  `META-INF/services/com.bitwig.extension.ExtensionDefinition`, `getRequiredAPIVersion() = 25`. Socket I/O runs on its own
+  threads; every Bitwig API call runs on the controller thread in a `ControllerHost.scheduleTask` pump.
+* **Adapters** – `BitwigAdapter` (interface), `LiveBitwigAdapter` (production, no fallback). `MockBitwigAdapter` exists only
+  in `tests/` and is never imported by `src/` (enforced by a test).
+
+## Safety model for writes
+
+* Every write first reads the project name and refuses with `BITWIG_PERMISSION_DENIED` unless it matches
+  `BITWIG_MCP_WRITE_PROJECT_PATTERN` (default `^MCP TEST`). Your own songs are not written to by default.
+* Project-changing and destructive tools require `confirm: true`; deletes also require the `channelId` from a prior read.
+* After the mutation the server polls an **independent** read method until the requested state appears.
+  Response: `{ ok, mutation, mutationResult, readback, readbackVerified: true }`. If the readback never matches, the call
+  fails with `BITWIG_READBACK_FAILED` and reports the mutation and the last readback – never as success.
+
+## Start
+
+```powershell
+cd mcp-ts
+npm install
+npm run build
+npm start
+```
+
+Configuration (environment variables, see `.env.example`):
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `BITWIG_MCP_HOST` | `127.0.0.1` | bind address (keep local) |
+| `BITWIG_MCP_PORT` | `61169` | HTTP port |
+| `BITWIG_MCP_LOG_LEVEL` | `info` | `error`/`warn`/`info`/`debug`, JSON lines on stderr |
+| `BITWIG_BRIDGE_HOST` / `BITWIG_BRIDGE_PORT` | `127.0.0.1` / `61170` | extension bridge |
+| `BITWIG_MCP_TIMEOUT_MS` | `5000` | per bridge call |
+| `BITWIG_MCP_READBACK_TIMEOUT_MS` | `2000` | readback polling window |
+| `BITWIG_MCP_JSON_RESPONSE` | `false` | `true` = answer POST /mcp with `application/json` instead of SSE |
+| `BITWIG_MCP_WRITE_PROJECT_PATTERN` | `^MCP TEST` | regex for projects that may be written |
+| `BITWIG_MCP_AUTH_TOKEN` | unset | enables `Authorization: Bearer …`; set it in your environment, never in a file in git |
+
+## MCP client configuration (Streamable HTTP)
+
+```json
+{
+  "mcpServers": {
+    "bitwig": { "type": "http", "url": "http://127.0.0.1:61169/mcp" }
+  }
+}
+```
+
+With a token, add `"headers": { "Authorization": "Bearer <your token>" }` in the client's own secret configuration.
+
+## Bitwig extension
+
+```powershell
+cd mcp-ts
+npm run build:extension      # uses JAVA_HOME or ~/.jdks, and C:\Program Files\Bitwig Studio\bin\bitwig.jar (override: BITWIG_API_JAR)
+```
+
+Result: `build/BitwigMcpTs.bwextension` (service metadata and classes are checked by the script).
+
+Install:
+1. Copy `build/BitwigMcpTs.bwextension` to `%USERPROFILE%\Documents\Bitwig Studio\Extensions\`.
+2. In Bitwig: *Settings → Controllers → Add controller*, vendor **JeXTCy**, model **MCP Bridge TS**.
+3. The controller console should print `MCP TS bridge listening on 127.0.0.1:61170`.
+4. Open (or create) a project whose name starts with `MCP TEST` for write tests.
+5. Check: `GET http://127.0.0.1:61169/status` → `bridge.state = BITWIG_READY`, `bitwig.apiVersion`, `bitwig.hostVersion`.
+
+## Tests
+
+```powershell
+cd mcp-ts
+npm test                                   # build + unit, bridge and HTTP integration tests (mock + offline live adapter)
+npm run build:extension                    # compiles the extension against bitwig.jar
+npm start                                  # in a second terminal:
+node scripts/mcp-http-check.mjs            # checks the running server through its real /mcp endpoint
+node scripts/mcp-http-check.mjs --write    # plus a reversible live write (metronome toggle + restore) when Bitwig is connected
+```
+
+The test suite covers HTTP reachability, initialize, notifications/initialized, tools/list, bitwig_status,
+bitwig_capabilities, a read, a validated write with independent readback, failed readback, behaviour without Bitwig,
+timeout, invalid arguments, invalid session, SSE responses, direct JSON responses, Host/Origin checks and bearer auth.
+Mock-based tests prove the server logic, not a live Bitwig connection.
+
+## Tools (43)
+
+| Tool | Area | Kind | Readback |
+|---|---|---|---|
+| `bitwig_status` | host | meta | – |
+| `bitwig_capabilities` | host | meta | – |
+| `bitwig_capability_matrix` | host | meta | – |
+| `bitwig_extension_status` | host | read | – |
+| `bitwig_project_get` | project | read | – |
+| `bitwig_readback_verify` | readback | read | – |
+| `bitwig_transport_get` | transport | read | – |
+| `bitwig_tempo_get` | transport | read | – |
+| `bitwig_tempo_set` | transport | write | yes |
+| `bitwig_transport_position_get` | transport | read | – |
+| `bitwig_transport_position_set` | transport | write | yes |
+| `bitwig_transport_play` | transport | write | yes |
+| `bitwig_transport_stop` | transport | write | yes |
+| `bitwig_transport_record` | transport | write, destructive | yes |
+| `bitwig_transport_control` | transport | write | yes |
+| `bitwig_transport_loop_get` | transport | read | – |
+| `bitwig_transport_loop_set` | transport | write | yes |
+| `bitwig_metronome_get` | transport | read | – |
+| `bitwig_metronome_set` | transport | write | yes |
+| `bitwig_track_list` | tracks | read | – |
+| `bitwig_track_get` | tracks | read | – |
+| `bitwig_track_mute` | tracks | write | yes |
+| `bitwig_track_solo` | tracks | write | yes |
+| `bitwig_track_arm` | tracks | write | yes |
+| `bitwig_track_volume_get` | tracks | read | – |
+| `bitwig_track_volume_set` | tracks | write | yes |
+| `bitwig_track_pan_get` | tracks | read | – |
+| `bitwig_track_pan_set` | tracks | write | yes |
+| `bitwig_track_color_get` | tracks | read | – |
+| `bitwig_track_color_set` | tracks | write | yes |
+| `bitwig_track_name_set` | tracks | write | yes |
+| `bitwig_track_update` | tracks | write | yes |
+| `bitwig_track_create` | tracks | write | yes |
+| `bitwig_track_delete` | tracks | write, destructive | yes |
+| `bitwig_scene_list` | scenes | read | – |
+| `bitwig_scene_create` | scenes | write | yes |
+| `bitwig_scene_launch` | scenes | write | yes |
+| `bitwig_scene_duplicate` | scenes | write | yes |
+| `bitwig_track_clip_slots_list` | clip-launcher | read | – |
+| `bitwig_clip_create` | clip-launcher | write | yes |
+| `bitwig_clip_delete` | clip-launcher | write, destructive | yes |
+| `bitwig_clip_launch` | clip-launcher | write | yes |
+| `bitwig_clip_stop` | clip-launcher | write | yes |
+
+## Not implemented (from the target catalog)
+
+These names are **not** registered. The same list, with reasons, is returned by `bitwig_capability_matrix`.
+
+| Catalog entry | Status | Reason |
+|---|---|---|
+| `bitwig_project_save` | unsupported | The control-surface API has no documented save method. Application.getAction(String) exists, but no action id for saving is documented, so it would be a guess. |
+| `bitwig_track_monitor` | unknown | Track.monitorMode() is a SettableEnumValue whose valid value strings are not documented locally; not implemented until they are read from EnumDefinition at runtime. |
+| `bitwig_clip_get / bitwig_clip_update` | partial | Needs a cursor clip (Track.createLauncherCursorClip) bound per slot. Planned for stage 2. |
+| `bitwig_clip_notes_read / write / delete, bitwig_note_*` | partial | Clip.setStep/clearStep/addNoteStepObserver work on a step grid of a cursor clip; implemented in stage 2 with per-region readback. |
+| `bitwig_device_*` | partial | CursorDevice, DeviceBank, CursorRemoteControlsPage and Parameter exist; planned for stage 2. |
+| `bitwig_send_* / bitwig_return_track_* / bitwig_master_* / bitwig_mixer_*` | partial | SendBank, createEffectTrackBank and createMasterTrack exist; planned for stage 2. |
+| `bitwig_crossfade_get / set` | partial | Transport.crossfade() exists; planned for stage 2. |
+| `bitwig_arrangement_get / write` | unsupported | The API exposes no arranger clip list or arranger clip creation/move; only cursor-clip editing of an existing arranger clip. Not implementable as specified. |
+| `bitwig_arrangement_marker_*` | partial | Implementable: CueMarkerBank, CueMarker.name() (SettableStringValue), CueMarker.position() (SettableBeatTimeValue), DeleteableObject.deleteObject() and Transport.addCueMarkerAtPlaybackPosition() exist. Not yet built; planned for stage 2 with separate name/position readback. |
+| `bitwig_cursor_track_* / bitwig_cursor_device_* / bitwig_selection_*` | partial | CursorTrack/CursorDevice exist; planned for stage 2. |
+| `bitwig_browser_*` | partial | PopupBrowser exists; loading results needs careful verification. Planned for a later stage. |
+| `bitwig_midi_input_list / output_list / send` | unsupported | A controller extension only sees the MIDI ports it declares (this extension declares none); the API does not enumerate system MIDI ports. |
+| `bitwig_osc_status` | unknown | Host.getOscModule() exists, but OSC is outside this server's scope; not implemented. |
+| `bitwig_event_subscribe / unsubscribe` | partial | The bridge buffers extension events (transport, tracks, connection); exposing them as MCP notifications is planned for stage 2. Current events are visible in GET /status. |
+
+## Known limitations
+
+* Tracks: 64-track main bank window from the first track; scenes / clip slots: 32-scene window.
+* Track creation and scene creation/duplication return no handle in the API; verification is a count increase.
+* Scene launch with no clips on that row cannot be verified and is reported as `BITWIG_READBACK_FAILED`.
+* Transport position readback is only accepted while stopped (the position moves during playback).
+* Events from the extension are buffered (`GET /status` → `recentEvents`); MCP subscriptions are not implemented yet.
+* Live behaviour is only verified once the extension is installed and `bitwig_status` reports `BITWIG_READY`.

@@ -18,11 +18,14 @@ export interface McpServerDeps {
   version: string;
 }
 
-/** Shared output shape: every tool returns { ok, ... } on success and { ok:false, error } on failure. */
-const outputSchema = {
+/**
+ * Shared output shape: every tool returns { ok, ... } on success and { ok:false, error } on failure.
+ * Loose object: tool-specific fields are documented in each tool description and allowed here.
+ */
+const outputSchema = z.looseObject({
   ok: z.boolean().describe("true when the call (and, for writes, the independent readback) succeeded"),
   error: z.object({ code: z.string(), message: z.string(), details: z.record(z.string(), z.unknown()).optional() }).optional(),
-};
+});
 
 function result(payload: Record<string, unknown>, isError: boolean): CallToolResult {
   return { content: [{ type: "text", text: JSON.stringify(payload) }], structuredContent: payload, isError };
