@@ -101,7 +101,7 @@ bitwig_capabilities, a read, a validated write with independent readback, failed
 timeout, invalid arguments, invalid session, SSE responses, direct JSON responses, Host/Origin checks and bearer auth.
 Mock-based tests prove the server logic, not a live Bitwig connection.
 
-## Tools (43)
+## Tools (72)
 
 | Tool | Area | Kind | Readback |
 |---|---|---|---|
@@ -148,6 +148,35 @@ Mock-based tests prove the server logic, not a live Bitwig connection.
 | `bitwig_clip_delete` | clip-launcher | write, destructive | yes |
 | `bitwig_clip_launch` | clip-launcher | write | yes |
 | `bitwig_clip_stop` | clip-launcher | write | yes |
+| `bitwig_send_list` | mixer | read | – |
+| `bitwig_send_get` | mixer | read | – |
+| `bitwig_send_set` | mixer | write | yes |
+| `bitwig_return_track_list` | mixer | read | – |
+| `bitwig_return_track_get` | mixer | read | – |
+| `bitwig_master_get` | mixer | read | – |
+| `bitwig_master_set` | mixer | write | yes |
+| `bitwig_crossfade_get` | mixer | read | – |
+| `bitwig_crossfade_set` | mixer | write | yes |
+| `bitwig_mixer_get` | mixer | read | – |
+| `bitwig_arrangement_marker_list` | markers | read | – |
+| `bitwig_arrangement_marker_create` | markers | write | yes |
+| `bitwig_arrangement_marker_update` | markers | write | yes |
+| `bitwig_arrangement_marker_delete` | markers | write, destructive | yes |
+| `bitwig_device_list` | devices | read | – |
+| `bitwig_track_devices_list` | devices | read | – |
+| `bitwig_device_get` | devices | read | – |
+| `bitwig_device_enable` | devices | write | yes |
+| `bitwig_device_insert_preset` | devices | write | yes |
+| `bitwig_device_delete` | devices | write, destructive | yes |
+| `bitwig_cursor_track_get` | selection | read | – |
+| `bitwig_cursor_track_select` | selection | write | yes |
+| `bitwig_cursor_device_get` | selection | read | – |
+| `bitwig_cursor_device_select` | selection | write | yes |
+| `bitwig_selection_get` | selection | read | – |
+| `bitwig_device_parameter_list` | devices | read | – |
+| `bitwig_device_parameter_get` | devices | read | – |
+| `bitwig_device_parameter_set` | devices | write | yes |
+| `bitwig_device_parameter_reset` | devices | write | yes |
 
 ## Not implemented (from the target catalog)
 
@@ -159,12 +188,11 @@ These names are **not** registered. The same list, with reasons, is returned by 
 | `bitwig_track_monitor` | unknown | Track.monitorMode() is a SettableEnumValue whose valid value strings are not documented locally; not implemented until they are read from EnumDefinition at runtime. |
 | `bitwig_clip_get / bitwig_clip_update` | partial | Needs a cursor clip (Track.createLauncherCursorClip) bound per slot. Planned for stage 2. |
 | `bitwig_clip_notes_read / write / delete, bitwig_note_*` | partial | Clip.setStep/clearStep/addNoteStepObserver work on a step grid of a cursor clip; implemented in stage 2 with per-region readback. |
-| `bitwig_device_*` | partial | CursorDevice, DeviceBank, CursorRemoteControlsPage and Parameter exist; planned for stage 2. |
-| `bitwig_send_* / bitwig_return_track_* / bitwig_master_* / bitwig_mixer_*` | partial | SendBank, createEffectTrackBank and createMasterTrack exist; planned for stage 2. |
-| `bitwig_crossfade_get / set` | partial | Transport.crossfade() exists; planned for stage 2. |
+| `bitwig_device_macro_list / get / set` | unsupported | Device.getMacro(int) is deprecated in API 25; device macros are reached through remote controls (bitwig_device_parameter_*). |
+| `bitwig_selection_set` | unsupported | Not a separate tool: selection changes go through bitwig_cursor_track_select and bitwig_cursor_device_select, each with readback. |
+| `bitwig_mixer_set` | unsupported | Not a separate tool: every mixer value has a dedicated write tool with its own readback (track volume/pan/mute/solo/arm, send, master, crossfade), so a combined setter would only duplicate them. |
+| `routing (track input/output)` | unknown | Track.sourceSelector() and related routing APIs were not verified for safe readback; not implemented. |
 | `bitwig_arrangement_get / write` | unsupported | The API exposes no arranger clip list or arranger clip creation/move; only cursor-clip editing of an existing arranger clip. Not implementable as specified. |
-| `bitwig_arrangement_marker_*` | partial | Implementable: CueMarkerBank, CueMarker.name() (SettableStringValue), CueMarker.position() (SettableBeatTimeValue), DeleteableObject.deleteObject() and Transport.addCueMarkerAtPlaybackPosition() exist. Not yet built; planned for stage 2 with separate name/position readback. |
-| `bitwig_cursor_track_* / bitwig_cursor_device_* / bitwig_selection_*` | partial | CursorTrack/CursorDevice exist; planned for stage 2. |
 | `bitwig_browser_*` | partial | PopupBrowser exists; loading results needs careful verification. Planned for a later stage. |
 | `bitwig_midi_input_list / output_list / send` | unsupported | A controller extension only sees the MIDI ports it declares (this extension declares none); the API does not enumerate system MIDI ports. |
 | `bitwig_osc_status` | unknown | Host.getOscModule() exists, but OSC is outside this server's scope; not implemented. |
@@ -181,6 +209,12 @@ These names are **not** registered. The same list, with reasons, is returned by 
   reporting the first project until the tabs changed; check `bitwig_project_get` before writing. Writes are refused
   unless that project name matches `BITWIG_MCP_WRITE_PROJECT_PATTERN`.
 * The bridge binds the first free port of 61170–61179; `bitwig_extension_status` returns `bridgePort` and `projectName`.
+* Devices: top-level device chain only, 8 devices per track; remote controls: 8 per page of the selected device.
+  Moving the device cursor changes Bitwig's visible selection, so it counts as a write (allowlist applies). In the live
+  test, selecting a track also armed it (Bitwig's "arm follows selection" behaviour), and inserting a preset into a
+  track with a default name renamed the track after the preset; both were restored by hand afterwards.
+* `bitwig_device_parameter_reset` cannot prove that the value is the default (the API exposes no default value).
+* Device insertion takes `.bwpreset` files only; Bitwig device UUIDs for `insertBitwigDevice` are not documented.
 
 ## Live verification status (2026-12-19, Bitwig Studio 6.1, API 25)
 
@@ -209,3 +243,13 @@ Run against the isolated project `MCP TEST TS Live 2026-12-19` (`scripts/mcp-htt
 ### Stage 2a (mixer, cue markers) – live 2026-12-20
 
 Verified live with readback in the same test project: `bitwig_send_list`, `bitwig_send_set` (0.3 → -31.4 dB and back; Bitwig also switched the send from disabled to enabled), `bitwig_return_track_list`, `bitwig_master_get`, `bitwig_master_set` (volume 0.6 → -7.3 dB and back), `bitwig_crossfade_get`, `bitwig_crossfade_set` (0.2 → -60.0 % and back), `bitwig_mixer_get`, `bitwig_arrangement_marker_list`, `bitwig_arrangement_marker_create` (at beat 12 with name), `bitwig_arrangement_marker_update` (rename + move to beat 20, verified separately), `bitwig_arrangement_marker_delete`. Not run live: `bitwig_send_get`, `bitwig_return_track_get` (both reuse the verified list reads).
+
+### Stage 2b (devices, selection, remote controls) – live 2026-12-20
+
+Verified live with readback in the same test project: `bitwig_device_list`, `bitwig_device_insert_preset`
+(a `.bwpreset` from the user library, device count 0 → 1), `bitwig_device_enable` (bypass and back),
+`bitwig_cursor_device_select`, `bitwig_device_parameter_list`, `bitwig_device_parameter_get`,
+`bitwig_device_parameter_set` (Tone Hi 0 → 0.6 → 0), `bitwig_device_parameter_reset` (value unchanged, reported as
+`changed: false`), `bitwig_device_delete` (count 1 → 0), `bitwig_cursor_track_select`, `bitwig_selection_get`.
+Not run live: `bitwig_device_get`, `bitwig_track_devices_list` (both reuse the verified list read),
+`bitwig_cursor_track_get`, `bitwig_cursor_device_get` (parts of the verified `cursor.get` read).

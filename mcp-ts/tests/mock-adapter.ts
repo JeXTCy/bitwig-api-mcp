@@ -37,6 +37,11 @@ export class MockBitwigAdapter implements BitwigAdapter {
   master = { mute: false, volume: 0.7, pan: 0.5 };
   crossfade = 0.5;
   markers: { name: string; positionBeats: number }[] = [{ name: "Intro", positionBeats: 0 }];
+  devices: { name: string; enabled: boolean; params: { name: string; value: number; defaultValue: number }[] }[][] = [
+    [{ name: "Polysynth", enabled: true, params: [{ name: "Cutoff", value: 0.5, defaultValue: 0.5 }, { name: "Reso", value: 0.2, defaultValue: 0 }] }, { name: "EQ+", enabled: true, params: [] }],
+    [],
+  ];
+  cursor = { track: 0, device: -1, page: 0 };
 
   constructor(private readonly options: MockOptions = {}) {}
 
@@ -126,6 +131,60 @@ export class MockBitwigAdapter implements BitwigAdapter {
       case "transport.setMetronome": if (write) this.transport.metronomeEnabled = params.enabled as boolean; return { dispatched: true };
       case "transport.play": if (write) this.transport.isPlaying = true; return { dispatched: true };
       case "transport.stop": if (write) this.transport.isPlaying = false; return { dispatched: true };
+      case "device.list": {
+        const ti = params.trackIndex as number;
+        if (!this.tracks[ti]) throw new BitwigError("BITWIG_INVALID_ID", "no track");
+        const list = this.devices[ti] ?? [];
+        return { trackIndex: ti, channelId: this.tracks[ti]!.channelId, count: list.length, window: 8, devices: list.map((d, i) => ({ deviceIndex: i, exists: true, name: d.name, position: i, enabled: d.enabled, isPlugin: false, deviceType: "instrument", presetName: "" })) };
+      }
+      case "device.setEnabled":
+      case "cursor.selectDevice": {
+        const d = this.devices[params.trackIndex as number]?.[params.deviceIndex as number];
+        if (!d) throw new BitwigError("BITWIG_INVALID_ID", "no device");
+        if (typeof params.expectedName === "string" && params.expectedName !== d.name) throw new BitwigError("BITWIG_INVALID_ID", "name differs");
+        if (write) {
+          if (method === "device.setEnabled") d.enabled = params.enabled as boolean;
+          else if (this.cursor.track === params.trackIndex) this.cursor.device = params.deviceIndex as number;
+        }
+        return { dispatched: true };
+      }
+      case "device.insertFile": {
+        const list = this.devices[params.trackIndex as number];
+        if (!list) throw new BitwigError("BITWIG_INVALID_ID", "no track");
+        if (write) list.push({ name: "Preset Device", enabled: true, params: [] });
+        return { dispatched: true };
+      }
+      case "device.delete": {
+        const list = this.devices[params.trackIndex as number];
+        const d = list?.[params.deviceIndex as number];
+        if (!list || !d || d.name !== params.expectedName) throw new BitwigError("BITWIG_INVALID_ID", "no such device");
+        if (write) list.splice(params.deviceIndex as number, 1);
+        return { dispatched: true };
+      }
+      case "cursor.selectTrack":
+        if (!this.tracks[params.trackIndex as number]) throw new BitwigError("BITWIG_INVALID_ID", "no track");
+        if (write) this.cursor = { track: params.trackIndex as number, device: -1, page: 0 };
+        return { dispatched: true };
+      case "cursor.get": {
+        const t = this.tracks[this.cursor.track]!;
+        const d = this.devices[this.cursor.track]?.[this.cursor.device];
+        return {
+          track: { exists: true, name: t.name, channelId: t.channelId, position: this.cursor.track },
+          device: d ? { deviceIndex: this.cursor.device, exists: true, name: d.name, enabled: d.enabled } : { exists: false, name: "" },
+          remoteControls: { pageCount: d ? 1 : 0, selectedPageIndex: this.cursor.page, pageName: "Main", pageNames: d ? ["Main"] : [], parameters: (d?.params ?? []).map((q, i) => ({ paramIndex: i, name: q.name, value: q.value, display: String(q.value) })) },
+        };
+      }
+      case "remote.selectPage": if (write) this.cursor.page = params.pageIndex as number; return { dispatched: true };
+      case "remote.set":
+      case "remote.reset": {
+        const d = this.devices[this.cursor.track]?.[this.cursor.device];
+        if (!d) throw new BitwigError("BITWIG_INVALID_ID", "no device selected");
+        if (typeof params.expectedDeviceName === "string" && params.expectedDeviceName !== d.name) throw new BitwigError("BITWIG_INVALID_ID", "other device");
+        const q = d.params[params.paramIndex as number];
+        if (!q) throw new BitwigError("BITWIG_INVALID_ID", "no remote control");
+        if (write) q.value = method === "remote.set" ? (params.value as number) : q.defaultValue;
+        return { dispatched: true };
+      }
       case "track.list":
         return { count: this.tracks.length, window: 64, tracks: this.tracks.map((t, i) => ({ trackIndex: i, trackId: `track-${i}`, exists: true, ...t })) };
       case "track.get": {

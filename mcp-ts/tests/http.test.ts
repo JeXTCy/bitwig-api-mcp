@@ -3,6 +3,9 @@
  * Bitwig is replaced by MockBitwigAdapter or by a LiveBitwigAdapter pointed at a closed port.
  */
 import assert from "node:assert/strict";
+import { unlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
@@ -269,4 +272,66 @@ test("stage 2a: cue markers create (with name), update and delete with separate 
   const deleted = await call(client, "bitwig_arrangement_marker_delete", { markerIndex: target.markerIndex, expectedName: "Drop 2", confirm: true });
   assert.equal(deleted.isError, false, JSON.stringify(deleted.body));
   assert.equal((deleted.body.readback as Record<string, unknown>).stillPresent, false);
+});
+
+test("stage 2b: devices, cursor selection and remote controls with readback", async () => {
+  const fresh = await start(new MockBitwigAdapter());
+  const client = await connect(fresh.url);
+  const list = await call(client, "bitwig_device_list", { trackIndex: 0 });
+  assert.equal((list.body.devices as unknown[]).length, 2);
+  const bypass = await call(client, "bitwig_device_enable", { trackIndex: 0, deviceIndex: 1, expectedName: "EQ+", enabled: false });
+  assert.equal(bypass.isError, false, JSON.stringify(bypass.body));
+  assert.equal((bypass.body.readback as Record<string, unknown>).enabled, false);
+  const wrongName = await call(client, "bitwig_device_enable", { trackIndex: 0, deviceIndex: 1, expectedName: "Other", enabled: true });
+  assert.equal(wrongName.body.error?.code, "BITWIG_INVALID_ID");
+  const noDevice = await call(client, "bitwig_device_parameter_get", { paramIndex: 0 });
+  assert.equal(noDevice.body.error?.code, "BITWIG_INVALID_ID");
+  const half = await call(client, "bitwig_device_parameter_get", { trackIndex: 0, paramIndex: 0 });
+  assert.equal(half.body.error?.code, "BITWIG_INVALID_ARGUMENT");
+  const select = await call(client, "bitwig_cursor_device_select", { trackIndex: 0, deviceIndex: 0, channelId: "ch-a" });
+  assert.equal(select.isError, false, JSON.stringify(select.body));
+  const params = await call(client, "bitwig_device_parameter_list", {});
+  assert.equal(params.body.deviceName, "Polysynth");
+  const set = await call(client, "bitwig_device_parameter_set", { paramIndex: 0, value: 0.8 });
+  assert.equal(set.isError, false, JSON.stringify(set.body));
+  assert.equal(((set.body.readback as Record<string, unknown>).parameter as Record<string, unknown>).value, 0.8);
+  const reset = await call(client, "bitwig_device_parameter_reset", { trackIndex: 0, deviceIndex: 0, paramIndex: 1, confirm: true });
+  assert.equal(reset.isError, false, JSON.stringify(reset.body));
+  assert.equal(reset.body.changed, true);
+  const selTrack = await call(client, "bitwig_cursor_track_select", { trackIndex: 1 });
+  assert.equal((selTrack.body.readback as Record<string, unknown>).channelId, "ch-b");
+  const selection = await call(client, "bitwig_selection_get");
+  assert.equal(((selection.body.selection as Record<string, unknown>).device as Record<string, unknown>).exists, false);
+});
+
+test("stage 2b: selection changes are refused outside the allowed project", async () => {
+  const fresh = await start(new MockBitwigAdapter({ projectName: "New 1" }));
+  const client = await connect(fresh.url);
+  const read = await call(client, "bitwig_device_list", { trackIndex: 0 });
+  assert.equal(read.isError, false);
+  const sel = await call(client, "bitwig_cursor_track_select", { trackIndex: 1 });
+  assert.equal(sel.body.error?.code, "BITWIG_PERMISSION_DENIED");
+});
+
+test("stage 2b: insert a preset file and delete the device again, each verified by device count", async () => {
+  const fresh = await start(new MockBitwigAdapter());
+  const client = await connect(fresh.url);
+  const relative = await call(client, "bitwig_device_insert_preset", { trackIndex: 1, presetPath: "x.bwpreset" });
+  assert.equal(relative.body.error?.code, "BITWIG_INVALID_ARGUMENT");
+  const missing = await call(client, "bitwig_device_insert_preset", { trackIndex: 1, presetPath: join(tmpdir(), "does-not-exist-mcp-ts.bwpreset") });
+  assert.equal(missing.body.error?.code, "BITWIG_INVALID_ARGUMENT");
+  const file = join(tmpdir(), `mcp-ts-test-${process.pid}.bwpreset`);
+  writeFileSync(file, "test");
+  try {
+    const inserted = await call(client, "bitwig_device_insert_preset", { trackIndex: 1, presetPath: file });
+    assert.equal(inserted.isError, false, JSON.stringify(inserted.body));
+    assert.equal((inserted.body.newDevice as Record<string, unknown>).name, "Preset Device");
+  } finally {
+    unlinkSync(file);
+  }
+  const noConfirm = await call(client, "bitwig_device_delete", { trackIndex: 1, deviceIndex: 0, expectedName: "Preset Device" });
+  assert.equal(noConfirm.isError, true);
+  const deleted = await call(client, "bitwig_device_delete", { trackIndex: 1, deviceIndex: 0, expectedName: "Preset Device", confirm: true });
+  assert.equal(deleted.isError, false, JSON.stringify(deleted.body));
+  assert.equal((deleted.body.readback as Record<string, unknown>).count, 0);
 });

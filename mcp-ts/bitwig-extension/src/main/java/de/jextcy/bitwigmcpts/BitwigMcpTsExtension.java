@@ -8,6 +8,12 @@ import com.bitwig.extension.controller.api.Application;
 import com.bitwig.extension.controller.api.Arranger;
 import com.bitwig.extension.controller.api.ClipLauncherSlot;
 import com.bitwig.extension.controller.api.CueMarker;
+import com.bitwig.extension.controller.api.CursorRemoteControlsPage;
+import com.bitwig.extension.controller.api.CursorTrack;
+import com.bitwig.extension.controller.api.Device;
+import com.bitwig.extension.controller.api.DeviceBank;
+import com.bitwig.extension.controller.api.PinnableCursorDevice;
+import com.bitwig.extension.controller.api.RemoteControl;
 import com.bitwig.extension.controller.api.CueMarkerBank;
 import com.bitwig.extension.controller.api.MasterTrack;
 import com.bitwig.extension.controller.api.Send;
@@ -39,6 +45,8 @@ public final class BitwigMcpTsExtension extends ControllerExtension {
     static final int SENDS = 8;
     static final int RETURNS = 8;
     static final int MARKERS = 64;
+    static final int DEVICES = 8;
+    static final int REMOTE_CONTROLS = 8;
     static final int SCENES = 32;
     private static final long PUMP_MS = 10;
 
@@ -53,6 +61,10 @@ public final class BitwigMcpTsExtension extends ControllerExtension {
     private MasterTrack master;
     private Arranger arranger;
     private CueMarkerBank cueBank;
+    private final DeviceBank[] deviceBanks = new DeviceBank[TRACKS];
+    private CursorTrack cursorTrack;
+    private PinnableCursorDevice cursorDevice;
+    private CursorRemoteControlsPage remotes;
     private volatile boolean helloPending;
     private boolean running;
 
@@ -72,6 +84,9 @@ public final class BitwigMcpTsExtension extends ControllerExtension {
         master = host.createMasterTrack(0);
         arranger = host.createArranger();
         cueBank = arranger.createCueMarkerBank(MARKERS);
+        cursorTrack = host.createCursorTrack("mcp-ts-cursor-track", "MCP TS cursor track", 0, 0, true);
+        cursorDevice = cursorTrack.createCursorDevice();
+        remotes = cursorDevice.createCursorRemoteControlsPage(REMOTE_CONTROLS);
         markInterested();
         bridge = new BridgeServer(BRIDGE_PORT, host::println, () -> helloPending = true);
         try {
@@ -109,6 +124,22 @@ public final class BitwigMcpTsExtension extends ControllerExtension {
         transport.crossfade().markInterested();
         transport.crossfade().displayedValue().markInterested();
         effectBank.itemCount().markInterested();
+        cursorTrack.exists().markInterested();
+        cursorTrack.name().markInterested();
+        cursorTrack.channelId().markInterested();
+        cursorTrack.position().markInterested();
+        markDevice(cursorDevice);
+        remotes.pageCount().markInterested();
+        remotes.selectedPageIndex().markInterested();
+        remotes.pageNames().markInterested();
+        remotes.getName().markInterested();
+        for (int k = 0; k < REMOTE_CONTROLS; k++) {
+            RemoteControl control = remotes.getParameter(k);
+            control.exists().markInterested();
+            control.name().markInterested();
+            control.value().markInterested();
+            control.displayedValue().markInterested();
+        }
         cueBank.itemCount().markInterested();
         markChannel(master);
         for (int r = 0; r < RETURNS; r++) markChannel((Track) effectBank.getItemAt(r));
@@ -149,6 +180,10 @@ public final class BitwigMcpTsExtension extends ControllerExtension {
             track.canHoldAudioData().markInterested();
             track.name().addValueObserver((StringValueChangedCallback) v -> event("track.name", map("trackIndex", index, "name", v)));
             track.mute().addValueObserver((BooleanValueChangedCallback) v -> event("track.mute", map("trackIndex", index, "mute", v)));
+            DeviceBank devices = track.createDeviceBank(DEVICES);
+            deviceBanks[i] = devices;
+            devices.itemCount().markInterested();
+            for (int d = 0; d < DEVICES; d++) markDevice((Device) devices.getItemAt(d));
             SendBank sends = track.sendBank();
             for (int k = 0; k < SENDS; k++) {
                 Send send = (Send) sends.getItemAt(k);
@@ -295,6 +330,30 @@ public final class BitwigMcpTsExtension extends ControllerExtension {
             }
             case "marker.move" -> { existingMarker(p).position().set(number(p, "beats", 0, 1_000_000)); yield dispatched(); }
             case "marker.delete" -> { existingMarker(p).deleteObject(); yield dispatched(); }
+            case "device.list" -> deviceList(integer(p, "trackIndex", 0, TRACKS - 1));
+            case "device.setEnabled" -> { existingDevice(p).isEnabled().set(bool(p, "enabled")); yield dispatched(); }
+            case "device.insertFile" -> {
+                Track t = existingTrack(p);
+                if (!(p.get("path") instanceof String path) || path.isBlank()) throw new BridgeException("BITWIG_INVALID_ARGUMENT", "path is required");
+                t.endOfDeviceChainInsertionPoint().insertFile(path);
+                yield dispatched();
+            }
+            case "device.delete" -> {
+                if (!(p.get("expectedName") instanceof String)) throw new BridgeException("BITWIG_INVALID_ARGUMENT", "expectedName is required");
+                existingDevice(p).deleteObject();
+                yield dispatched();
+            }
+            case "cursor.get" -> cursorState();
+            case "cursor.selectTrack" -> { cursorTrack.selectChannel(existingTrack(p)); yield dispatched(); }
+            case "cursor.selectDevice" -> { cursorDevice.selectDevice(existingDevice(p)); yield dispatched(); }
+            case "remote.selectPage" -> {
+                int page = integer(p, "pageIndex", 0, 1023);
+                if (page >= remotes.pageCount().get()) throw new BridgeException("BITWIG_INVALID_ID", "No remote-control page " + page);
+                remotes.selectedPageIndex().set(page);
+                yield dispatched();
+            }
+            case "remote.set" -> { existingRemote(p).setImmediately(number(p, "value", 0, 1)); yield dispatched(); }
+            case "remote.reset" -> { existingRemote(p).reset(); yield dispatched(); }
             case "clipslot.list" -> slotList(existingTrack(p), integer(p, "trackIndex", 0, TRACKS - 1));
             case "clip.create" -> clipCreate(p);
             case "clip.delete" -> clipAction(p, "delete");
@@ -468,6 +527,69 @@ public final class BitwigMcpTsExtension extends ControllerExtension {
         if (action.equals("delete")) ((ClipLauncherSlot) bank.getItemAt(slotIndex)).deleteObject();
         else bank.launch(slotIndex);
         return dispatched();
+    }
+
+    // ---------------------------------------------------------------- devices, cursor, remote controls
+
+    private static void markDevice(Device d) {
+        d.exists().markInterested();
+        d.name().markInterested();
+        d.position().markInterested();
+        d.isEnabled().markInterested();
+        d.isPlugin().markInterested();
+        d.deviceType().markInterested();
+        d.presetName().markInterested();
+    }
+
+    private static Map<String, Object> deviceState(Device d, int index) {
+        return map("deviceIndex", index, "exists", d.exists().get(), "name", d.name().get(), "position", d.position().get(),
+            "enabled", d.isEnabled().get(), "isPlugin", d.isPlugin().get(), "deviceType", d.deviceType().get(), "presetName", d.presetName().get());
+    }
+
+    private Map<String, Object> deviceList(int trackIndex) {
+        Track t = (Track) trackBank.getItemAt(trackIndex);
+        if (!t.exists().get()) throw new BridgeException("BITWIG_INVALID_ID", "No track at index " + trackIndex);
+        List<Object> devices = new ArrayList<>();
+        for (int d = 0; d < DEVICES; d++) {
+            Device device = (Device) deviceBanks[trackIndex].getItemAt(d);
+            if (device.exists().get()) devices.add(deviceState(device, d));
+        }
+        return map("trackIndex", trackIndex, "channelId", t.channelId().get(), "count", deviceBanks[trackIndex].itemCount().get(), "window", DEVICES, "devices", devices);
+    }
+
+    private Device existingDevice(Map<String, Object> p) {
+        existingTrack(p);
+        int trackIndex = integer(p, "trackIndex", 0, TRACKS - 1);
+        int index = integer(p, "deviceIndex", 0, DEVICES - 1);
+        Device device = (Device) deviceBanks[trackIndex].getItemAt(index);
+        if (!device.exists().get()) throw new BridgeException("BITWIG_INVALID_ID", "No device at index " + index);
+        if (p.get("expectedName") instanceof String expected && !expected.equals(device.name().get()))
+            throw new BridgeException("BITWIG_INVALID_ID", "Device " + index + " has a different name");
+        return device;
+    }
+
+    private RemoteControl existingRemote(Map<String, Object> p) {
+        if (!cursorDevice.exists().get()) throw new BridgeException("BITWIG_INVALID_ID", "No device is selected");
+        if (p.get("expectedDeviceName") instanceof String expected && !expected.equals(cursorDevice.name().get()))
+            throw new BridgeException("BITWIG_INVALID_ID", "The selected device is not " + expected);
+        int index = integer(p, "paramIndex", 0, REMOTE_CONTROLS - 1);
+        RemoteControl control = remotes.getParameter(index);
+        if (!control.exists().get()) throw new BridgeException("BITWIG_INVALID_ID", "No remote control at index " + index);
+        return control;
+    }
+
+    private Map<String, Object> cursorState() {
+        List<Object> params = new ArrayList<>();
+        for (int k = 0; k < REMOTE_CONTROLS; k++) {
+            RemoteControl control = remotes.getParameter(k);
+            if (control.exists().get()) params.add(map("paramIndex", k, "name", control.name().get(), "value", control.value().get(), "display", control.displayedValue().get()));
+        }
+        String[] pages = remotes.pageNames().get();
+        return map(
+            "track", map("exists", cursorTrack.exists().get(), "name", cursorTrack.name().get(), "channelId", cursorTrack.channelId().get(), "position", cursorTrack.position().get()),
+            "device", deviceState(cursorDevice, cursorDevice.position().get()),
+            "remoteControls", map("pageCount", remotes.pageCount().get(), "selectedPageIndex", remotes.selectedPageIndex().get(),
+                "pageName", remotes.getName().get(), "pageNames", pages == null ? List.of() : List.of(pages), "parameters", params));
     }
 
     // ---------------------------------------------------------------- mixer and markers
