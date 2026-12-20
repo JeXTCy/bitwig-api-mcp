@@ -195,7 +195,7 @@ public final class GraphTest {
         SceneScopesTest.run();
         SceneStructureScopesTest.run();
         SceneSelectionsTest.run(); ScenePlaybackScopesTest.run(); SceneStopScopesTest.run();
-        NoteBindingTest.run();SelectionNoteBindingTest.run();ArrangerNoteReadbackTest.run();
+        NoteBindingTest.run();SelectionNoteBindingTest.run();SelectionInspectReceiptTest.run();ArrangerNoteReadbackTest.run();
         System.out.println("GraphTest PASS: ranged getter later-tick readback, observer revision, independent read, API boundary, missing target, boolean validation, exact preconditions/context/bounds, traversal bank/owner guards");
     }
 }

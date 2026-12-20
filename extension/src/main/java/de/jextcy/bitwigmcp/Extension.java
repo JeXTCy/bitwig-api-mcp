@@ -78,6 +78,7 @@ public final class Extension extends ControllerExtension {
         graph.register("launcherSelection.slot.sceneIndex",launcherSelection.clipLauncherSlot().sceneIndex(),0);
         graph.register("launcherSelection.slot.name",launcherSelection.clipLauncherSlot().name(),0);
         graph.register("launcherSelection.slot.hasContent",launcherSelection.clipLauncherSlot().hasContent(),0);
+        SelectionNoteBinding.installInspectAliases(graph,launcherSelection);
         ClipPlayRangeBindings.install(graph,launcherSelection);
         launcherSelection.addNoteStepObserver(step->graph.bump("launcherSelection.notes"));
         for(int i=0;i<trackSize;i++) registerChannel("tracks."+i,(Track)tracks.getItemAt(i));

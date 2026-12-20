@@ -247,6 +247,8 @@ $expectedClassDelta = @(
   'de/jextcy/bitwigmcp/SelectionCallbackRefresh.class',
   'de/jextcy/bitwigmcp/SelectionCallbackRefresh$Ticket.class',
   'de/jextcy/bitwigmcp/SelectionCallbackRefresh$UncertaintyStage.class',
+  # 2026-12-20: init aliases launcherSelection.clipLauncherSlot.* for the inspect receipt.
+  'de/jextcy/bitwigmcp/SelectionNoteBinding.class',
   'de/jextcy/bitwigmcp/SelectionWindow.class',
   'de/jextcy/bitwigmcp/SiblingCommitChain.class',
   'de/jextcy/bitwigmcp/TrackBankWindow.class',

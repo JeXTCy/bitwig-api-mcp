@@ -2,6 +2,20 @@ package de.jextcy.bitwigmcp;
 import com.bitwig.extension.controller.api.*;import com.google.gson.*;import java.util.*;
 /** Public UI selection clip; no pin exists in its contract. All target facts are guarded. */
 final class SelectionNoteBinding {
+    /**
+     * Generic inspect of a Clip root reads {@code <root>.clipLauncherSlot.*} and, under an inspect
+     * receipt, accepts only registered and observed receivers. The selection slot was registered only
+     * as {@code launcherSelection.slot.*}, so inspect("launcherSelection") failed with
+     * OBSERVATION_NOT_READY after every successful selection binding (native 2026-12-20).
+     * Bind the same public receivers at init under the path the inspect walk uses.
+     */
+    static void installInspectAliases(Graph graph,Clip selection){
+        ClipLauncherSlot slot=selection.clipLauncherSlot();
+        graph.register("launcherSelection.clipLauncherSlot",slot,0);
+        graph.register("launcherSelection.clipLauncherSlot.exists",slot.exists(),0);
+        graph.register("launcherSelection.clipLauncherSlot.sceneIndex",slot.sceneIndex(),0);
+        graph.register("launcherSelection.clipLauncherSlot.name",slot.name(),0);
+    }
     final Graph graph;final JsonObject request;final Clip clip;final ClipLauncherSlot slot;final String path,owner;final int scene;
     boolean sent,unknown,verified;String failure;final NoteBindingNavigation navigation;
     SelectionNoteBinding(Graph graph,JsonObject request,Clip clip){this.graph=graph;this.request=request;this.clip=clip;path=Extension.str(request,"path","");owner=Extension.str(request,"trackId","");scene=request.has("sceneIndex")?request.get("sceneIndex").getAsInt():-1;if(!path.matches("cursorTrack\\.clips\\.(?:[0-9]|1[0-5])")||owner.isBlank()||scene<0||!request.has("preconditions"))throw new IllegalArgumentException("INVALID_TARGET");slot=(ClipLauncherSlot)graph.nodes.get(path);navigation=new NoteBindingNavigation(graph,request,path);try{navigation.check(this::guard);}catch(RuntimeException e){if(NoteBindingNavigation.localFailure(e))throw e;unknown=true;}}
