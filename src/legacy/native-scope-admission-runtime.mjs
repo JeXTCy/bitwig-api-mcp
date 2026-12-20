@@ -85,12 +85,19 @@ function outcomeFromResult(result, context) {
     result?.bindingContextReadEvidence?.executionUnknown === true || result?.executed === null;
   const observedExecuted = result?.executed;
   const executed = uncertain ? null : context.executed || observedExecuted === true ? true : false;
+  const verified = result?.verified === true;
+  const guardExecutionUnknown = !uncertain && context.guardExecutionUnknown;
+  // A tool result may report success while one of its receipts stayed UNKNOWN or an
+  // executed target stayed unverified. The ledger rejects such a successful terminal,
+  // which previously left the intent open (native 2026-12-20, Seq. 1324). The durable
+  // terminal therefore never claims success over uncertainty; the UNKNOWN stays visible.
+  const success = result?.success === true && executed !== null && !uncertain && !guardExecutionUnknown && (executed !== true || verified);
   return {
-    success: result?.success === true,
+    success,
     executed,
-    verified: result?.verified === true,
+    verified,
     executionUnknown: uncertain,
-    guardExecutionUnknown: !uncertain && context.guardExecutionUnknown,
+    guardExecutionUnknown,
   };
 }
 
