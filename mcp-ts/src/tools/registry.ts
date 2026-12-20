@@ -27,6 +27,9 @@ export const NOT_IMPLEMENTED: NotImplementedEntry[] = [
   { name: "bitwig_browser_*", area: "browser", status: "partial", reason: "PopupBrowser exists; loading results needs careful verification. Planned for a later stage." },
   { name: "bitwig_midi_input_list / output_list / send", area: "midi", status: "unsupported", reason: "A controller extension only sees the MIDI ports it declares (this extension declares none); the API does not enumerate system MIDI ports." },
   { name: "bitwig_osc_status", area: "osc", status: "unknown", reason: "Host.getOscModule() exists, but OSC is outside this server's scope; not implemented." },
+  { name: "bitwig_clip_notes_read / write / delete, bitwig_note_create / update / delete / query", area: "notes", status: "partial", reason: "Not registered under these names. Notes are edited through the step grid of a cursor clip: bitwig_clip_notes_list, bitwig_clip_note_set / update / delete and bitwig_clip_notes_clear (launcher), bitwig_arranger_clip_* (arranger). No batch write; notes outside the 64-step x 128-key grid from the clip start are not reachable." },
+  { name: "bitwig_clip_update", area: "clips", status: "partial", reason: "Not a separate tool: the clip loop is set with bitwig_clip_loop_set / bitwig_arranger_clip_loop_set. Clip name and color setters were not verified with readback and are not implemented." },
+  { name: "bitwig_track_monitor", area: "tracks", status: "partial", reason: "Registered as bitwig_track_monitor_get and bitwig_track_monitor_set (mode ids read from Bitwig at runtime)." },
 ];
 
 export class ToolRegistry {

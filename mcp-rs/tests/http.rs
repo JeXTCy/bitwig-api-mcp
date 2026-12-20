@@ -58,7 +58,8 @@ async fn diagnostics_endpoints() {
         .unwrap();
     assert_eq!(
         caps["matrix"].as_array().unwrap().len(),
-        caps["toolCount"].as_u64().unwrap() as usize + 10
+        caps["toolCount"].as_u64().unwrap() as usize
+            + bitwig_mcp_rs::tools::registry::NOT_IMPLEMENTED.len()
     );
     let missing = http()
         .get(format!("{}/nope", server.base))

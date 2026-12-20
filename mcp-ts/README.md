@@ -216,9 +216,16 @@ These names are **not** registered. The same list, with reasons, is returned by 
 | `bitwig_browser_*` | partial | PopupBrowser exists; loading results needs careful verification. Planned for a later stage. |
 | `bitwig_midi_input_list / output_list / send` | unsupported | A controller extension only sees the MIDI ports it declares (this extension declares none); the API does not enumerate system MIDI ports. |
 | `bitwig_osc_status` | unknown | Host.getOscModule() exists, but OSC is outside this server's scope; not implemented. |
+| `bitwig_clip_notes_read / write / delete, bitwig_note_create / update / delete / query` | partial | Not registered under these names. Notes are edited through the step grid of a cursor clip: bitwig_clip_notes_list, bitwig_clip_note_set / update / delete and bitwig_clip_notes_clear (launcher), bitwig_arranger_clip_* (arranger). No batch write; notes outside the 64-step x 128-key grid from the clip start are not reachable. |
+| `bitwig_clip_update` | partial | Not a separate tool: the clip loop is set with bitwig_clip_loop_set / bitwig_arranger_clip_loop_set. Clip name and color setters were not verified with readback and are not implemented. |
+| `bitwig_track_monitor` | partial | Registered as bitwig_track_monitor_get and bitwig_track_monitor_set (mode ids read from Bitwig at runtime). |
 
 ## Known limitations
 
+* Windows can reserve TCP port ranges (Hyper-V / WinNAT, see `netsh interface ipv4 show excludedportrange protocol=tcp`).
+  If 61169 or 61170–61179 fall into such a range, the server fails with `listen EACCES` and the extension cannot bind its
+  bridge port. Use `BITWIG_MCP_PORT` for the server; the bridge ports are fixed in the extension, so the reservation has
+  to be lifted by the user (administrator action) before Bitwig can connect. The server never changes system settings.
 * Tracks: 64-track main bank window from the first track; scenes / clip slots: 32-scene window.
 * Track creation and scene creation/duplication return no handle in the API; verification is a count increase.
 * Scene launch with no clips on that row cannot be verified and is reported as `BITWIG_READBACK_FAILED`.

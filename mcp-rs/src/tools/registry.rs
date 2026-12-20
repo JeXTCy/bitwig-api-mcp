@@ -84,6 +84,27 @@ pub const NOT_IMPLEMENTED: &[NotImplemented] = &[
         reason: "Host.getOscModule() exists, but OSC is outside this server's scope; not implemented.",
         bitwig_methods: &[],
     },
+    NotImplemented {
+        name: "bitwig_clip_notes_read / write / delete, bitwig_note_create / update / delete / query",
+        area: "notes",
+        status: CapStatus::Partial,
+        reason: "Not registered under these names. Notes are edited through the step grid of a cursor clip: bitwig_clip_notes_list, bitwig_clip_note_set / update / delete and bitwig_clip_notes_clear (launcher), bitwig_arranger_clip_* (arranger). No batch write; notes outside the 64-step x 128-key grid from the clip start are not reachable.",
+        bitwig_methods: &[],
+    },
+    NotImplemented {
+        name: "bitwig_clip_update",
+        area: "clips",
+        status: CapStatus::Partial,
+        reason: "Not a separate tool: the clip loop is set with bitwig_clip_loop_set / bitwig_arranger_clip_loop_set. Clip name and color setters were not verified with readback and are not implemented.",
+        bitwig_methods: &[],
+    },
+    NotImplemented {
+        name: "bitwig_track_monitor",
+        area: "tracks",
+        status: CapStatus::Partial,
+        reason: "Registered as bitwig_track_monitor_get and bitwig_track_monitor_set (mode ids read from Bitwig at runtime).",
+        bitwig_methods: &[],
+    },
 ];
 
 pub struct Registry {
