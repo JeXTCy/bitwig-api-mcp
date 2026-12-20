@@ -223,5 +223,12 @@ against the advertised output schema):
   notifications arrived at the client for mute on/off; `bitwig_event_unsubscribe` stopped them.
 * The project was restored afterwards (test track and scene deleted, tempo, loop, position and mute as before).
 
-Not live-checked with the Rust server (same bridge calls as the TypeScript server, which was live-checked): note
-editing, device insert/delete and remote controls, send/master/crossfade writes, marker writes, record.
+Second live run (same day, 49/49 calls OK, every write `readbackVerified: true`): send set and back, master volume
+and mute and back, crossfade and back, arrangement marker create/update (name + position)/delete, launcher clip
+create/select, note set/update (velocity, muted)/delete, notes clear with expected count, clip loop, clip delete,
+`.bwpreset` insert (user library), device bypass on/off, cursor device select, remote-control set and back, remote-control
+reset, device delete, arm/disarm, arranger record on/off with no armed track, stop. Track names, arm state, selection
+and position were restored.
+
+Not live-checked with the Rust server: arranger clip note writes (`bitwig_arranger_clip_*` need an arranger clip the
+user selected in Bitwig; the API cannot create or select one) and `bitwig_clip_step_size_set`.
