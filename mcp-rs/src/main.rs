@@ -12,11 +12,38 @@ use std::sync::Arc;
 use tokio_util::sync::CancellationToken;
 
 fn usage() -> &'static str {
-    "bitwig-mcp-rs [--stdio] [--help]\n\
+    "bitwig-mcp-rs [--stdio] [--list-tools] [--help]\n\
      Without flags: MCP Streamable HTTP on BITWIG_MCP_HOST:BITWIG_MCP_PORT (default 127.0.0.1:61169), endpoint /mcp,\n\
      diagnostics on /health, /status, /capabilities. --stdio (or BITWIG_MCP_TRANSPORT=stdio): MCP over stdin/stdout.\n\
+     --list-tools prints the tool table (Markdown) and exits.\n\
      Other variables: BITWIG_BRIDGE_HOST/PORT, BITWIG_MCP_TIMEOUT_MS, BITWIG_MCP_READBACK_TIMEOUT_MS, BITWIG_MCP_LOG_LEVEL,\n\
      BITWIG_MCP_JSON_RESPONSE, BITWIG_MCP_WRITE_PROJECT_PATTERN, BITWIG_MCP_AUTH_TOKEN."
+}
+
+/// Markdown table of every registered tool (used for the README).
+fn tool_table() -> String {
+    let registry = Registry::with_all_tools();
+    let mut out = format!(
+        "## Tools ({})\n\n| Tool | Area | Kind | Readback |\n|---|---|---|---|\n",
+        registry.count()
+    );
+    for tool in registry.tools() {
+        let kind = if tool.destructive {
+            format!("{}, destructive", tool.kind.as_str())
+        } else {
+            tool.kind.as_str().to_string()
+        };
+        let readback = if tool.capability.readback {
+            "yes"
+        } else {
+            "–"
+        };
+        out.push_str(&format!(
+            "| `{}` | {} | {} | {} |\n",
+            tool.name, tool.capability.area, kind, readback
+        ));
+    }
+    out
 }
 
 #[tokio::main]
@@ -24,6 +51,10 @@ async fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.iter().any(|a| a == "--help" || a == "-h") {
         println!("{}", usage());
+        return;
+    }
+    if args.iter().any(|a| a == "--list-tools") {
+        print!("{}", tool_table());
         return;
     }
     if let Some(unknown) = args.iter().find(|a| *a != "--stdio") {
