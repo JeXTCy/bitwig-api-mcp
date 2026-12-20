@@ -208,6 +208,35 @@ test('unknown receipt permanently locks the ledger before another dispatch', asy
   } finally { await f.close(); }
 });
 
+test('successful handler result over an UNKNOWN receipt still closes the intent as UNKNOWN', async () => {
+  // Native 2026-12-20 (Seq. 1324): bitwig_list_device_parameters returned success while one
+  // receipt stayed UNKNOWN; the ledger refused the successful terminal and the intent stayed open.
+  const f = await fixture();
+  try {
+    await admit(f);
+    const result = await f.runtime.runTool('bitwig_get_parameter', async () => {
+      await f.runtime.recordReceipt({ success: true, verified: true, executed: false, executionUnknown: false, guardExecutionUnknown: false });
+      await f.runtime.recordReceipt({ success: true, verified: true, executed: null, executionUnknown: true, guardExecutionUnknown: false });
+      return { success: true, verified: true, executed: false };
+    });
+    assert.equal(result.success, true, 'the handler result itself is returned unchanged');
+    assert.equal(f.ledger.status.globalUnknown, true);
+    assert.equal(f.ledger.status.unresolvedIntentCount, 0, 'the intent must not stay open');
+  } finally { await f.close(); }
+});
+
+test('successful handler result over an executed but unverified target closes as unsuccessful', async () => {
+  const f = await fixture();
+  try {
+    await admit(f);
+    await f.runtime.runTool('bitwig_get_parameter', async () => {
+      await f.runtime.recordReceipt({ success: true, verified: false, executed: true, executionUnknown: false, guardExecutionUnknown: false });
+      return { success: true, verified: false, executed: true };
+    });
+    assert.equal(f.ledger.status.unresolvedIntentCount, 0);
+  } finally { await f.close(); }
+});
+
 test('dry-run terminal with no native receipt remains non-mutating and does not quarantine', async () => {
   const f = await fixture();
   try {

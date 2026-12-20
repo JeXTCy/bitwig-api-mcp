@@ -78,6 +78,7 @@ public final class Extension extends ControllerExtension {
         graph.register("launcherSelection.slot.sceneIndex",launcherSelection.clipLauncherSlot().sceneIndex(),0);
         graph.register("launcherSelection.slot.name",launcherSelection.clipLauncherSlot().name(),0);
         graph.register("launcherSelection.slot.hasContent",launcherSelection.clipLauncherSlot().hasContent(),0);
+        SelectionNoteBinding.installInspectAliases(graph,launcherSelection);
         ClipPlayRangeBindings.install(graph,launcherSelection);
         launcherSelection.addNoteStepObserver(step->graph.bump("launcherSelection.notes"));
         for(int i=0;i<trackSize;i++) registerChannel("tracks."+i,(Track)tracks.getItemAt(i));
@@ -184,7 +185,9 @@ public final class Extension extends ControllerExtension {
     static boolean equal(Object a,Object b,double tolerance) {a=sequence(a);b=sequence(b);if(a instanceof Number x&&b instanceof Number y)return Double.isFinite(x.doubleValue())&&Double.isFinite(y.doubleValue())&&Math.abs(x.doubleValue()-y.doubleValue())<=tolerance;if(a instanceof List<?> x&&b instanceof List<?> y){if(x.size()!=y.size())return false;for(int i=0;i<x.size();i++)if(!equal(x.get(i),y.get(i),tolerance))return false;return true;}return Objects.deepEquals(a,b);}
     static Object plain(JsonElement e) {return new Gson().fromJson(e,Object.class);}
     static double tolerance(JsonObject r) {double t=r.has("tolerance")?r.get("tolerance").getAsDouble():1e-6;if(!Double.isFinite(t)||t<0||t>0.01)throw new IllegalArgumentException("INVALID_TOLERANCE");return t;}
-    Map<String,Object> success(Object data) {return Map.of("success",true,"verified",true,"state","TARGET_STATE_READ","data",data);}
+    Map<String,Object> success(Object data) {return readOnlySuccess(data);}
+    /** Pure observed-state read: the durable admission ledger needs an explicit executed=false (native 2026-12-20, Seq. 1324). */
+    Map<String,Object> readOnlySuccess(Object data) {return Map.of("success",true,"verified",true,"executed",false,"executionUnknown",false,"executionScope","observed_state_read_only","state","TARGET_STATE_READ","data",data);}
 
     void respond(String id,Object result) {respond(id,result,graph.evidence);}
     void respond(String id,Object result,CommandEvidence.Frame frame) {network.emitResponse(id,CommandEvidence.withReceipt(frame,result));}

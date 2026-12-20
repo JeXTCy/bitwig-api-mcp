@@ -1,0 +1,27 @@
+{
+  "name": "bitwig-mcp-ts",
+  "version": "0.1.0",
+  "private": true,
+  "description": "MCP server (Streamable HTTP) for Bitwig Studio with a Java control-surface extension bridge",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "main": "dist/src/server/main.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "node dist/src/server/main.js",
+    "test": "npm run build && node --test --test-concurrency=1 dist/tests/",
+    "test:http": "node scripts/mcp-http-check.mjs",
+    "build:extension": "node scripts/build-extension.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "^5.9.3"
+  }
+}

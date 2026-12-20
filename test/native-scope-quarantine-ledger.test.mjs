@@ -662,3 +662,23 @@ test('a pre-existing lock is never removed as a stale lock', async () => {
   await assertCode(initialized(directory), 'WRITER_LOCKED');
   assert.equal(await readFile(lockPath, 'utf8'), 'stale-lock-from-previous-process\n');
 });
+
+test('a scope closed by SCOPE_QUARANTINE blocks new admissions sharing its root or project identity', async () => {
+  // Native 2026-12-20: a second TEST copy of the same template kept rootIdHash b24ef195...
+  // of the just-quarantined scope and was admitted anyway.
+  const directory = await makeDirectory();
+  const ledger = await initialized(directory);
+  await ledger.admitTestScope(scope(), { userConfirmed: true, approvalRef: 'chat:first-copy', allowedOperations: ['bitwig_get_transport'] });
+  await ledger.quarantineScope(scope(), 'TOOL_UNVERIFIED_TERMINAL');
+  const otherInstance = '44444444-4444-4444-8444-444444444444';
+  const sameRoot = scope({ extensionInstanceId: otherInstance, projectNameHash: 'c'.repeat(64) });
+  await assertCode(ledger.admitTestScope(sameRoot, { userConfirmed: true, approvalRef: 'chat:same-root-copy', allowedOperations: ['bitwig_get_transport'] }), 'TEST_ADMISSION_REJECTED');
+  const sameName = scope({ extensionInstanceId: otherInstance, rootIdHash: 'd'.repeat(64) });
+  await assertCode(ledger.admitTestScope(sameName, { userConfirmed: true, approvalRef: 'chat:same-name-copy', allowedOperations: ['bitwig_get_transport'] }), 'TEST_ADMISSION_REJECTED');
+  const fresh = scope({ extensionInstanceId: otherInstance, projectNameHash: 'e'.repeat(64), rootIdHash: 'f'.repeat(64) });
+  await ledger.admitTestScope(fresh, { userConfirmed: true, approvalRef: 'chat:fresh-project', allowedOperations: ['bitwig_get_transport'] });
+  await ledger.close();
+  const replayed = await openNativeScopeQuarantineLedger(directory);
+  await assertCode(replayed.admitTestScope(scope({ extensionInstanceId: '55555555-5555-4555-8555-555555555555', projectNameHash: '9'.repeat(64) }), { userConfirmed: true, approvalRef: 'chat:after-replay', allowedOperations: ['bitwig_get_transport'] }), 'TEST_ADMISSION_REJECTED');
+  await replayed.close();
+});

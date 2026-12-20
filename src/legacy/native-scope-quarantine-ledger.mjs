@@ -163,6 +163,10 @@ function createState(ledgerId) {
     oldExtensionIds: new Set(),
     quarantinedProjectNameHashes: new Set(),
     quarantinedRootIdHashes: new Set(),
+    // Forward-only: identities of scopes closed by SCOPE_QUARANTINE. Consulted by new
+    // admissions only, never by replay of historic TEST_SCOPE_ADMIT events.
+    scopeQuarantineProjectNameHashes: new Set(),
+    scopeQuarantineRootIdHashes: new Set(),
     globalUnknown: false,
     unknownReasons: [],
     globalUnknownIncidents: new Map(),
@@ -319,6 +323,14 @@ function reduceEvent(state, event, sequence, eventHash = null, previousHash = nu
       state.hasHold = true;
       state.quarantinedHashes.add(event.scopeHash);
       state.oldExtensionIds.add(event.extensionInstanceId.toLowerCase());
+      // A copied project file can keep the root identity of a closed scope (native
+      // 2026-12-20: two TEST copies shared rootIdHash b24ef195...). Remember it for
+      // future admissions without invalidating already replayed history.
+      const closed = state.admissions.get(state.admissionByScope.get(event.scopeHash));
+      if (closed) {
+        state.scopeQuarantineProjectNameHashes.add(closed.scope.projectNameHash);
+        state.scopeQuarantineRootIdHashes.add(closed.scope.rootIdHash);
+      }
       return;
     }
     case 'GLOBAL_UNKNOWN': {
@@ -852,6 +864,7 @@ export async function openNativeScopeQuarantineLedger(directory, { initialize = 
         if (state.pending.size > 0) fail('UNRESOLVED_INTENT', 'unresolved dispatch intent prevents TEST admission');
         if (state.legacyObservedProjectNameHashes.has(normalized.projectNameHash)) fail('TEST_ADMISSION_REJECTED', 'the project observed during the legacy process hold remains blocked');
         if (state.oldExtensionIds.has(normalized.extensionInstanceId) || state.legacyHoldHashes.has(hash) || state.quarantinedHashes.has(hash) || state.quarantinedProjectNameHashes.has(normalized.projectNameHash) || state.quarantinedRootIdHashes.has(normalized.rootIdHash)) fail('TEST_ADMISSION_REJECTED', 'old or quarantined scope remains permanently blocked');
+        if (state.scopeQuarantineProjectNameHashes.has(normalized.projectNameHash) || state.scopeQuarantineRootIdHashes.has(normalized.rootIdHash)) fail('TEST_ADMISSION_REJECTED', 'project name or root identity of a quarantined scope remains blocked; use a genuinely new TEST project');
         if (state.everAdmittedScopes.has(hash)) fail('TEST_ADMISSION_REJECTED', 'scope admission is one-use and cannot be repeated');
         const event = { type: 'TEST_SCOPE_ADMIT', admissionId: randomUUID().toLowerCase(), scope: normalized, allowedOperations: operations, maxDispatches, userConfirmed: true, approvalRef: reference };
         await append(event);
