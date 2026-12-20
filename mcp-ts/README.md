@@ -5,7 +5,7 @@ Java control-surface extension. It lives next to the older JavaScript server in 
 share code or ports with it.
 
 ```
-MCP client ──HTTP (Streamable HTTP, /mcp)──▶ Node server ──NDJSON over TCP 127.0.0.1:61170──▶ Bitwig extension (Java, API 25)
+MCP client ──HTTP (Streamable HTTP, /mcp)──▶ Node server ──NDJSON over TCP 127.0.0.1:41170–41179──▶ Bitwig extension (Java, API 25)
                  127.0.0.1:61169                 tool registry, readback,                    Bitwig controller thread
                                                   state machine                               (pump via scheduleTask)
 ```
@@ -48,9 +48,10 @@ Configuration (environment variables, see `.env.example`):
 | Variable | Default | Meaning |
 |---|---|---|
 | `BITWIG_MCP_HOST` | `127.0.0.1` | bind address (keep local) |
-| `BITWIG_MCP_PORT` | `61169` | HTTP port |
+| `BITWIG_MCP_PORT` | `61169` | HTTP port (set another one if Windows reserves 61169, see Known limitations) |
 | `BITWIG_MCP_LOG_LEVEL` | `info` | `error`/`warn`/`info`/`debug`, JSON lines on stderr |
-| `BITWIG_BRIDGE_HOST` / `BITWIG_BRIDGE_PORT` | `127.0.0.1` / `61170` | extension bridge |
+| `BITWIG_BRIDGE_HOST` / `BITWIG_BRIDGE_PORT` | `127.0.0.1` / `41170` | extension bridge: first port; must match the extension's *Bridge base port* preference |
+| `BITWIG_BRIDGE_PORT_RANGE` | `10` | the client tries `BITWIG_BRIDGE_PORT` … `+range-1` until an extension says `bridge.hello` (a silent peer is dropped after 3 s) |
 | `BITWIG_MCP_TIMEOUT_MS` | `5000` | per bridge call |
 | `BITWIG_MCP_READBACK_TIMEOUT_MS` | `2000` | readback polling window |
 | `BITWIG_MCP_JSON_RESPONSE` | `false` | `true` = answer POST /mcp with `application/json` instead of SSE |
@@ -81,7 +82,9 @@ Result: `build/BitwigMcpTs.bwextension` (service metadata and classes are checke
 Install:
 1. Copy `build/BitwigMcpTs.bwextension` to `%USERPROFILE%\Documents\Bitwig Studio\Extensions\`.
 2. In Bitwig: *Settings → Controllers → Add controller*, vendor **JeXTCy**, model **MCP Bridge TS**.
-3. The controller console should print `MCP TS bridge listening on 127.0.0.1:61170`.
+3. The controller console should print `MCP TS bridge listening on 127.0.0.1:41170`. The first port is the
+   controller preference **Bridge base port** (category *MCP Bridge*, default 41170); a change rebinds the bridge at once,
+   and the server's `BITWIG_BRIDGE_PORT` has to point into the same 10-port range.
 4. Open (or create) a project whose name starts with `MCP TEST` for write tests.
 5. Check: `GET http://127.0.0.1:61169/status` → `bridge.state = BITWIG_READY`, `bitwig.apiVersion`, `bitwig.hostVersion`.
 
@@ -222,10 +225,11 @@ These names are **not** registered. The same list, with reasons, is returned by 
 
 ## Known limitations
 
-* Windows can reserve TCP port ranges (Hyper-V / WinNAT, see `netsh interface ipv4 show excludedportrange protocol=tcp`).
-  If 61169 or 61170–61179 fall into such a range, the server fails with `listen EACCES` and the extension cannot bind its
-  bridge port. Use `BITWIG_MCP_PORT` for the server; the bridge ports are fixed in the extension, so the reservation has
-  to be lifted by the user (administrator action) before Bitwig can connect. The server never changes system settings.
+* Windows can reserve TCP port ranges (Hyper-V / WinNAT, see `netsh interface ipv4 show excludedportrange protocol=tcp`;
+  on the development machine 60995–61594 were reserved in December 2026). A reserved server port fails with
+  `listen EACCES`: choose another one with `BITWIG_MCP_PORT`. The bridge defaults to 41170–41179, outside the usual
+  ranges; if that range is reserved too, set the extension preference *Bridge base port* and `BITWIG_BRIDGE_PORT` to the
+  same free value. The server never changes system settings.
 * Tracks: 64-track main bank window from the first track; scenes / clip slots: 32-scene window.
 * Track creation and scene creation/duplication return no handle in the API; verification is a count increase.
 * Scene launch with no clips on that row cannot be verified and is reported as `BITWIG_READBACK_FAILED`.
@@ -243,7 +247,7 @@ These names are **not** registered. The same list, with reasons, is returned by 
 * The extension reports the project of the Bitwig tab it is bound to. In the live test (Bitwig 6.1, two open tabs) it kept
   reporting the first project until the tabs changed; check `bitwig_project_get` before writing. Writes are refused
   unless that project name matches `BITWIG_MCP_WRITE_PROJECT_PATTERN`.
-* The bridge binds the first free port of 61170–61179; `bitwig_extension_status` returns `bridgePort` and `projectName`.
+* The bridge binds the first free port of *Bridge base port* … +9 (default 41170–41179); `bitwig_extension_status` returns `bridgePort` and `projectName`.
 * Devices: top-level device chain only, 8 devices per track; remote controls: 8 per page of the selected device.
   Moving the device cursor changes Bitwig's visible selection, so it counts as a write (allowlist applies). In the live
   test, selecting a track also armed it (Bitwig's "arm follows selection" behaviour), and inserting a preset into a

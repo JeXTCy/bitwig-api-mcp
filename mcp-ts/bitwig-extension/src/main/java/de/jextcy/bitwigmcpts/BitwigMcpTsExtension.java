@@ -24,6 +24,7 @@ import com.bitwig.extension.controller.api.SendBank;
 import com.bitwig.extension.controller.api.ClipLauncherSlotBank;
 import com.bitwig.extension.controller.api.ControllerHost;
 import com.bitwig.extension.controller.api.Project;
+import com.bitwig.extension.controller.api.SettableRangedValue;
 import com.bitwig.extension.controller.api.Scene;
 import com.bitwig.extension.controller.api.SceneBank;
 import com.bitwig.extension.controller.api.Track;
@@ -44,7 +45,10 @@ import java.util.UUID;
  */
 public final class BitwigMcpTsExtension extends ControllerExtension {
     static final int PROTOCOL_VERSION = 1;
-    static final int BRIDGE_PORT = 61170;
+    /** Default first bridge port; outside the ranges Windows (Hyper-V/WinNAT) often reserves around 50000-62999. */
+    static final int DEFAULT_BRIDGE_PORT = 41170;
+    static final int MIN_BRIDGE_PORT = 1024;
+    static final int MAX_BRIDGE_PORT = 65535 - BridgeServer.PORT_RANGE + 1;
     static final int TRACKS = 64;
     static final int SENDS = 8;
     static final int RETURNS = 8;
@@ -58,6 +62,8 @@ public final class BitwigMcpTsExtension extends ControllerExtension {
 
     private final ControllerHost host;
     private BridgeServer bridge;
+    private SettableRangedValue bridgePortSetting;
+    private int bridgeBasePort = DEFAULT_BRIDGE_PORT;
     private Transport transport;
     private Application application;
     private Project project;
@@ -113,16 +119,41 @@ public final class BitwigMcpTsExtension extends ControllerExtension {
         launcherView = setUpClipView(host.createLauncherCursorClip(GRID_STEPS, GRID_KEYS), true);
         arrangerView = setUpClipView(host.createArrangerCursorClip(GRID_STEPS, GRID_KEYS), false);
         markInterested();
-        bridge = new BridgeServer(BRIDGE_PORT, host::println, () -> helloPending = true);
+        bridgePortSetting = host.getPreferences().getNumberSetting(
+            "Bridge base port", "MCP Bridge", MIN_BRIDGE_PORT, MAX_BRIDGE_PORT, 1, "", DEFAULT_BRIDGE_PORT);
+        bridgePortSetting.markInterested();
+        bridgeBasePort = clampPort(bridgePortSetting.getRaw());
+        // The stored preference may arrive after init and the user may change it later: rebind on change.
+        bridgePortSetting.addRawValueObserver(raw -> {
+            int next = clampPort(raw);
+            if (running && next != bridgeBasePort) {
+                bridgeBasePort = next;
+                startBridge();
+            }
+        });
+        startBridge();
+        quietUntil = System.currentTimeMillis() + QUIET_AFTER_INIT_MS;
+        running = true;
+        host.scheduleTask(this::pump, PUMP_MS);
+    }
+
+    private static int clampPort(double raw) {
+        long value = Math.round(raw);
+        if (value < MIN_BRIDGE_PORT || value > MAX_BRIDGE_PORT) return DEFAULT_BRIDGE_PORT;
+        return (int) value;
+    }
+
+    /** (Re)binds the bridge to the first free port of bridgeBasePort..+PORT_RANGE-1. Controller thread only. */
+    private void startBridge() {
+        if (bridge != null) bridge.stop();
+        bridge = new BridgeServer(bridgeBasePort, host::println, () -> helloPending = true);
         try {
             bridge.start();
             host.println("MCP TS bridge listening on 127.0.0.1:" + bridge.port());
         } catch (IOException e) {
-            host.errorln("MCP TS bridge found no free port in " + BRIDGE_PORT + ".." + (BRIDGE_PORT + BridgeServer.PORT_RANGE - 1) + ": " + e.getMessage());
+            host.errorln("MCP TS bridge found no free port in " + bridgeBasePort + ".." + (bridgeBasePort + BridgeServer.PORT_RANGE - 1)
+                + " (change 'Bridge base port' in the controller preferences): " + e.getMessage());
         }
-        quietUntil = System.currentTimeMillis() + QUIET_AFTER_INIT_MS;
-        running = true;
-        host.scheduleTask(this::pump, PUMP_MS);
     }
 
     @Override

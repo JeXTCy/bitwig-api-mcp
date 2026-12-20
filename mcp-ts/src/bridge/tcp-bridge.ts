@@ -12,7 +12,11 @@ import type { AdapterStatus, BitwigHostInfo, BufferedEvent, CallOptions, Connect
 
 export interface TcpBridgeOptions {
   host: string;
+  /** First bridge port. With portRange > 1 the client tries port..port+portRange-1 until an extension says hello. */
   port: number;
+  portRange?: number;
+  /** With portRange > 1: how long a connected peer may stay silent before the next port is tried. */
+  helloTimeoutMs?: number;
   heartbeatIntervalMs?: number;
   heartbeatTimeoutMs?: number;
   reconnectMinMs?: number;
@@ -45,6 +49,9 @@ export class TcpBridge {
   private heartbeatTimer: NodeJS.Timeout | null = null;
   private reconnectDelay: number;
   private started = false;
+  /** Index into port..port+portRange-1 of the port currently used or tried. */
+  private portIndex = 0;
+  private helloTimer: NodeJS.Timeout | null = null;
   private readonly opts: Required<TcpBridgeOptions>;
 
   constructor(options: TcpBridgeOptions, private readonly logger: Logger) {
@@ -54,6 +61,8 @@ export class TcpBridge {
       reconnectMinMs: 500,
       reconnectMaxMs: 5000,
       eventBufferSize: 500,
+      portRange: 1,
+      helloTimeoutMs: 3000,
       ...options,
     };
     this.reconnectDelay = this.opts.reconnectMinMs;
@@ -75,6 +84,7 @@ export class TcpBridge {
     this.setState("STOPPING");
     if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
     if (this.heartbeatTimer) clearInterval(this.heartbeatTimer);
+    this.clearHelloTimer();
     this.failAll(new BitwigError("BITWIG_NOT_CONNECTED", "Bridge is stopping"));
     const socket = this.socket;
     this.socket = null;
@@ -91,7 +101,7 @@ export class TcpBridge {
       lastSuccessfulRequestAt: this.lastSuccessAt === null ? null : new Date(this.lastSuccessAt).toISOString(),
       lastError: this.lastError,
       msSinceLastHeartbeat: this.lastHeartbeatAt === null ? null : Date.now() - this.lastHeartbeatAt,
-      bridgeEndpoint: `${this.opts.host}:${this.opts.port}`,
+      bridgeEndpoint: `${this.opts.host}:${this.currentPort()}`,
     };
   }
 
@@ -184,27 +194,69 @@ export class TcpBridge {
     if (this.eventBuffer.length > this.opts.eventBufferSize) this.eventBuffer.splice(0, this.eventBuffer.length - this.opts.eventBufferSize);
   }
 
+  private currentPort(): number {
+    return this.opts.port + this.portIndex;
+  }
+
+  private clearHelloTimer(): void {
+    if (this.helloTimer) clearTimeout(this.helloTimer);
+    this.helloTimer = null;
+  }
+
   private connect(): void {
     if (this.state === "STOPPING") return;
     this.setState("CONNECTING");
     this.splitter = new LineSplitter();
-    const socket = net.createConnection({ host: this.opts.host, port: this.opts.port });
+    const port = this.currentPort();
+    const socket = net.createConnection({ host: this.opts.host, port });
     socket.setEncoding("utf8");
     socket.setNoDelay(true);
     this.socket = socket;
+    let helloSeen = false;
     socket.on("connect", () => {
-      this.reconnectDelay = this.opts.reconnectMinMs;
+      if (this.opts.portRange <= 1) this.reconnectDelay = this.opts.reconnectMinMs;
       this.setState("CONNECTED");
+      if (this.opts.portRange > 1) {
+        // Something answered on this port; only an extension hello proves it is the Bitwig bridge.
+        this.clearHelloTimer();
+        this.helloTimer = setTimeout(() => {
+          this.helloTimer = null;
+          if (this.socket === socket && this.host.protocolVersion === null) {
+            this.logger.debug("no bridge hello on port, trying next", { port });
+            socket.destroy();
+          }
+        }, this.opts.helloTimeoutMs);
+        this.helloTimer.unref();
+      }
     });
-    socket.on("data", (chunk: string) => this.onData(chunk));
+    socket.on("data", (chunk: string) => {
+      this.onData(chunk);
+      if (!helloSeen && this.host.protocolVersion !== null) {
+        helloSeen = true;
+        this.clearHelloTimer();
+        this.reconnectDelay = this.opts.reconnectMinMs;
+        this.logger.info("bridge found", { port });
+      }
+    });
     socket.on("error", (error: Error) => {
-      this.logger.debug("bridge socket error", { errorCode: "BITWIG_BRIDGE_ERROR", detail: error.message });
+      this.logger.debug("bridge socket error", { errorCode: "BITWIG_BRIDGE_ERROR", detail: error.message, port });
     });
     socket.on("close", () => {
       if (this.socket === socket) this.socket = null;
+      this.clearHelloTimer();
       this.host = { ...EMPTY_HOST };
       this.failAll(new BitwigError("BITWIG_NOT_CONNECTED", "Bridge connection closed"));
       if (this.state === "STOPPING") return;
+      if (this.opts.portRange > 1 && !helloSeen) {
+        // Nothing usable on this port: try the next one right away (one CONNECTING phase per sweep),
+        // back off after a full sweep.
+        this.portIndex = (this.portIndex + 1) % this.opts.portRange;
+        if (this.portIndex !== 0) {
+          this.connect();
+          return;
+        }
+      }
+      // Single port, a full sweep, or the bridge was here: come back later, same port first.
       this.setState("DISCONNECTED");
       this.scheduleReconnect();
     });

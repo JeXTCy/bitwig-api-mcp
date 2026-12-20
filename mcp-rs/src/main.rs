@@ -84,10 +84,9 @@ async fn run(config: ServerConfig) -> Result<(), String> {
     let logger = Logger::new(config.log_level);
     let registry = Arc::new(Registry::with_all_tools());
     // Production always uses the live bridge. There is no mock fallback.
-    let bridge = TcpBridge::new(
-        BridgeOptions::new(config.bridge_host.clone(), config.bridge_port),
-        logger.clone(),
-    );
+    let mut bridge_options = BridgeOptions::new(config.bridge_host.clone(), config.bridge_port);
+    bridge_options.port_range = config.bridge_port_range;
+    let bridge = TcpBridge::new(bridge_options, logger.clone());
     bridge.start();
     let shared = Shared::new(
         Arc::new(bridge.clone()),
@@ -98,7 +97,12 @@ async fn run(config: ServerConfig) -> Result<(), String> {
         config.write_project_pattern.clone(),
         SERVER_VERSION,
     );
-    let bridge_endpoint = format!("{}:{}", config.bridge_host, config.bridge_port);
+    let bridge_endpoint = format!(
+        "{}:{}-{}",
+        config.bridge_host,
+        config.bridge_port,
+        u32::from(config.bridge_port) + u32::from(config.bridge_port_range) - 1
+    );
     match config.transport {
         TransportMode::Stdio => {
             logger.info(

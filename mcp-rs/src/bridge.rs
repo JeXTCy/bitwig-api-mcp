@@ -23,7 +23,11 @@ use tokio_util::sync::CancellationToken;
 #[derive(Debug, Clone)]
 pub struct BridgeOptions {
     pub host: String,
+    /// First bridge port. With `port_range > 1` the client tries `port..port+port_range-1` until an extension says hello.
     pub port: u16,
+    pub port_range: u16,
+    /// With `port_range > 1`: how long a connected peer may stay silent before the next port is tried.
+    pub hello_timeout: Duration,
     pub heartbeat_interval: Duration,
     pub heartbeat_timeout: Duration,
     pub reconnect_min: Duration,
@@ -36,6 +40,8 @@ impl BridgeOptions {
         Self {
             host: host.into(),
             port,
+            port_range: 1,
+            hello_timeout: Duration::from_millis(3000),
             heartbeat_interval: Duration::from_millis(2000),
             heartbeat_timeout: Duration::from_millis(6000),
             reconnect_min: Duration::from_millis(500),
@@ -64,6 +70,8 @@ struct Inner {
     buffer: Mutex<VecDeque<BufferedEvent>>,
     events_tx: broadcast::Sender<BufferedEvent>,
     shutdown: CancellationToken,
+    /// Index into `port..port+port_range-1` of the port currently used or tried.
+    port_index: std::sync::atomic::AtomicU16,
 }
 
 /// Production bridge. Cheap to clone; all clones share one connection.
@@ -91,6 +99,7 @@ impl TcpBridge {
                 buffer: Mutex::new(VecDeque::new()),
                 events_tx,
                 shutdown: CancellationToken::new(),
+                port_index: std::sync::atomic::AtomicU16::new(0),
             }),
         }
     }
@@ -129,28 +138,54 @@ impl TcpBridge {
         self.inner.state.lock().expect("state lock").writer = None;
     }
 
+    fn current_port(&self) -> u16 {
+        let index = self
+            .inner
+            .port_index
+            .load(std::sync::atomic::Ordering::Relaxed);
+        self.inner.opts.port.saturating_add(index)
+    }
+
+    fn hello_seen(&self) -> bool {
+        self.inner
+            .state
+            .lock()
+            .expect("state lock")
+            .host
+            .protocol_version
+            .is_some()
+    }
+
     async fn run_connection_loop(&self) {
         let mut delay = self.inner.opts.reconnect_min;
+        let range = self.inner.opts.port_range.max(1);
         loop {
             if self.inner.shutdown.is_cancelled() {
                 return;
             }
             self.set_state(ConnectionState::Connecting);
-            let address = format!("{}:{}", self.inner.opts.host, self.inner.opts.port);
+            let port = self.current_port();
+            let address = format!("{}:{}", self.inner.opts.host, port);
             let connected = tokio::select! {
                 _ = self.inner.shutdown.cancelled() => return,
                 result = TcpStream::connect(&address) => result,
             };
+            let mut hello = false;
             match connected {
                 Ok(stream) => {
-                    delay = self.inner.opts.reconnect_min;
+                    if range <= 1 {
+                        delay = self.inner.opts.reconnect_min;
+                    }
                     let _ = stream.set_nodelay(true);
-                    self.serve_connection(stream).await;
+                    hello = self.serve_connection(stream, range > 1).await;
+                    if hello {
+                        delay = self.inner.opts.reconnect_min;
+                    }
                 }
                 Err(error) => {
                     self.inner.logger.debug(
                         "bridge socket error",
-                        json!({"errorCode": "BITWIG_BRIDGE_ERROR", "detail": error.to_string()}),
+                        json!({"errorCode": "BITWIG_BRIDGE_ERROR", "detail": error.to_string(), "port": port}),
                     );
                 }
             }
@@ -166,6 +201,22 @@ impl TcpBridge {
             if self.inner.shutdown.is_cancelled() {
                 return;
             }
+            if range > 1 && !hello {
+                // Nothing usable on this port: try the next one right away, back off after a full sweep.
+                let next = (self
+                    .inner
+                    .port_index
+                    .load(std::sync::atomic::Ordering::Relaxed)
+                    + 1)
+                    % range;
+                self.inner
+                    .port_index
+                    .store(next, std::sync::atomic::Ordering::Relaxed);
+                if next != 0 {
+                    // One CONNECTING phase per sweep; set_state ignores the repeat.
+                    continue;
+                }
+            }
             self.set_state(ConnectionState::Disconnected);
             tokio::select! {
                 _ = self.inner.shutdown.cancelled() => return,
@@ -175,7 +226,9 @@ impl TcpBridge {
         }
     }
 
-    async fn serve_connection(&self, stream: TcpStream) {
+    /// Serves one connection until it closes. Returns whether the peer said bridge.hello.
+    /// With `require_hello`, a peer that stays silent past `hello_timeout` is dropped.
+    async fn serve_connection(&self, stream: TcpStream, require_hello: bool) -> bool {
         let (mut reader, mut writer) = stream.into_split();
         let (tx, mut rx) = mpsc::unbounded_channel::<String>();
         self.inner.state.lock().expect("state lock").writer = Some(tx);
@@ -195,9 +248,16 @@ impl TcpBridge {
         });
         let mut splitter = LineSplitter::default();
         let mut buf = vec![0u8; 64 * 1024];
+        let hello_deadline = tokio::time::Instant::now() + self.inner.opts.hello_timeout;
+        let mut hello = false;
         loop {
+            let waiting_for_hello = require_hello && !hello;
             let read = tokio::select! {
                 _ = self.inner.shutdown.cancelled() => break,
+                _ = tokio::time::sleep_until(hello_deadline), if waiting_for_hello => {
+                    self.inner.logger.debug("no bridge hello on port, trying next", json!({"port": self.current_port()}));
+                    break;
+                }
                 read = reader.read(&mut buf) => read,
             };
             let n = match read {
@@ -215,8 +275,15 @@ impl TcpBridge {
                     break;
                 }
             }
+            if !hello && self.hello_seen() {
+                hello = true;
+                self.inner
+                    .logger
+                    .info("bridge found", json!({"port": self.current_port()}));
+            }
         }
         writer_task.abort();
+        hello
     }
 
     fn on_line(&self, line: &str) {
@@ -503,7 +570,7 @@ impl BitwigAdapter for TcpBridge {
             last_successful_request_at: state.last_success_ms.map(iso_from_ms),
             last_error: state.last_error.clone(),
             ms_since_last_heartbeat: state.last_heartbeat.map(|t| t.elapsed().as_millis() as i64),
-            bridge_endpoint: format!("{}:{}", self.inner.opts.host, self.inner.opts.port),
+            bridge_endpoint: format!("{}:{}", self.inner.opts.host, self.current_port()),
         }
     }
 
@@ -640,6 +707,36 @@ mod tests {
         );
         bridge.stop().await;
         assert_eq!(bridge.connection_state(), ConnectionState::Stopping);
+    }
+
+    #[tokio::test]
+    async fn port_range_skips_closed_and_silent_ports() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        tokio::spawn(fake_extension(listener));
+        // A peer that accepts but never says hello, right before the extension when that port is free.
+        if let Ok(silent) = TcpListener::bind(("127.0.0.1", port - 1)).await {
+            tokio::spawn(async move {
+                let mut held = Vec::new();
+                while let Ok((socket, _)) = silent.accept().await {
+                    held.push(socket);
+                }
+            });
+        }
+        let mut opts = fast_opts(port - 3);
+        opts.port_range = 5;
+        opts.hello_timeout = Duration::from_millis(300);
+        let bridge = TcpBridge::new(opts, Logger::silent());
+        bridge.start();
+        for _ in 0..250 {
+            if bridge.connection_state() == ConnectionState::BitwigReady {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        assert_eq!(bridge.connection_state(), ConnectionState::BitwigReady);
+        assert_eq!(bridge.status().bridge_endpoint, format!("127.0.0.1:{port}"));
+        bridge.stop().await;
     }
 
     #[tokio::test]

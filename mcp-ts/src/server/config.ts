@@ -6,6 +6,7 @@ export interface ServerConfig {
   logLevel: LogLevel;
   bridgeHost: string;
   bridgePort: number;
+  bridgePortRange: number;
   timeoutMs: number;
   readbackTimeoutMs: number;
   jsonResponse: boolean;
@@ -28,7 +29,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
     port: intFrom(env.BITWIG_MCP_PORT, 61169, 1, 65535, "BITWIG_MCP_PORT"),
     logLevel: parseLogLevel(env.BITWIG_MCP_LOG_LEVEL),
     bridgeHost: env.BITWIG_BRIDGE_HOST || "127.0.0.1",
-    bridgePort: intFrom(env.BITWIG_BRIDGE_PORT, 61170, 1, 65535, "BITWIG_BRIDGE_PORT"),
+    bridgePort: intFrom(env.BITWIG_BRIDGE_PORT, 41170, 1, 65535, "BITWIG_BRIDGE_PORT"),
+    bridgePortRange: intFrom(env.BITWIG_BRIDGE_PORT_RANGE, 10, 1, 100, "BITWIG_BRIDGE_PORT_RANGE"),
     timeoutMs: intFrom(env.BITWIG_MCP_TIMEOUT_MS, 5000, 100, 120000, "BITWIG_MCP_TIMEOUT_MS"),
     readbackTimeoutMs: intFrom(env.BITWIG_MCP_READBACK_TIMEOUT_MS, 2000, 100, 60000, "BITWIG_MCP_READBACK_TIMEOUT_MS"),
     jsonResponse: env.BITWIG_MCP_JSON_RESPONSE === "true",

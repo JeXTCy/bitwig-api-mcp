@@ -84,7 +84,9 @@ test("config: defaults are local-only on port 61169", () => {
   const config = loadConfig({});
   assert.equal(config.host, "127.0.0.1");
   assert.equal(config.port, 61169);
-  assert.equal(config.bridgePort, 61170);
+  assert.equal(config.bridgePort, 41170);
+  assert.equal(config.bridgePortRange, 10);
+  assert.throws(() => loadConfig({ BITWIG_BRIDGE_PORT_RANGE: "0" }));
   assert.equal(config.authToken, undefined);
   assert.throws(() => loadConfig({ BITWIG_MCP_PORT: "70000" }));
 });

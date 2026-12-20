@@ -6,7 +6,7 @@ Bitwig controller extension (`BitwigMcpTs.bwextension`), built on the official R
 same ports and the extension serves one client.
 
 ```
-MCP client ──HTTP (Streamable HTTP, /mcp)──▶ bitwig-mcp-rs ──NDJSON over TCP 127.0.0.1:61170──▶ Bitwig extension (Java, API 25)
+MCP client ──HTTP (Streamable HTTP, /mcp)──▶ bitwig-mcp-rs ──NDJSON over TCP 127.0.0.1:41170–41179──▶ Bitwig extension (Java, API 25)
            └─stdio (--stdio)────────────────▶  tool registry,                                    Bitwig controller thread
                                                readback, state machine
 ```
@@ -51,9 +51,10 @@ Configuration (environment variables, same names as the TypeScript server):
 |---|---|---|
 | `BITWIG_MCP_TRANSPORT` | `http` | `http` or `stdio` (same as `--stdio`) |
 | `BITWIG_MCP_HOST` | `127.0.0.1` | bind address (keep local) |
-| `BITWIG_MCP_PORT` | `61169` | HTTP port |
+| `BITWIG_MCP_PORT` | `61169` | HTTP port (set another one if Windows reserves 61169, see Known limitations) |
 | `BITWIG_MCP_LOG_LEVEL` | `info` | `error`/`warn`/`info`/`debug`, JSON lines on stderr (stdout stays free for stdio) |
-| `BITWIG_BRIDGE_HOST` / `BITWIG_BRIDGE_PORT` | `127.0.0.1` / `61170` | extension bridge |
+| `BITWIG_BRIDGE_HOST` / `BITWIG_BRIDGE_PORT` | `127.0.0.1` / `41170` | extension bridge: first port; must match the extension's *Bridge base port* preference |
+| `BITWIG_BRIDGE_PORT_RANGE` | `10` | the client tries `BITWIG_BRIDGE_PORT` … `+range-1` until an extension says `bridge.hello` (a silent peer is dropped after 3 s) |
 | `BITWIG_MCP_TIMEOUT_MS` | `5000` | per bridge call |
 | `BITWIG_MCP_READBACK_TIMEOUT_MS` | `2000` | readback polling window |
 | `BITWIG_MCP_JSON_RESPONSE` | `false` | `true` = answer POST /mcp with `application/json`. rmcp does this only without sessions, so this mode is **stateless**: `bitwig_event_subscribe` is unavailable (use `bitwig_events_poll`). |
@@ -80,6 +81,7 @@ With a token, add `"headers": { "Authorization": "Bearer <your token>" }` in the
 
 The Rust server uses the extension from `mcp-ts/bitwig-extension` unchanged; build and install it as described in
 [`../mcp-ts/README.md`](../mcp-ts/README.md#bitwig-extension) (vendor **JeXTCy**, model **MCP Bridge TS**).
+Its controller preference **Bridge base port** (default 41170) and `BITWIG_BRIDGE_PORT` must name the same 10-port range.
 
 ## Tests
 

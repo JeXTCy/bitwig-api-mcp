@@ -11,7 +11,7 @@ async function main(): Promise<void> {
   const logger = new Logger(config.logLevel);
   const registry = new ToolRegistry();
   // Production always uses the live adapter. There is no mock fallback.
-  const adapter = new LiveBitwigAdapter({ host: config.bridgeHost, port: config.bridgePort }, logger);
+  const adapter = new LiveBitwigAdapter({ host: config.bridgeHost, port: config.bridgePort, portRange: config.bridgePortRange }, logger);
   const server = new BitwigHttpServer(
     { host: config.host, port: config.port, authToken: config.authToken, jsonResponse: config.jsonResponse },
     {
@@ -28,7 +28,7 @@ async function main(): Promise<void> {
   await server.listen();
   logger.info("bitwig-mcp-ts listening", {
     endpoint: `http://${config.host}:${config.port}/mcp`,
-    bridge: `${config.bridgeHost}:${config.bridgePort}`,
+    bridge: `${config.bridgeHost}:${config.bridgePort}-${config.bridgePort + config.bridgePortRange - 1}`,
     toolCount: registry.count,
     auth: config.authToken ? "bearer" : "none",
   });

@@ -107,3 +107,24 @@ test("bridge: invalid line from extension is recorded, not crashed on", async ()
   fake.server.close();
   for (const s of fake.sockets) s.destroy();
 });
+
+test("bridge: port range -> skips closed and silent ports until an extension says hello", async () => {
+  const fake = await fakeExtension((msg) => (msg.method === "host.ping" ? { result: { ok: true } } : null));
+  // A peer that accepts but never says hello, placed right before the extension when that port is free.
+  const silent = net.createServer(() => undefined);
+  await new Promise<void>((resolve) => {
+    silent.once("error", () => resolve());
+    silent.listen(fake.port - 1, "127.0.0.1", () => resolve());
+  });
+  const bridge = new TcpBridge(
+    { host: "127.0.0.1", port: fake.port - 3, portRange: 5, helloTimeoutMs: 300, heartbeatIntervalMs: 100, reconnectMinMs: 50, reconnectMaxMs: 100 },
+    silentLogger,
+  );
+  bridges.push(bridge);
+  bridge.start();
+  await waitFor(() => bridge.connectionState === "BITWIG_READY", 5000);
+  assert.equal(bridge.status().bridgeEndpoint, `127.0.0.1:${fake.port}`);
+  silent.close();
+  fake.server.close();
+  for (const s of fake.sockets) s.destroy();
+});
